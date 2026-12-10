@@ -18,6 +18,7 @@
 - 情境化仿真入口：讲解页新增切点斜率与向量合成两个参数可调情境，探索不计入掌握度。
 - 分步板书与语音追问（可选）：振幅周期/余弦定理按步骤展示图形帧，帧内数学声明先过 verify；语音仅在本机转写，失败回退文字。
 - 交互优化：周报 AI 叙事按需生成，仪表盘/周报单次快照，小测表单与片段化渲染减少整页 rerun。
+- 每题草稿纸：作答区旁的本地草稿文本域，自动保存、刷新或重进后按题恢复、支持一键清空；仅本机可见，不参与判分，游客模式仅会话内保留。
 - AI 依赖度主动防护：只读汇总收据、追问与步骤信号；连续半独立完成时把主动请求提示暂时限制到 L2，两错、独立答对、换题或手动恢复即解除；另提供可跳过的无提示独立验证题。
 - 多解策略检验：静态登记备选解法的关键检查点，加载期过 verify；收据后先验证关键一步，通过后才揭示路径，不影响判分与掌握度。
 - 本地步骤洞察：只读本机步骤库，聚合近期反复出错的步骤并锚定到该步追问；不做跨用户同伴聚合。
@@ -73,16 +74,16 @@ flowchart LR
 
 ## 下载与安装
 
-当前版本：**v0.11.0**（2026-12-06）。下载入口以 GitHub Releases 为准：
+当前版本：**v0.12.0**（2026-12-10）。下载入口以 GitHub Releases 为准：
 
 - 最新稳定版：<https://github.com/LJHLRJ/mathcoach/releases/latest>
 - 全部版本与 Release Notes：<https://github.com/LJHLRJ/mathcoach/releases>
 
 | 平台 | 文件 | 安装方式 |
 |---|---|---|
-| Windows x64 | `MathCoachSetup-0.11.0.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
+| Windows x64 | `MathCoachSetup-0.12.0.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
 | Windows x64 | `MathCoach-windows.zip` | 便携版；解压后运行 `MathCoach.exe` |
-| macOS | `MathCoach-0.11.0.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
+| macOS | `MathCoach-0.12.0.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
 | macOS | `MathCoach-macos.zip` | 便携版；解压后打开 `MathCoach.app` |
 
 - 当前仅提供稳定版，没有预览通道；变更记录见 GitHub Releases。
@@ -222,8 +223,9 @@ python -m build
 | M21 | 教学链路、分步定位、练习册、报告与 KC 动态可视化 | 已完成（v0.9.0） | `mathcoach/tutor/`、`mathcoach/steps/`、`mathcoach/mastery/`、`mathcoach/planner/`、`mathcoach/report/`、`mathcoach/ui/visuals/` |
 | M22 | REMSJ 支架、草稿原位标注、情境仿真、分步板书与语音追问 | 已完成（v0.10.0） | `mathcoach/domain/scaffold.py`、`mathcoach/steps/presentation.py`、`mathcoach/scenario/`、`mathcoach/board/`、`mathcoach/voice/` |
 | M23 | 依赖度防护、多解策略检验与本地步骤洞察 | 已完成（v0.11.0） | `mathcoach/domain/dependence.py`、`mathcoach/paths/`、`mathcoach/insights/` |
+| M24 | 每题草稿纸与全量回归 | 已完成（v0.12.0） | `mathcoach/scratchpad/`、`app.py` |
 
-当前发布：**v0.11.0**（2026-12-06），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前发布：**v0.12.0**（2026-12-10），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 第三方资源与许可证
 
