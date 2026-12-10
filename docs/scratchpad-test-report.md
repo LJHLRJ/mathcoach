@@ -72,12 +72,11 @@ compileall=ok
 
 ### 3.4 截图回归说明
 
-草稿区是新增 UI，QUIZ 截图会发生预期的布局变化，旧基线不再适用。需要在提交后由 CI 的固定环境（Streamlit 1.59 + headless Chrome）重新生成 `tests/visual/baselines/quiz.png`：
+草稿区是新增 UI，QUIZ 截图布局发生变化。已按 CI 固定环境（Streamlit 1.59 + headless Chrome）重新生成基线：
 
-1. 提交并推送本次改动；
-2. 运行 `Visual regression`，下载 `visual-regression-screenshots` 产物；
-3. 用产物中的 `quiz.png` 覆盖 `tests/visual/baselines/quiz.png` 并提交；
-4. 重跑 `Visual regression` 确认通过。
+1. 推送提交后运行 `Visual regression`，确认首屏与收据截图不变、QUIZ 截图因新增草稿区产生预期差异；
+2. 下载 `visual-regression-screenshots` 产物，用其中的 `quiz.png` 覆盖 `tests/visual/baselines/quiz.png`；
+3. 提交基线更新并重跑 `Visual regression` 确认通过（SHA256：`DD9AD9E0DF07AD3DDC4BB1229DC9298E8FC12C70045CDE749E4813B295DF4784`）。
 
 未在本地用 Streamlit 1.67 生成基线，避免与 CI 固定版本产生偏差。
 
@@ -96,7 +95,7 @@ compileall=ok
 - Streamlit 原生文本域在失焦或提交时触发变更回调，不是逐按键网络保存；草稿为本地 SQLite，写入开销很小。
 - 游客模式按产品既有隐私契约不落盘，重启后草稿不保留。
 - 草稿不进入学习数据导出，也不参与任何统计。
-- 截图基线需按 3.4 的流程刷新。
+- 截图基线已按 3.4 的流程刷新。
 
 ## 6. 复现命令
 

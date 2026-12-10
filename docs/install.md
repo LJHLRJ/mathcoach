@@ -2,7 +2,7 @@
 
 本文覆盖从 GitHub Releases 下载桌面版后的安装、首次启动、未签名放行与 SHA256 校验。当前发布版本为 **v0.12.0**（2026-12-10）。
 
-> v0.12.0 资产由 Release 工作流构建后上传；下表先列文件名，大小与 SHA256 待产物发布后补充。
+> v0.12.0 资产由 Release 工作流构建后上传，文件名、大小与 SHA256 见下文“SHA256 校验”。
 
 下载入口：
 
@@ -139,14 +139,14 @@ open /Applications/MathCoach.app
 
 ## SHA256 校验
 
-仓库不提供独立的 `SHA256SUMS` 文件。下表列出 v0.12.0 资产；大小与 SHA256 待产物发布后补充，请以 GitHub Release 页面与 Release Notes 为准。
+仓库不提供独立的 `SHA256SUMS` 文件。下表列出 v0.12.0 资产的大小与 SHA256，取值自 GitHub Release 资产 API 的 `sha256` digest；请以 GitHub Release 页面与 Release Notes 为准。
 
 | 文件 | 大小（字节） | SHA256 |
 |---|---|---|
-| `MathCoachSetup-0.12.0.exe` | 待补充 | 待补充 |
-| `MathCoach-windows.zip` | 待补充 | 待补充 |
-| `MathCoach-0.12.0.dmg` | 待补充 | 待补充 |
-| `MathCoach-macos.zip` | 待补充 | 待补充 |
+| `MathCoachSetup-0.12.0.exe` | 87,418,319 | `620f6702f282bf5056654d721ddc9b1270db838426a1adf1370aff3ec928f3cf` |
+| `MathCoach-windows.zip` | 116,235,703 | `7c7566d3b2b19fbdfcdf993391f78b3f15778de43496219affe85964c0dd3879` |
+| `MathCoach-0.12.0.dmg` | 139,566,095 | `06d088499217d4e7cd505c452695d60ccad99c8ea2bb99d5c112df679175509a` |
+| `MathCoach-macos.zip` | 112,181,753 | `c7b5bd83326185acb2d22687a97fa4560e0c68dd94464ee133914e61ed73e6ff` |
 
 macOS / Linux：
 
@@ -162,7 +162,7 @@ Windows PowerShell：
 Get-FileHash "$env:USERPROFILE\Downloads\MathCoachSetup-0.12.0.exe" -Algorithm SHA256
 ```
 
-预期输出包含 64 位十六进制哈希；PowerShell 还会显示算法名与文件路径。待上表补齐 SHA256 后，将输出与上表逐字符比较；一致即表示文件完整。`shasum` 的常见格式为：
+预期输出包含 64 位十六进制哈希；PowerShell 还会显示算法名与文件路径。将输出与上表逐字符比较；一致即表示文件完整。`shasum` 的常见格式为：
 
 ```text
 <64 位十六进制 SHA256>  MathCoach-0.12.0.dmg
