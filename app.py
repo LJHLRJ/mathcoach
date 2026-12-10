@@ -124,6 +124,7 @@ from mathcoach.report import (
     render_report_markdown,
 )
 from mathcoach.scenario import SCENARIOS, render_scenario
+from mathcoach.scratchpad import ScratchStore, scratch_db_path
 from mathcoach.safety.guards import REFUSAL_TEXT, Blocked
 from mathcoach.safety.redlines import (
     ConfirmationRequired,
@@ -644,6 +645,118 @@ def _render_step_insight(engine: SessionEngine, key: str) -> None:
     ):
         engine.request_hint("step", step_index=top.step_index)
         st.rerun()
+
+
+SCRATCH_MEMORY_PREFIX = "scratch_memory_"
+
+
+def _scratch_persistent() -> bool:
+    """草稿是否允许落盘；游客模式只保留在会话内存。"""
+    consent: Consent = st.session_state.consent
+    return bool(consent.memory or consent.mistake_book)
+
+
+def _scratch_memory_key(exercise_id: str) -> str:
+    """每题在会话内存中的草稿键。"""
+    return f"{SCRATCH_MEMORY_PREFIX}{exercise_id}"
+
+
+def _load_scratch(exercise_id: str) -> str:
+    """读取题目草稿；游客、缺库或读取失败时回退会话内存。"""
+    memory = st.session_state.get(_scratch_memory_key(exercise_id), "")
+    if not _scratch_persistent():
+        return memory
+    try:
+        if not scratch_db_path().exists():
+            return memory
+        with ScratchStore() as store:
+            stored = store.load(exercise_id)
+            return stored if stored else memory
+    except (OSError, sqlite3.Error):
+        return memory
+
+
+def _persist_scratch(exercise_id: str, content: str) -> bool:
+    """写入题目草稿；返回是否成功落盘。"""
+    st.session_state[_scratch_memory_key(exercise_id)] = content
+    if not _scratch_persistent():
+        return True
+    try:
+        with ScratchStore() as store:
+            store.save(exercise_id, content)
+    except (OSError, sqlite3.Error):
+        return False
+    return True
+
+
+def _save_scratch_event(exercise_id: str, widget_key: str) -> None:
+    """文本域变更回调：立即保存当前题草稿。"""
+    content = st.session_state.get(widget_key, "")
+    ok = _persist_scratch(exercise_id, content)
+    st.session_state[f"scratch_saved_{exercise_id}"] = content
+    st.session_state[f"scratch_failed_{exercise_id}"] = not ok
+
+
+def _clear_scratch_event(exercise_id: str, widget_key: str) -> None:
+    """一键清空当前题草稿，并同步清空文本域。"""
+    st.session_state[_scratch_memory_key(exercise_id)] = ""
+    st.session_state[widget_key] = ""
+    st.session_state.pop(f"scratch_saved_{exercise_id}", None)
+    st.session_state.pop(f"scratch_failed_{exercise_id}", None)
+    if not _scratch_persistent():
+        return
+    try:
+        if scratch_db_path().exists():
+            with ScratchStore() as store:
+                store.clear(exercise_id)
+    except (OSError, sqlite3.Error):
+        st.session_state[f"scratch_failed_{exercise_id}"] = True
+
+
+@st.fragment
+def _render_scratchpad(engine: SessionEngine) -> None:
+    """答题区旁的草稿纸：自动保存、仅本机可见、不影响判分。"""
+    exercise_id = engine.current_exercise.id
+    widget_key = f"scratch_{exercise_id}"
+    if widget_key not in st.session_state:
+        st.session_state[widget_key] = _load_scratch(exercise_id)
+    saved_key = f"scratch_saved_{exercise_id}"
+    current = st.session_state.get(widget_key, "")
+    if saved_key not in st.session_state:
+        st.session_state[saved_key] = current
+    elif current != st.session_state[saved_key]:
+        ok = _persist_scratch(exercise_id, current)
+        st.session_state[saved_key] = current
+        st.session_state[f"scratch_failed_{exercise_id}"] = not ok
+    with st.expander("草稿纸（仅本机）", expanded=True):
+        st.caption(
+            "自动保存，仅自己可见；不会提交，也不影响判分。"
+            + (
+                ""
+                if _scratch_persistent()
+                else " 游客模式仅本次会话保留。"
+            )
+        )
+        st.text_area(
+            "草稿内容",
+            key=widget_key,
+            height=220,
+            placeholder="可以写思路、公式、标注符号…",
+            on_change=_save_scratch_event,
+            args=(exercise_id, widget_key),
+        )
+        first, second = st.columns([1, 2])
+        first.button(
+            "清空草稿",
+            key=f"clear_scratch_{exercise_id}",
+            icon=ICON_RESTART,
+            on_click=_clear_scratch_event,
+            args=(exercise_id, widget_key),
+        )
+        if st.session_state.get(f"scratch_failed_{exercise_id}"):
+            second.caption("草稿暂时只在本页保留，磁盘写入失败。")
+        else:
+            second.caption("自动保存 · 仅本人可见 · 不计入作答")
 
 
 @st.fragment
@@ -1769,6 +1882,7 @@ def _render_session() -> None:
                     icon=ICON_SUBMIT,
                     **button_kwargs(PRIMARY),
                 )
+            _render_scratchpad(engine)
             if submitted:
                 attempts_before = len(engine.state.attempts)
                 next_view = engine.submit_answer(answer)
@@ -1895,6 +2009,7 @@ def _render_session() -> None:
             ):
                 engine.submit_follow_up(answer)
                 st.rerun()
+            _render_scratchpad(engine)
             return
         current_id = engine.state.exercise_id
         if any(
@@ -1925,6 +2040,7 @@ def _render_session() -> None:
         if st.button("再试一次", key="retry", icon=ICON_RESTART):
             engine.retry()
             st.rerun()
+        _render_scratchpad(engine)
         _render_hint_actions()
         return
 
