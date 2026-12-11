@@ -35,6 +35,14 @@ class AuxiliaryStore:
     tables: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class AuxiliaryClearResult:
+    """旁路库清理结果；失败项供设置页提示，不伪装成全部成功。"""
+
+    counts: dict[str, int]
+    failures: tuple[str, ...]
+
+
 def auxiliary_stores(
     overrides: Mapping[str, Path | str] | None = None,
 ) -> tuple[AuxiliaryStore, ...]:
@@ -79,25 +87,30 @@ def auxiliary_stores(
 
 def clear_auxiliary_stores(
     stores: Sequence[AuxiliaryStore] | None = None,
-) -> dict[str, int]:
-    """清空旁路库中的学习数据，返回各表删除行数。
+) -> AuxiliaryClearResult:
+    """清空旁路库中的学习数据，返回删除统计与失败项。
 
     数据库不存在时跳过；单个库被占用或损坏时继续清理其它库，
-    不因一个旁路库失败而中断主流程。
+    并把失败项返回给界面，不静默伪装成全部成功。
 
     Args:
         stores: 待清理的库；缺省使用 ``auxiliary_stores()``。
 
     Returns:
-        形如 ``{"scratch.scratch_entries": 2}`` 的删除统计。
+        ``AuxiliaryClearResult``；``counts`` 形如
+        ``{"scratch.scratch_entries": 2}``，``failures`` 为可展示的失败说明。
     """
     counts: dict[str, int] = {}
+    failures: list[str] = []
     for store in stores if stores is not None else auxiliary_stores():
         if not store.path.exists():
             continue
         try:
             connection = sqlite3.connect(str(store.path), timeout=5)
-        except (OSError, sqlite3.Error):
+        except (OSError, sqlite3.Error) as exc:
+            failures.append(
+                f"{store.key}（{store.path.name}）：{type(exc).__name__}"
+            )
             continue
         try:
             with connection:
@@ -110,12 +123,20 @@ def clear_auxiliary_stores(
                         counts[f"{store.key}.{table}"] = int(
                             row[0] if row is not None else 0
                         )
-                    except sqlite3.Error:
-                        continue
+                    except sqlite3.OperationalError as exc:
+                        if "no such table" in str(exc).lower():
+                            continue
+                        failures.append(
+                            f"{store.key}.{table}：{type(exc).__name__}"
+                        )
+                    except sqlite3.Error as exc:
+                        failures.append(
+                            f"{store.key}.{table}：{type(exc).__name__}"
+                        )
                 try:
                     connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 except sqlite3.Error:
                     pass
         finally:
             connection.close()
-    return counts
+    return AuxiliaryClearResult(counts, tuple(failures))

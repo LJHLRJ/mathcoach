@@ -144,7 +144,27 @@ class SQLiteSettingsStore:
                     counts["audit_log"] = int(count)
                 except sqlite3.OperationalError:
                     pass
+        self._compact()
         return counts
+
+    def _compact(self) -> None:
+        """清理后尽量压缩数据库：WAL 截断 + VACUUM。
+
+        其它连接占用或平台限制导致失败时忽略；清理本身已经提交，
+        压缩只是减少已删数据在空闲页/WAL 中的残留。
+        """
+        try:
+            self._connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except sqlite3.Error:
+            pass
+        try:
+            self._connection.execute("VACUUM")
+        except sqlite3.Error:
+            pass
+        try:
+            self._connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except sqlite3.Error:
+            pass
 
     def close(self) -> None:
         """关闭数据库连接。"""

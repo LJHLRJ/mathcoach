@@ -370,6 +370,12 @@ def _render_notices() -> None:
     cleared = st.session_state.pop("settings_cleared", None)
     if cleared is not None:
         st.success(f"学习数据已清除，共删除 {cleared} 条记录。")
+    failures = st.session_state.pop("settings_clear_failures", None)
+    if failures:
+        st.warning(
+            "以下旁路数据未能清除："
+            + "；".join(sanitize_text(item) for item in failures)
+        )
 
 
 def _build_export_payloads(
@@ -497,7 +503,9 @@ def _render_clear(repository: Repository, consent: Consent) -> None:
         counts = store.clear_learning_data(keep_audit=not purge_audit)
     finally:
         store.close()
-    counts.update(clear_auxiliary_stores())
+    aux = clear_auxiliary_stores()
+    counts.update(aux.counts)
+    st.session_state["settings_clear_failures"] = aux.failures
     celebrate_mistakes_cleared(consent, counts.get("mistakes", 0))
     repository.record_audit("settings_clear", "ok")
     st.session_state["settings_cleared"] = sum(counts.values())

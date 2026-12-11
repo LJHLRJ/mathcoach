@@ -6,6 +6,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from mathcoach.memory.cleanup import (
+    AuxiliaryStore,
     auxiliary_stores,
     clear_auxiliary_stores,
 )
@@ -106,11 +107,12 @@ def test_clear_auxiliary_stores_removes_rows_in_every_table(tmp_path):
                 )
                 connection.execute(f"INSERT INTO {table} DEFAULT VALUES")
 
-    counts = clear_auxiliary_stores(stores)
+    result = clear_auxiliary_stores(stores)
+    assert result.failures == ()
 
     for store in stores:
         for table in store.tables:
-            assert counts[f"{store.key}.{table}"] == 1
+            assert result.counts[f"{store.key}.{table}"] == 1
             with sqlite3.connect(store.path) as connection:
                 remaining = connection.execute(
                     f"SELECT COUNT(*) FROM {table}"
@@ -118,22 +120,62 @@ def test_clear_auxiliary_stores_removes_rows_in_every_table(tmp_path):
             assert remaining == 0, f"{store.key}.{table} 仍有残留"
 
 
+def test_clear_auxiliary_stores_reports_corrupt_database(tmp_path):
+    """损坏的旁路库必须作为失败项返回，而不是静默跳过。"""
+    path = tmp_path / "broken.sqlite3"
+    path.write_bytes(b"not a sqlite database")
+
+    result = clear_auxiliary_stores(
+        [AuxiliaryStore("broken", path, ("entries",))]
+    )
+
+    assert result.counts == {}
+    assert result.failures
+    assert "broken" in result.failures[0]
+
+
 def test_clear_main_data_removes_mastery_history_and_session(tmp_path):
-    """主库清理必须覆盖掌握历史与当前会话快照。"""
+    """主库清理必须覆盖掌握历史、会话快照，并执行 VACUUM。"""
     path = tmp_path / "main.sqlite3"
     repository = SQLiteRepository(path)
-    try:
-        repository.set_mastery("hs-001", 0.7, NOW)
-        repository.save_session_snapshot({"card_id": "hs-001", "version": 1})
-        store = SQLiteSettingsStore(path)
-        try:
-            counts = store.clear_learning_data()
-        finally:
-            store.close()
+    repository.set_mastery("hs-001", 0.7, NOW)
+    repository.save_session_snapshot({"card_id": "hs-001", "version": 1})
+    repository.close()
 
-        assert counts["mastery_history"] >= 1
-        assert counts["active_session"] == 1
-        assert repository.list_mastery_history("hs-001") == []
-        assert repository.load_session_snapshot() is None
+    store = SQLiteSettingsStore(path)
+    try:
+        counts = store.clear_learning_data()
     finally:
-        repository.close()
+        store.close()
+
+    assert counts["mastery_history"] >= 1
+    assert counts["active_session"] == 1
+    reopened = SQLiteRepository(path)
+    try:
+        assert reopened.list_mastery_history("hs-001") == []
+        assert reopened.load_session_snapshot() is None
+    finally:
+        reopened.close()
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("PRAGMA freelist_count").fetchone()[0] == 0
+
+
+def test_settings_clear_warns_when_auxiliary_store_fails(
+    tmp_path, monkeypatch
+):
+    """旁路库损坏时，设置页必须提示失败而不是假装清理成功。"""
+    scratch = _prepare_env(tmp_path, monkeypatch)
+    scratch.write_bytes(b"not a sqlite database")
+
+    at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+    at.session_state["main_tabs"] = "设置"
+    at.run()
+    next(
+        item for item in at.text_input if item.label == "输入 DELETE 确认"
+    ).set_value("DELETE")
+    next(
+        button for button in at.button if button.label == "永久清除学习数据"
+    ).click().run()
+
+    assert not at.exception
+    assert any("未能清除" in item.value for item in at.warning)
