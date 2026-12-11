@@ -33,6 +33,7 @@ from ..llm import (
     RenderTask,
     build_provider,
 )
+from ..memory.cleanup import clear_auxiliary_stores
 from ..memory.repository import Repository
 from ..memory.settings_repo import (
     SQLiteSettingsStore,
@@ -496,9 +497,21 @@ def _render_clear(repository: Repository, consent: Consent) -> None:
         counts = store.clear_learning_data(keep_audit=not purge_audit)
     finally:
         store.close()
+    counts.update(clear_auxiliary_stores())
     celebrate_mistakes_cleared(consent, counts.get("mistakes", 0))
     repository.record_audit("settings_clear", "ok")
     st.session_state["settings_cleared"] = sum(counts.values())
+    # 清掉当前会话与草稿控件，避免刷新后又从内存写回已删除的数据
+    st.session_state.pop("engine", None)
+    st.session_state.pop("_session_snapshot_json", None)
+    st.session_state.pop("similar_state", None)
+    st.session_state.pop("similar_source_id", None)
+    for key in [
+        item
+        for item in st.session_state
+        if isinstance(item, str) and item.startswith("scratch_")
+    ]:
+        st.session_state.pop(key, None)
     st.rerun()
 
 

@@ -28,6 +28,8 @@ _CLEAR_TABLES = (
     "daily_challenge",
     "challenge_results",
     "mastery",
+    "mastery_history",
+    "active_session",
 )
 
 
