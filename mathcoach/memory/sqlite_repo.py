@@ -41,7 +41,7 @@ from ..domain.spaced_repetition import (
 from .repository import DEFAULT_CONSENT
 from .scheduler import fsrs_params, next_review, scheduler_mode
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _SCHEMA = (
     """
@@ -170,11 +170,28 @@ _MIGRATIONS: dict[int, tuple[str, ...]] = {
         )
         """,
     ),
+    5: (
+        # 当前答题会话快照；只保留一行，刷新后由 app 恢复
+        """
+        CREATE TABLE IF NOT EXISTS active_session (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            payload TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """,
+    ),
 }
 
 # 纯增量表：旧库已停在当前版本，用 IF NOT EXISTS 在每次打开时补齐；
 # 首次升级时把现有 mastery 行回填成一条历史快照
 _ADDITIVE_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS active_session (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        payload TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
     """
     CREATE TABLE IF NOT EXISTS mastery_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -914,6 +931,43 @@ class SQLiteRepository:
             )
             for row in rows
         ]
+
+    def save_session_snapshot(self, snapshot: dict[str, object]) -> None:
+        """保存当前答题会话快照；单行覆盖写入。"""
+        payload = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
+        timestamp = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection:
+            self._connection.execute(
+                """
+                INSERT INTO active_session(id, payload, updated_at)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    payload = excluded.payload,
+                    updated_at = excluded.updated_at
+                """,
+                (payload, timestamp),
+            )
+
+    def load_session_snapshot(self) -> dict[str, object] | None:
+        """读取当前答题会话快照；损坏或格式不对时返回 None。"""
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT payload FROM active_session WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return None
+        try:
+            value = json.loads(row["payload"])
+        except (TypeError, ValueError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def clear_session_snapshot(self) -> None:
+        """清除当前答题会话快照。"""
+        with self._lock, self._connection:
+            self._connection.execute(
+                "DELETE FROM active_session WHERE id = 1"
+            )
 
     def close(self) -> None:
         """关闭数据库连接。"""

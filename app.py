@@ -1,4 +1,5 @@
 """Streamlit 单页装配：只渲染 session 层给的视图，不写判定逻辑。"""
+import json
 import sqlite3
 import time
 from collections.abc import Callable
@@ -534,6 +535,55 @@ def _build_session_engine(card: KnowledgeCard) -> SessionEngine:
     )
 
 
+def _restore_session_engine(cards: list[KnowledgeCard]) -> SessionEngine:
+    """优先恢复刷新前的答题会话；失败时从第一张卡开始。"""
+    consent: Consent = st.session_state.consent
+    repository = st.session_state.repository
+    if not (consent.memory or consent.mistake_book):
+        return _build_session_engine(cards[0])
+    try:
+        snapshot = repository.load_session_snapshot()
+    except (OSError, sqlite3.Error):
+        snapshot = None
+    if isinstance(snapshot, dict):
+        card_id = snapshot.get("card_id")
+        card = next((item for item in cards if item.id == card_id), None)
+        if card is not None:
+            restored = _build_session_engine(card)
+            if restored.restore(snapshot):
+                return restored
+        try:
+            repository.clear_session_snapshot()
+        except (OSError, sqlite3.Error):
+            pass
+    return _build_session_engine(cards[0])
+
+
+def _persist_active_session() -> None:
+    """把当前答题会话写入本地库；游客模式与未变化时跳过。"""
+    consent = st.session_state.get("consent")
+    repository = st.session_state.get("repository")
+    engine = st.session_state.get("engine")
+    if (
+        consent is None
+        or repository is None
+        or not isinstance(engine, SessionEngine)
+        or not (consent.memory or consent.mistake_book)
+    ):
+        return
+    try:
+        snapshot = engine.snapshot()
+        payload = json.dumps(
+            snapshot, ensure_ascii=False, sort_keys=True
+        )
+        if st.session_state.get("_session_snapshot_json") == payload:
+            return
+        repository.save_session_snapshot(snapshot)
+        st.session_state["_session_snapshot_json"] = payload
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        pass
+
+
 STEP_VERDICT_LABELS = {
     StepVerdict.CORRECT: "正确",
     StepVerdict.INCORRECT: "这一步不对",
@@ -928,7 +978,7 @@ try:
             st.session_state.consent
         )
     if "engine" not in st.session_state:
-        st.session_state.engine = _build_session_engine(cards[0])
+        st.session_state.engine = _restore_session_engine(cards)
 except FirstRunError as exc:
     st.error(f"{ICON_ERROR} {exc}")
     st.stop()
@@ -1787,7 +1837,7 @@ def _render_scenario_block(card_id: str) -> None:
             st.caption(spec.bridge)
 
 
-def _render_session() -> None:
+def _render_session_body() -> None:
     """按当前阶段渲染陪练主流程。"""
     view = engine.view
     if view.phase in (Phase.GOAL_CONFIRM, Phase.EXPLAIN):
@@ -2107,6 +2157,14 @@ def _render_session() -> None:
                 st.session_state.engine = _build_session_engine(engine.card)
                 st.rerun()
         return
+
+
+def _render_session() -> None:
+    """渲染陪练主流程，并在任何退出路径保存会话快照。"""
+    try:
+        _render_session_body()
+    finally:
+        _persist_active_session()
 
 
 KC_MASTERY_CACHE_KEY = "kc_mastery_snapshot"

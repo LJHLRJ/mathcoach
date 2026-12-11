@@ -146,6 +146,18 @@ class Repository(Protocol):
         """返回挑战赛成绩榜。"""
         ...
 
+    def save_session_snapshot(self, snapshot: dict[str, object]) -> None:
+        """保存当前答题会话快照，供刷新后恢复。"""
+        ...
+
+    def load_session_snapshot(self) -> dict[str, object] | None:
+        """读取当前答题会话快照；没有或损坏时返回 None。"""
+        ...
+
+    def clear_session_snapshot(self) -> None:
+        """清除当前答题会话快照。"""
+        ...
+
     def close(self) -> None:
         """关闭底层连接。"""
         ...
@@ -165,6 +177,7 @@ class InMemoryRepository:
         self._challenges: list[ChallengeResult] = []
         self._mastery: dict[str, float] = {}
         self._mastery_history: list[MasterySnapshot] = []
+        self._session_snapshot: dict[str, object] | None = None
 
     def save_consent(self, consent: Consent) -> None:
         """保存授权状态。"""
@@ -375,6 +388,20 @@ class InMemoryRepository:
             key=lambda result: (-result.score, result.duration_s, result.id),
         )
         return ordered[:limit]
+
+    def save_session_snapshot(self, snapshot: dict[str, object]) -> None:
+        """把会话快照保存在进程内存中；游客模式刷新后仍会丢失。"""
+        self._session_snapshot = dict(snapshot)
+
+    def load_session_snapshot(self) -> dict[str, object] | None:
+        """读取内存中的会话快照。"""
+        if self._session_snapshot is None:
+            return None
+        return dict(self._session_snapshot)
+
+    def clear_session_snapshot(self) -> None:
+        """清除内存中的会话快照。"""
+        self._session_snapshot = None
 
     def close(self) -> None:
         """内存实现无需关闭。"""

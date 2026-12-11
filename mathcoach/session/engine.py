@@ -19,12 +19,14 @@ from ..domain.models import (
     Consent,
     ErrorType,
     Exercise,
+    ExerciseKind,
     Independence,
     KnowledgeCard,
     MistakeEntry,
     Phase,
     Receipt,
     SessionState,
+    Stage,
 )
 from ..domain.receipt import RESTATEMENT_SPARSE, assess_restatement, build_receipt
 from ..domain.representation import (
@@ -59,6 +61,217 @@ from ..tutor.dialog import (
     judge_follow_up,
 )
 from .state import FollowUpView, SessionView
+
+
+SESSION_SNAPSHOT_VERSION = 1
+
+
+def _iso(value: datetime | None) -> str | None:
+    """时间转 ISO 字符串；None 原样返回。"""
+    return value.isoformat() if value is not None else None
+
+
+def _optional_str(value: object) -> str | None:
+    """把可选字段统一成 str 或 None。"""
+    return None if value is None else str(value)
+
+
+def _receipt_to_snapshot(receipt: Receipt) -> dict[str, object]:
+    """把收据转成可 JSON 序列化的字典。"""
+    return {
+        "card_id": receipt.card_id,
+        "stage": receipt.stage.value,
+        "course": receipt.course,
+        "exercise_type": receipt.exercise_type.value,
+        "duration_s": receipt.duration_s,
+        "max_hint_level": receipt.max_hint_level,
+        "goal": receipt.goal,
+        "independence": receipt.independence.value,
+        "created_at": receipt.created_at.isoformat(),
+        "restatement_quality": receipt.restatement_quality,
+        "exercise_id": receipt.exercise_id,
+        "id": receipt.id,
+        "basis": receipt.basis,
+    }
+
+
+def _receipt_from_snapshot(data: object) -> Receipt:
+    """从字典恢复收据；字段缺失或非法时抛 ValueError。"""
+    if not isinstance(data, dict):
+        raise ValueError("收据快照格式错误")
+    return Receipt(
+        card_id=str(data["card_id"]),
+        stage=Stage(str(data["stage"])),
+        course=str(data["course"]),
+        exercise_type=ExerciseKind(str(data["exercise_type"])),
+        duration_s=int(data["duration_s"]),
+        max_hint_level=int(data["max_hint_level"]),
+        goal=str(data["goal"]),
+        independence=Independence(str(data["independence"])),
+        created_at=datetime.fromisoformat(str(data["created_at"])),
+        restatement_quality=_optional_str(data.get("restatement_quality")),
+        exercise_id=str(data.get("exercise_id", "")),
+        id=str(data.get("id") or uuid4().hex),
+        basis=str(data.get("basis", "")),
+    )
+
+
+def _state_to_snapshot(state: SessionState) -> dict[str, object]:
+    """把可变会话状态转成可序列化字典。"""
+    return {
+        "phase": state.phase.value,
+        "card_id": state.card_id,
+        "exercise_id": state.exercise_id,
+        "hint_level": state.hint_level,
+        "max_hint_level": state.max_hint_level,
+        "consecutive_wrong": state.consecutive_wrong,
+        "attempts": [
+            {
+                "exercise_id": attempt.get("exercise_id", ""),
+                "answer": attempt.get("answer", ""),
+                "hint_level": attempt.get("hint_level", 0),
+                "correct": attempt.get("correct"),
+            }
+            for attempt in state.attempts
+        ],
+        "hint_requests": list(state.hint_requests),
+        "diagnosis": state.diagnosis.value if state.diagnosis else None,
+        "observed": state.observed,
+        "goal": state.goal,
+        "started_at": _iso(state.started_at),
+        "exercise_started_at": _iso(state.exercise_started_at),
+    }
+
+
+def _state_from_snapshot(data: object) -> SessionState:
+    """从字典恢复会话状态；字段缺失或非法时抛 ValueError。"""
+    if not isinstance(data, dict):
+        raise ValueError("会话状态快照格式错误")
+    attempts: list[dict] = []
+    raw_attempts = data.get("attempts", [])
+    if not isinstance(raw_attempts, list):
+        raise ValueError("attempts 格式错误")
+    for item in raw_attempts:
+        if not isinstance(item, dict):
+            raise ValueError("attempt 格式错误")
+        correct = item.get("correct")
+        if correct not in (True, False, None):
+            raise ValueError("correct 字段格式错误")
+        attempts.append(
+            {
+                "exercise_id": str(item.get("exercise_id", "")),
+                "answer": str(item.get("answer", "")),
+                "hint_level": int(item.get("hint_level", 0)),
+                "correct": correct,
+            }
+        )
+    raw_requests = data.get("hint_requests", [])
+    if not isinstance(raw_requests, list):
+        raise ValueError("hint_requests 格式错误")
+    diagnosis = data.get("diagnosis")
+    started_at = data.get("started_at")
+    exercise_started_at = data.get("exercise_started_at")
+    return SessionState(
+        phase=Phase(str(data["phase"])),
+        card_id=_optional_str(data.get("card_id")),
+        exercise_id=_optional_str(data.get("exercise_id")),
+        hint_level=int(data.get("hint_level", 0)),
+        max_hint_level=int(data.get("max_hint_level", 0)),
+        consecutive_wrong=int(data.get("consecutive_wrong", 0)),
+        attempts=attempts,
+        hint_requests=[str(item) for item in raw_requests],
+        diagnosis=ErrorType(str(diagnosis)) if diagnosis else None,
+        observed=bool(data.get("observed", False)),
+        goal=str(data.get("goal", "")),
+        started_at=(
+            datetime.fromisoformat(str(started_at))
+            if started_at is not None
+            else None
+        ),
+        exercise_started_at=(
+            datetime.fromisoformat(str(exercise_started_at))
+            if exercise_started_at is not None
+            else None
+        ),
+    )
+
+
+def _view_to_snapshot(view: SessionView) -> dict[str, object]:
+    """把会话视图转成可序列化字典。"""
+    follow_up = None
+    if view.follow_up is not None:
+        follow_up = {
+            "level": view.follow_up.level,
+            "prompt": view.follow_up.prompt,
+            "supplement": view.follow_up.supplement,
+            "anchor_step_index": view.follow_up.anchor_step_index,
+        }
+    return {
+        "phase": view.phase.value,
+        "title": view.title,
+        "body": view.body,
+        "options": list(view.options),
+        "notice": view.notice,
+        "receipt": (
+            _receipt_to_snapshot(view.receipt)
+            if view.receipt is not None
+            else None
+        ),
+        "receipts": [_receipt_to_snapshot(item) for item in view.receipts],
+        "follow_up": follow_up,
+        "representation": (
+            view.representation.value
+            if view.representation is not None
+            else None
+        ),
+    }
+
+
+def _view_from_snapshot(data: object) -> SessionView:
+    """从字典恢复会话视图；字段缺失或非法时抛 ValueError。"""
+    if not isinstance(data, dict):
+        raise ValueError("视图快照格式错误")
+    raw_options = data.get("options", [])
+    if not isinstance(raw_options, list):
+        raise ValueError("options 格式错误")
+    raw_receipts = data.get("receipts", [])
+    if not isinstance(raw_receipts, list):
+        raise ValueError("receipts 格式错误")
+    follow_up_data = data.get("follow_up")
+    follow_up = None
+    if follow_up_data is not None:
+        if not isinstance(follow_up_data, dict):
+            raise ValueError("follow_up 格式错误")
+        anchor = follow_up_data.get("anchor_step_index")
+        follow_up = FollowUpView(
+            level=int(follow_up_data["level"]),
+            prompt=str(follow_up_data["prompt"]),
+            supplement=bool(follow_up_data.get("supplement", False)),
+            anchor_step_index=int(anchor) if anchor is not None else None,
+        )
+    receipt_data = data.get("receipt")
+    representation = data.get("representation")
+    return SessionView(
+        phase=Phase(str(data["phase"])),
+        title=str(data["title"]),
+        body=str(data["body"]),
+        options=tuple(str(item) for item in raw_options),
+        notice=str(data.get("notice", "")),
+        receipt=(
+            _receipt_from_snapshot(receipt_data)
+            if receipt_data is not None
+            else None
+        ),
+        receipts=tuple(
+            _receipt_from_snapshot(item) for item in raw_receipts
+        ),
+        follow_up=follow_up,
+        representation=(
+            Representation(str(representation))
+            if representation is not None
+            else None
+        ),
+    )
 
 
 @dataclass
@@ -145,6 +358,119 @@ class SessionEngine:
             title=f"目标确认 · {card.name}",
             body="用一句话说说你今天想练到什么？例如：搞懂函数的概念。",
         )
+
+    def snapshot(self) -> dict[str, object]:
+        """导出可 JSON 序列化的会话快照，供刷新后恢复。
+
+        Returns:
+            含题目位置、会话状态、收据与当前视图的字典。
+        """
+        return {
+            "version": SESSION_SNAPSHOT_VERSION,
+            "card_id": self.card.id,
+            "exercise_pos": self._exercise_pos,
+            "state": _state_to_snapshot(self.state),
+            "receipts": [
+                _receipt_to_snapshot(receipt) for receipt in self.receipts
+            ],
+            "view": _view_to_snapshot(self.view),
+            "hint_ceiling": self._hint_ceiling,
+            "hint_ceiling_active": self._hint_ceiling_active,
+            "dialog_misses": self._dialog_misses,
+            "representation": self._representation.value,
+            "representation_decided_for": (
+                self._representation_decided_for
+            ),
+        }
+
+    def restore(self, snapshot: dict[str, object]) -> bool:
+        """从快照恢复会话；卡片不匹配或数据损坏时返回 False。
+
+        恢复题目位置、已答记录、提示层级与当前阶段视图。
+        追问的 ``spec`` 不持久化，刷新后降级为同层普通提示，
+        避免出现“能看见追问但无法提交”的半恢复状态。
+
+        Args:
+            snapshot: ``snapshot()`` 导出的字典。
+
+        Returns:
+            是否成功恢复。失败时调用方应新建会话。
+        """
+        try:
+            if int(snapshot.get("version", 0)) != SESSION_SNAPSHOT_VERSION:
+                return False
+            if snapshot.get("card_id") != self.card.id:
+                return False
+            position = int(snapshot.get("exercise_pos", 0))
+            if not 0 <= position < len(self.card.exercises):
+                return False
+            state = _state_from_snapshot(snapshot.get("state"))
+            if state.card_id != self.card.id:
+                return False
+            self._exercise_pos = position
+            self.state = state
+            if self.state.phase in (
+                Phase.QUIZ,
+                Phase.HINT,
+                Phase.DIAGNOSE,
+                Phase.RECEIPT,
+                Phase.WRAPUP,
+            ) and self.state.exercise_id != self.current_exercise.id:
+                return False
+            receipt_data = snapshot.get("receipts", [])
+            if not isinstance(receipt_data, list):
+                return False
+            self.receipts = [
+                _receipt_from_snapshot(item) for item in receipt_data
+            ]
+            ceiling = snapshot.get("hint_ceiling")
+            self._hint_ceiling = (
+                max(1, min(MAX_REQUESTED_LEVEL, int(ceiling)))
+                if ceiling is not None
+                else None
+            )
+            self._hint_ceiling_active = bool(
+                snapshot.get("hint_ceiling_active", False)
+            )
+            self._dialog_misses = max(
+                0, int(snapshot.get("dialog_misses", 0))
+            )
+            representation = snapshot.get("representation")
+            self._representation = (
+                Representation(str(representation))
+                if representation is not None
+                else Representation.FORMULA
+            )
+            decided_for = snapshot.get("representation_decided_for")
+            self._representation_decided_for = (
+                str(decided_for) if decided_for is not None else None
+            )
+            self._pending_representation = None
+            self._active_follow_up = None
+            view = _view_from_snapshot(snapshot.get("view"))
+            if view.phase is not self.state.phase:
+                return False
+            if view.follow_up is not None:
+                view = SessionView(
+                    phase=Phase.HINT,
+                    title=f"提示 L{self.state.hint_level}",
+                    body=self._hint_text(self.state.hint_level),
+                    notice="已恢复刷新前的题目进度；如需追问请重新请求。",
+                )
+            if (
+                view.phase is Phase.RECEIPT
+                and view.receipt is None
+                and self.receipts
+            ):
+                view = replace(
+                    view,
+                    receipt=self.receipts[-1],
+                    receipts=tuple(self.receipts),
+                )
+            self.view = view
+            return True
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return False
 
     @property
     def current_exercise(self) -> Exercise:

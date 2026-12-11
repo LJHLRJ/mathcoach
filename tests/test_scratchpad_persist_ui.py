@@ -66,8 +66,9 @@ def test_scratch_autosaves_and_restores_after_refresh(
     restored = AppTest.from_file(
         APP_PATH, default_timeout=20
     ).run()
-    _open_quiz(restored)
 
+    # 刷新后答题会话也会恢复，因此不再重新选卡/确认目标
+    assert not restored.exception
     assert _scratch_box(restored).value == text
 
 

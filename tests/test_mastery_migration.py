@@ -1,4 +1,4 @@
-"""schema v3→v4：新增 mastery 表，旧数据不丢，读写接口可用。"""
+"""schema v3→v5：新增 mastery 与 active_session 表，旧数据不丢。"""
 import sqlite3
 from datetime import datetime, timezone
 
@@ -7,17 +7,21 @@ from mathcoach.memory.sqlite_repo import SCHEMA_VERSION, SQLiteRepository
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
 
 
-def test_fresh_db_has_schema_v4_and_mastery_table(tmp_path):
-    """新库建到 schema v4 并包含 mastery 表。"""
+def test_fresh_db_has_latest_schema_and_mastery_table(tmp_path):
+    """新库建到最新 schema，并包含 mastery 与 active_session 表。"""
     repo = SQLiteRepository(tmp_path / "fresh.db")
 
     with sqlite3.connect(repo.db_path) as conn:
         version = conn.execute("SELECT version FROM schema_version").fetchone()[0]
         columns = {row[1] for row in conn.execute("PRAGMA table_info(mastery)")}
+        session_columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(active_session)")
+        }
 
-    assert SCHEMA_VERSION == 4
-    assert version == 4
+    assert SCHEMA_VERSION == 5
+    assert version == 5
     assert {"card_id", "probability", "updated_at"} <= columns
+    assert {"id", "payload", "updated_at"} <= session_columns
 
 
 def test_v3_db_migrates_keeps_mistakes_and_adds_mastery(tmp_path):
@@ -45,7 +49,7 @@ def test_v3_db_migrates_keeps_mistakes_and_adds_mastery(tmp_path):
             row[1] for row in conn.execute("PRAGMA table_info(mastery)")
         }
 
-    assert version == 4
+    assert version == 5
     assert mistake == ("m1", "hs-001")
     assert {"card_id", "probability", "updated_at"} <= mastery_columns
 
