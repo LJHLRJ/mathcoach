@@ -72,6 +72,15 @@ def test_expr_rejected_input_needs_manual_check():
     assert "白名单" in result.reason
 
 
+def test_expr_domain_mismatch_needs_manual_check():
+    """定义域不一致时不伪装判对，转为人工核对。"""
+    exercise = _exercise(ExerciseKind.EXPR, "x/x")
+    result = evaluate(exercise, "1")
+    assert result.correct is None
+    assert result.needs_manual_check is True
+    assert "人工核对" in result.reason
+
+
 def test_expr_unknown_variable_needs_manual_check():
     """表达式含白名单外变量时转人工复核。"""
     exercise = _exercise(ExerciseKind.EXPR, "x**2 - 1")

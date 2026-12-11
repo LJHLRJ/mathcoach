@@ -170,6 +170,9 @@ def _safe_globals() -> dict:
         "Integer": sympy.Integer,
         "Float": sympy.Float,
         "Rational": sympy.Rational,
+        "Add": sympy.Add,
+        "Mul": sympy.Mul,
+        "Pow": sympy.Pow,
         "sin": sympy.sin,
         "cos": sympy.cos,
         "tan": sympy.tan,
@@ -193,7 +196,9 @@ def _safe_globals() -> dict:
 def _parse(expression: str, variables: frozenset[str]) -> sympy.Expr | None:
     """把表达式转成 sympy 对象；无法转换时返回 None。
 
-    ``local_dict`` 只含 ``variables`` 中的符号，转换后再检查一次 ``free_symbols``，
+    变量按实数域解析：本应用的内容均为实值表达式，实变量假设能让
+    ``log(exp(x))`` 正确化简为 ``x``，同时不改变定义域检查。
+    ``local_dict`` 只含 ``variables`` 中的符号，转换后再检查一次自由变量，
     防止解析器自动引入额外符号。
 
     Args:
@@ -206,7 +211,9 @@ def _parse(expression: str, variables: frozenset[str]) -> sympy.Expr | None:
     import sympy
     from sympy.parsing.sympy_parser import parse_expr
 
-    local_dict = {name: sympy.Symbol(name) for name in variables}
+    local_dict = {
+        name: sympy.Symbol(name, real=True) for name in variables
+    }
     value = parse_expr(
         expression.strip(),
         local_dict=local_dict,
@@ -216,9 +223,86 @@ def _parse(expression: str, variables: frozenset[str]) -> sympy.Expr | None:
     value = sympy.sympify(value)
     if not isinstance(value, sympy.Expr):
         return None
-    if value.free_symbols - {sympy.Symbol(name) for name in variables}:
+    if {str(symbol) for symbol in value.free_symbols} - set(variables):
         return None
     return value
+
+
+def _parse_unevaluated(
+    expression: str, variables: frozenset[str]
+) -> sympy.Expr | None:
+    """保留原始结构解析表达式，供定义域检查使用。
+
+    ``evaluate=False`` 避免 sympy 先把 ``x/x`` 约分成 ``1``；
+    否则定义域信息会在解析阶段丢失。只允许已通过白名单的表达式进入。
+
+    Args:
+        expression: 已通过白名单的表达式文本。
+        variables: 允许的自由变量集合。
+
+    Returns:
+        ``sympy.Expr``，或无法安全转换时的 ``None``。
+    """
+    import sympy
+    from sympy.parsing.sympy_parser import parse_expr
+
+    local_dict = {
+        name: sympy.Symbol(name, real=True) for name in variables
+    }
+    try:
+        value = parse_expr(
+            expression.strip(),
+            local_dict=local_dict,
+            global_dict=_safe_globals(),
+            evaluate=False,
+        )
+    except (SyntaxError, TypeError, ValueError):
+        return None
+    if not isinstance(value, sympy.Expr):
+        return None
+    if {str(symbol) for symbol in value.free_symbols} - set(variables):
+        return None
+    return value
+
+
+def _domains_match(
+    left: str, right: str, variables: frozenset[str]
+) -> bool | None:
+    """检查两个表达式的实数定义域是否一致。
+
+    只在差值化简为 0 后调用，用来拦截 ``x/x`` 与 ``1`` 这类
+    “化简后相等、但原式在部分点无定义”的假阳性。
+    无法可靠计算定义域时返回 ``None``，由上层按“需人工核对”处理。
+
+    Args:
+        left: 待比较表达式。
+        right: 参照表达式。
+        variables: 允许的自由变量集合。
+
+    Returns:
+        True 表示每个变量的定义域都一致；False 表示存在差异；
+        None 表示无法可靠判断。
+    """
+    if not variables:
+        return True
+    import sympy
+    from sympy.calculus.util import continuous_domain
+
+    a = _parse_unevaluated(left, variables)
+    b = _parse_unevaluated(right, variables)
+    if a is None or b is None:
+        return None
+    try:
+        for name in sorted(variables):
+            symbol = sympy.Symbol(name, real=True)
+            domain_a = continuous_domain(a, symbol, sympy.S.Reals)
+            domain_b = continuous_domain(b, symbol, sympy.S.Reals)
+            if domain_a != domain_b:
+                return False
+    except Exception:
+        return None
+    return True
+
 
 
 def _compute_verdict(
@@ -249,10 +333,14 @@ def _compute_verdict(
         return SymbolicVerdict.UNVERIFIED
     if difference.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo):
         return SymbolicVerdict.UNVERIFIED
+    if difference != 0:
+        return SymbolicVerdict.NOT_EQUIVALENT
+    # 化简相等不代表原式处处有定义：x/x 会被约分成 1，但 x=0 时无定义。
+    domain = _domains_match(left, right, variables)
     return (
         SymbolicVerdict.EQUIVALENT
-        if difference == 0
-        else SymbolicVerdict.NOT_EQUIVALENT
+        if domain is True
+        else SymbolicVerdict.UNVERIFIED
     )
 
 

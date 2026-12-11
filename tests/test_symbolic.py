@@ -79,6 +79,38 @@ def test_equivalence_ignores_streamlit_fake_main(monkeypatch):
     assert verdict is SymbolicVerdict.EQUIVALENT
 
 
+def test_domains_must_match_after_simplification():
+    """化简相等但定义域不同的表达式不能判等价。"""
+    assert (
+        are_equivalent("x/x", "1", {"x"}, timeout_s=None)
+        is SymbolicVerdict.UNVERIFIED
+    )
+    assert (
+        are_equivalent("(x**2 - 1)/(x - 1)", "x + 1", {"x"}, timeout_s=None)
+        is SymbolicVerdict.UNVERIFIED
+    )
+
+
+def test_real_domain_identity_is_equivalent():
+    """实数域上的恒等式仍应判等价。"""
+    assert (
+        are_equivalent("log(exp(x))", "x", {"x"}, timeout_s=None)
+        is SymbolicVerdict.EQUIVALENT
+    )
+    assert (
+        are_equivalent("sqrt(x**2)", "abs(x)", {"x"}, timeout_s=None)
+        is SymbolicVerdict.EQUIVALENT
+    )
+
+
+def test_sqrt_square_is_not_x():
+    """sqrt(x²) 与 x 在实数域上不等价。"""
+    assert (
+        are_equivalent("sqrt(x**2)", "x", {"x"}, timeout_s=None)
+        is SymbolicVerdict.NOT_EQUIVALENT
+    )
+
+
 def test_equivalence_timeout_is_unverified():
     """超时返回未验证状态。"""
     verdict = are_equivalent("10**10**10", "0", {"x"}, timeout_s=0.01)
