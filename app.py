@@ -3,7 +3,7 @@ import json
 import sqlite3
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -143,6 +143,8 @@ from mathcoach.session.daily import (
     build_daily_questions,
     build_similar_questions,
     current_question,
+    daily_state_from_snapshot,
+    daily_state_to_snapshot,
     elapsed_seconds,
     finish_daily,
     record_daily_mistake,
@@ -535,53 +537,213 @@ def _build_session_engine(card: KnowledgeCard) -> SessionEngine:
     )
 
 
-def _restore_session_engine(cards: list[KnowledgeCard]) -> SessionEngine:
-    """优先恢复刷新前的答题会话；失败时从第一张卡开始。"""
-    consent: Consent = st.session_state.consent
-    repository = st.session_state.repository
-    if not (consent.memory or consent.mistake_book):
-        return _build_session_engine(cards[0])
+SESSION_SNAPSHOT_VERSION = 2
+SESSION_SNAPSHOT_TTL = timedelta(hours=24)
+
+
+def _session_repository() -> Repository | None:
+    """返回允许落盘的仓储；游客模式或未初始化时返回 None。"""
+    consent = st.session_state.get("consent")
+    repository = st.session_state.get("repository")
+    if (
+        consent is None
+        or repository is None
+        or not (consent.memory or consent.mistake_book)
+    ):
+        return None
+    return repository
+
+
+def _snapshot_expired(snapshot: dict[str, object]) -> bool:
+    """快照超过 TTL 或时间戳损坏时返回 True。"""
+    saved_at = snapshot.get("saved_at")
+    if saved_at is None:
+        # 兼容 v0.12.0 之前没有 saved_at 的旧快照
+        return False
+    try:
+        saved = datetime.fromisoformat(str(saved_at))
+    except (TypeError, ValueError):
+        return True
+    if saved.tzinfo is None:
+        saved = saved.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - saved > SESSION_SNAPSHOT_TTL
+
+
+def _clear_session_snapshot_if_kind(kind: str) -> None:
+    """只清除指定类型的快照，避免误删其它模式的进度。"""
+    repository = _session_repository()
+    if repository is None:
+        return
+    try:
+        snapshot = repository.load_session_snapshot()
+        if not isinstance(snapshot, dict):
+            return
+        stored_kind = snapshot.get("kind")
+        if stored_kind == kind or (stored_kind is None and kind == "quiz"):
+            repository.clear_session_snapshot()
+            st.session_state.pop("_session_snapshot_json", None)
+    except (OSError, sqlite3.Error):
+        pass
+
+
+def _persist_session_snapshot(
+    kind: str, app_mode: str, payload: dict[str, object]
+) -> None:
+    """写入带类型、模式、时间戳的快照；状态未变化时跳过。"""
+    repository = _session_repository()
+    if repository is None:
+        return
+    base: dict[str, object] = {
+        "version": SESSION_SNAPSHOT_VERSION,
+        "kind": kind,
+        "app_mode": app_mode,
+        "payload": payload,
+    }
+    try:
+        fingerprint = json.dumps(base, ensure_ascii=False, sort_keys=True)
+    except (TypeError, ValueError):
+        return
+    if st.session_state.get("_session_snapshot_json") == fingerprint:
+        return
+    base["saved_at"] = datetime.now(timezone.utc).isoformat()
+    try:
+        repository.save_session_snapshot(base)
+        st.session_state["_session_snapshot_json"] = fingerprint
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        pass
+
+
+def _set_restore_notice(kind: str, text: str) -> None:
+    """记录一次性恢复提示，由对应模式的渲染器消费。"""
+    st.session_state["_session_restore_notice"] = {
+        "kind": kind,
+        "text": text,
+    }
+
+
+def _show_restore_notice(kind: str) -> None:
+    """显示并消费当前模式的恢复提示。"""
+    notice = st.session_state.get("_session_restore_notice")
+    if not isinstance(notice, dict) or notice.get("kind") != kind:
+        return
+    st.session_state.pop("_session_restore_notice", None)
+    text = notice.get("text")
+    if isinstance(text, str) and text:
+        st.info(text)
+
+
+def _quiz_restore_text(engine: SessionEngine) -> str:
+    """生成主小测恢复提示。"""
+    card = engine.card
+    total = len(card.exercises)
+    position = next(
+        (
+            index + 1
+            for index, exercise in enumerate(card.exercises)
+            if exercise.id == engine.state.exercise_id
+        ),
+        1,
+    )
+    if engine.state.phase in (Phase.GOAL_CONFIRM, Phase.EXPLAIN):
+        return f"已恢复上次练习：{card.name}"
+    text = f"已恢复上次练习：{card.name} · 第 {position}/{total} 题"
+    if engine.state.phase is Phase.HINT:
+        text += f" · 提示 L{engine.state.hint_level}"
+    return text
+
+
+def _daily_restore_text(kind: str, state: DailyState) -> str:
+    """生成每日挑战/挑战赛恢复提示。"""
+    total = len(state.questions)
+    position = min(state.index + 1, total)
+    label = "每日挑战" if kind == "daily" else "挑战赛"
+    if time_is_up(state, datetime.now(timezone.utc)):
+        return f"已恢复上次{label}：时间已到，将直接结算。"
+    return f"已恢复上次{label}：第 {position}/{total} 题，计时继续。"
+
+
+def _restore_session(cards: list[KnowledgeCard]) -> None:
+    """恢复刷新前的会话；支持主小测、每日挑战与挑战赛。"""
+    repository = _session_repository()
+    if repository is None:
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
     try:
         snapshot = repository.load_session_snapshot()
     except (OSError, sqlite3.Error):
         snapshot = None
-    if isinstance(snapshot, dict):
-        card_id = snapshot.get("card_id")
-        card = next((item for item in cards if item.id == card_id), None)
-        if card is not None:
-            restored = _build_session_engine(card)
-            if restored.restore(snapshot):
-                return restored
+    if not isinstance(snapshot, dict):
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
+    if _snapshot_expired(snapshot):
+        _clear_session_snapshot_if_kind("quiz")
+        _clear_session_snapshot_if_kind("daily")
+        _clear_session_snapshot_if_kind("challenge")
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
+
+    kind = snapshot.get("kind")
+    if kind not in (None, "quiz", "daily", "challenge"):
         try:
             repository.clear_session_snapshot()
         except (OSError, sqlite3.Error):
             pass
-    return _build_session_engine(cards[0])
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
+    if kind in ("daily", "challenge"):
+        state = daily_state_from_snapshot(snapshot.get("payload"), cards)
+        if kind == "daily" and state is not None:
+            if state.date_key != local_day_key(datetime.now(timezone.utc)):
+                state = None
+        if state is not None:
+            key = "daily_state" if kind == "daily" else "challenge_state"
+            st.session_state[key] = state
+            st.session_state["app_mode"] = (
+                MODE_DAILY if kind == "daily" else MODE_CHALLENGE
+            )
+            question = current_question(state)
+            card = question.card if question is not None else cards[0]
+            st.session_state.engine = _build_session_engine(card)
+            _set_restore_notice(kind, _daily_restore_text(kind, state))
+            return
+        _clear_session_snapshot_if_kind(kind)
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
+
+    payload = snapshot if kind is None else snapshot.get("payload")
+    if isinstance(payload, dict):
+        card_id = payload.get("card_id")
+        card = next((item for item in cards if item.id == card_id), None)
+        if card is not None:
+            restored = _build_session_engine(card)
+            if restored.restore(payload):
+                st.session_state.engine = restored
+                st.session_state["app_mode"] = MODE_SESSION
+                _set_restore_notice("quiz", _quiz_restore_text(restored))
+                return
+    _clear_session_snapshot_if_kind("quiz")
+    st.session_state.engine = _build_session_engine(cards[0])
 
 
 def _persist_active_session() -> None:
-    """把当前答题会话写入本地库；游客模式与未变化时跳过。"""
-    consent = st.session_state.get("consent")
-    repository = st.session_state.get("repository")
+    """保存主小测会话；收尾页与游客模式不保留快照。"""
     engine = st.session_state.get("engine")
-    if (
-        consent is None
-        or repository is None
-        or not isinstance(engine, SessionEngine)
-        or not (consent.memory or consent.mistake_book)
-    ):
+    if not isinstance(engine, SessionEngine):
         return
-    try:
-        snapshot = engine.snapshot()
-        payload = json.dumps(
-            snapshot, ensure_ascii=False, sort_keys=True
-        )
-        if st.session_state.get("_session_snapshot_json") == payload:
-            return
-        repository.save_session_snapshot(snapshot)
-        st.session_state["_session_snapshot_json"] = payload
-    except (OSError, sqlite3.Error, TypeError, ValueError):
-        pass
+    if engine.state.phase is Phase.WRAPUP:
+        _clear_session_snapshot_if_kind("quiz")
+        return
+    _persist_session_snapshot("quiz", MODE_SESSION, engine.snapshot())
+
+
+def _persist_daily_session(
+    kind: str, app_mode: str, state: DailyState | None
+) -> None:
+    """保存每日挑战/挑战赛；结束或未开始时清理对应快照。"""
+    if state is None or state.finished:
+        _clear_session_snapshot_if_kind(kind)
+        return
+    _persist_session_snapshot(kind, app_mode, daily_state_to_snapshot(state))
 
 
 STEP_VERDICT_LABELS = {
@@ -978,7 +1140,7 @@ try:
             st.session_state.consent
         )
     if "engine" not in st.session_state:
-        st.session_state.engine = _restore_session_engine(cards)
+        _restore_session(cards)
 except FirstRunError as exc:
     st.error(f"{ICON_ERROR} {exc}")
     st.stop()
@@ -2161,6 +2323,7 @@ def _render_session_body() -> None:
 
 def _render_session() -> None:
     """渲染陪练主流程，并在任何退出路径保存会话快照。"""
+    _show_restore_notice("quiz")
     try:
         _render_session_body()
     finally:
@@ -2592,7 +2755,7 @@ def _render_active_quiz(
         st.rerun()
 
 
-def _render_daily_challenge() -> None:
+def _render_daily_challenge_body() -> None:
     """渲染每日挑战；同一天只展示一次结果。"""
     now = datetime.now(timezone.utc)
     day_key = local_day_key(now)
@@ -2657,7 +2820,7 @@ def _render_daily_challenge() -> None:
     )
 
 
-def _render_challenge() -> None:
+def _render_challenge_body() -> None:
     """渲染挑战赛与本地最好成绩。"""
     now = datetime.now(timezone.utc)
     repository = st.session_state.repository
@@ -2718,6 +2881,30 @@ def _render_challenge() -> None:
     ):
         st.session_state.pop("challenge_state", None)
         st.rerun()
+
+
+def _render_daily_challenge() -> None:
+    """渲染每日挑战，并在退出路径保存/清理挑战快照。"""
+    _show_restore_notice("daily")
+    try:
+        _render_daily_challenge_body()
+    finally:
+        _persist_daily_session(
+            "daily", MODE_DAILY, st.session_state.get("daily_state")
+        )
+
+
+def _render_challenge() -> None:
+    """渲染挑战赛，并在退出路径保存/清理挑战快照。"""
+    _show_restore_notice("challenge")
+    try:
+        _render_challenge_body()
+    finally:
+        _persist_daily_session(
+            "challenge",
+            MODE_CHALLENGE,
+            st.session_state.get("challenge_state"),
+        )
 
 
 def _render_learning_path() -> None:

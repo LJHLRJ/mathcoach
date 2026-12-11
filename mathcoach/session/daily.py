@@ -355,3 +355,125 @@ def save_daily_result(
     repository.save_daily_result(result)
     repository.record_audit("daily", "ok")
     return result
+
+
+DAILY_SNAPSHOT_VERSION = 1
+
+
+def daily_state_to_snapshot(state: DailyState) -> dict[str, object]:
+    """把每日挑战/挑战赛状态转成可 JSON 序列化的快照。
+
+    只保存题目 ID，不重复保存卡片正文；恢复时用当前内容重新解析，
+    内容更新后不会把旧题面写回界面。
+
+    Args:
+        state: 当前挑战状态。
+
+    Returns:
+        可写入 ``active_session.payload`` 的字典。
+    """
+    return {
+        "version": DAILY_SNAPSHOT_VERSION,
+        "date_key": state.date_key,
+        "questions": [
+            {
+                "card_id": question.card.id,
+                "exercise_id": question.exercise.id,
+            }
+            for question in state.questions
+        ],
+        "started_at": state.started_at.isoformat(),
+        "question_started_at": (
+            state.question_started_at.isoformat()
+            if state.question_started_at is not None
+            else None
+        ),
+        "time_limit_s": state.time_limit_s,
+        "index": state.index,
+        "correct": state.correct,
+        "finished": state.finished,
+        "timed_out": state.timed_out,
+        "feedback": state.feedback,
+        "persisted": state.persisted,
+    }
+
+
+def daily_state_from_snapshot(
+    data: object, cards: list[KnowledgeCard]
+) -> DailyState | None:
+    """从快照恢复每日挑战/挑战赛状态。
+
+    题目按 ``card_id`` / ``exercise_id`` 重新绑定；任一题在当前内容中
+    找不到时返回 None，由调用方丢弃快照并新建状态。
+
+    Args:
+        data: ``daily_state_to_snapshot`` 导出的字典。
+        cards: 当前知识点卡。
+
+    Returns:
+        恢复后的 ``DailyState``；数据损坏或题目缺失时返回 None。
+    """
+    if not isinstance(data, dict):
+        return None
+    if data.get("version") != DAILY_SNAPSHOT_VERSION:
+        return None
+    raw_questions = data.get("questions")
+    if not isinstance(raw_questions, list) or not raw_questions:
+        return None
+    cards_by_id = {card.id: card for card in cards}
+    questions: list[DailyQuestion] = []
+    for item in raw_questions:
+        if not isinstance(item, dict):
+            return None
+        card = cards_by_id.get(str(item.get("card_id", "")))
+        if card is None:
+            return None
+        exercise = next(
+            (
+                exercise
+                for exercise in card.exercises
+                if exercise.id == str(item.get("exercise_id", ""))
+            ),
+            None,
+        )
+        if exercise is None:
+            return None
+        questions.append(DailyQuestion(card, exercise))
+    try:
+        date_key = str(data["date_key"])
+        started_at = datetime.fromisoformat(str(data["started_at"]))
+        raw_question_started = data.get("question_started_at")
+        question_started_at = (
+            datetime.fromisoformat(str(raw_question_started))
+            if raw_question_started is not None
+            else None
+        )
+        time_limit_s = int(data.get("time_limit_s", DAILY_TIME_LIMIT_S))
+        index = int(data.get("index", 0))
+        correct = int(data.get("correct", 0))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not date_key or time_limit_s <= 0:
+        return None
+    if started_at.tzinfo is None:
+        return None
+    if question_started_at is not None and question_started_at.tzinfo is None:
+        return None
+    if not 0 <= index <= len(questions) or not 0 <= correct <= len(questions):
+        return None
+    finished = bool(data.get("finished", False))
+    if index >= len(questions) and not finished:
+        return None
+    return DailyState(
+        date_key=date_key,
+        questions=tuple(questions),
+        started_at=started_at,
+        question_started_at=question_started_at,
+        time_limit_s=time_limit_s,
+        index=index,
+        correct=correct,
+        finished=finished,
+        timed_out=bool(data.get("timed_out", False)),
+        feedback=str(data.get("feedback", "")),
+        persisted=bool(data.get("persisted", False)),
+    )

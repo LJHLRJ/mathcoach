@@ -1,4 +1,5 @@
 """答题会话持久化：刷新后保留题号、已答记录与提示层级。"""
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -7,11 +8,18 @@ from mathcoach.content.loader import load_content
 from mathcoach.domain.models import Phase
 from mathcoach.llm import build_provider
 from mathcoach.memory.sqlite_repo import SQLiteRepository
+from mathcoach.session.daily import (
+    build_daily_questions,
+    DailyState,
+    daily_state_from_snapshot,
+    daily_state_to_snapshot,
+)
 from mathcoach.session.engine import SessionEngine
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 CONTENT_ROOT = Path(__file__).resolve().parents[1] / "content"
 CARD_ID = "hs-trig-002"
+SIMPLE_CARD_ID = "grad-functional-001"
 
 
 def _card():
@@ -48,6 +56,14 @@ def _open_quiz(at: AppTest) -> None:
     at.text_input[0].set_value("搞懂同角关系")
     _click(at, "确认目标")
     _click(at, "开始小测")
+
+
+def _select_mode(at: AppTest, label: str) -> None:
+    """切换侧栏功能模式。"""
+    next(
+        item for item in at.selectbox if item.label == "功能"
+    ).select(label).run()
+    assert not at.exception
 
 
 def test_engine_snapshot_restores_position_attempts_and_hint():
@@ -127,3 +143,155 @@ def test_refresh_restores_hint_state(tmp_path, monkeypatch):
     assert engine.state.exercise_id == f"{CARD_ID}-e1"
     assert engine.state.hint_level == 2
     assert engine.state.attempts == before.state.attempts
+    assert any("已恢复上次练习" in item.value for item in restored.info)
+
+
+def test_daily_state_snapshot_roundtrip():
+    """每日挑战快照保留题目、进度与计时起点。"""
+    cards, _ = load_content(CONTENT_ROOT, strict=False)
+    now = datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc)
+    state = DailyState(
+        date_key="daily-test",
+        questions=build_daily_questions(cards, now.date()),
+        started_at=now,
+        question_started_at=now,
+        index=2,
+        correct=1,
+    )
+
+    data = daily_state_to_snapshot(state)
+    restored = daily_state_from_snapshot(data, cards)
+
+    assert restored is not None
+    assert restored.date_key == state.date_key
+    assert [item.exercise.id for item in restored.questions] == [
+        item.exercise.id for item in state.questions
+    ]
+    assert restored.started_at == state.started_at
+    assert restored.question_started_at == state.question_started_at
+    assert restored.index == 2
+    assert restored.correct == 1
+
+
+def test_daily_state_snapshot_rejects_missing_exercise():
+    """内容里找不到题目时拒绝恢复，避免串题。"""
+    cards, _ = load_content(CONTENT_ROOT, strict=False)
+    now = datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc)
+    state = DailyState(
+        date_key="daily-test",
+        questions=build_daily_questions(cards, now.date()),
+        started_at=now,
+    )
+    data = daily_state_to_snapshot(state)
+    data["questions"][0]["exercise_id"] = "missing-exercise"
+
+    assert daily_state_from_snapshot(data, cards) is None
+
+
+def test_daily_refresh_restores_progress(tmp_path, monkeypatch):
+    """每日挑战刷新后仍停在原进度，并显示恢复提示。"""
+    _prepare(tmp_path, monkeypatch)
+    at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+    _select_mode(at, "每日挑战")
+    _click(at, "开始 5 分钟挑战")
+
+    before = at.session_state["daily_state"]
+    restored = AppTest.from_file(APP_PATH, default_timeout=20).run()
+
+    assert not restored.exception
+    assert restored.session_state["app_mode"] == "每日挑战"
+    state = restored.session_state["daily_state"]
+    assert state.started_at == before.started_at
+    assert state.index == before.index
+    assert [item.exercise.id for item in state.questions] == [
+        item.exercise.id for item in before.questions
+    ]
+    assert any("已恢复上次每日挑战" in item.value for item in restored.info)
+
+
+def test_challenge_refresh_restores_progress(tmp_path, monkeypatch):
+    """挑战赛刷新后仍停在原进度，并显示恢复提示。"""
+    _prepare(tmp_path, monkeypatch)
+    at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+    _select_mode(at, "挑战赛")
+    _click(at, "开始挑战赛")
+
+    before = at.session_state["challenge_state"]
+    restored = AppTest.from_file(APP_PATH, default_timeout=20).run()
+
+    assert not restored.exception
+    assert restored.session_state["app_mode"] == "挑战赛"
+    state = restored.session_state["challenge_state"]
+    assert state.started_at == before.started_at
+    assert state.index == before.index
+    assert [item.exercise.id for item in state.questions] == [
+        item.exercise.id for item in before.questions
+    ]
+    assert any("已恢复上次挑战赛" in item.value for item in restored.info)
+
+
+def test_expired_snapshot_is_discarded(tmp_path, monkeypatch):
+    """超过 TTL 的快照不再恢复。"""
+    db = _prepare(tmp_path, monkeypatch)
+    card = _card()
+    engine = SessionEngine(card=card, provider=build_provider())
+    engine.confirm_goal("搞懂同角关系")
+    engine.begin_quiz()
+    repository = SQLiteRepository(db)
+    try:
+        repository.save_session_snapshot(
+            {
+                "version": 2,
+                "kind": "quiz",
+                "app_mode": "陪练",
+                "saved_at": (
+                    datetime.now(timezone.utc) - timedelta(hours=25)
+                ).isoformat(),
+                "payload": engine.snapshot(),
+            }
+        )
+    finally:
+        repository.close()
+
+    at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+
+    assert not at.exception
+    assert at.session_state["engine"].state.phase is Phase.GOAL_CONFIRM
+
+
+def test_quiz_wrapup_clears_snapshot(tmp_path, monkeypatch):
+    """主小测进入收尾页后清理快照，新会话从目标确认开始。"""
+    db = _prepare(tmp_path, monkeypatch)
+    at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+    at.selectbox[0].select(SIMPLE_CARD_ID).run()
+    at.text_input[0].set_value("搞懂泛函")
+    _click(at, "确认目标")
+    _click(at, "开始小测")
+
+    next(
+        radio for radio in at.radio if radio.label == "选择答案"
+    ).set_value("三角不等式")
+    _click(at, "提交答案")
+    _click(at, "继续")
+
+    next(
+        item for item in at.text_input if item.label == "输入答案"
+    ).set_value("x=y")
+    _click(at, "提交答案")
+    _click(at, "继续")
+
+    next(
+        radio for radio in at.radio if radio.label == "判断"
+    ).set_value("对")
+    _click(at, "提交答案")
+    _click(at, "继续")
+
+    assert at.session_state["engine"].state.phase is Phase.WRAPUP
+    repository = SQLiteRepository(db)
+    try:
+        assert repository.load_session_snapshot() is None
+    finally:
+        repository.close()
+
+    restored = AppTest.from_file(APP_PATH, default_timeout=20).run()
+    assert restored.session_state["engine"].state.phase is Phase.GOAL_CONFIRM
