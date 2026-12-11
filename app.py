@@ -173,6 +173,10 @@ from mathcoach.tutor.dialog import (
     dialog_db_path,
 )
 from mathcoach.tutor.mastery_store import KCMasteryStore, shadow_db_path
+from mathcoach.verify.symbolic import (
+    symbolic_worker_ready,
+    warm_symbolic_worker,
+)
 from mathcoach.ui.components import (
     PRIMARY,
     SKELETON_CARD,
@@ -1310,8 +1314,17 @@ def _render_card_selector() -> None:
         st.rerun()
 
 
+def _warm_symbolic_worker_if_needed(exercise: Exercise) -> None:
+    """表达式题首次渲染时预热判题进程，避免首次提交等待 sympy 冷启动。"""
+    if exercise.kind is not ExerciseKind.EXPR or symbolic_worker_ready():
+        return
+    with st.spinner("正在准备表达式判题…"):
+        warm_symbolic_worker()
+
+
 def _render_answer_input(exercise: Exercise, key_suffix: str | None = None) -> str:
     """按题型渲染答题控件并返回原始输入。"""
+    _warm_symbolic_worker_if_needed(exercise)
     suffix = key_suffix or f"{exercise.id}_{len(engine.state.attempts)}"
     if exercise.kind in (ExerciseKind.CHOICE, ExerciseKind.FIND_ERROR):
         if not exercise.options:

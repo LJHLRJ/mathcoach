@@ -162,4 +162,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # PyInstaller 冻结环境下，spawn 出来的判题子进程会带上专用参数；
+    # freeze_support 必须在最早阶段接管，否则会重开窗口或重复启动服务。
+    import multiprocessing
+
+    multiprocessing.freeze_support()
     raise SystemExit(main())

@@ -13,9 +13,14 @@
 - 修复“清除全部学习数据”不彻底：补齐 `mastery_history` 与 `active_session`，并清理步骤、追问、召回、影子掌握、表示信号与草稿 6 个旁路库；清除后同时重置当前会话与草稿控件。
 - 清除数据后对主库执行 WAL checkpoint 与 VACUUM；旁路库清理失败会在设置页提示，不再静默跳过。
 
+### 优化
+
+- 表达式判题改为常驻校验进程 + LRU 结论缓存：sympy 只导入一次，同一表达式对跨题目、跨刷新直接命中缓存；worker 统一使用 spawn，启动失败冷却 30 秒，首次渲染表达式题时预热；单次化简超时由 20 秒收紧到 8 秒，超时后自动重建 worker，且不缓存 UNVERIFIED 结论。
+
 ### 验证
 
-- `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：972 passed，5 skipped。
+- `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：977 passed，5 skipped。
+- CI pytest 矩阵新增 Ubuntu Python 3.13 / 3.14，覆盖本机使用的 3.14 与 spawn 启动方式。
 
 ## [0.12.0] - 2026-12-10
 

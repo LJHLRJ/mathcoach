@@ -8,16 +8,21 @@
 3. 用 sympy ``parse_expr`` 转换，``local_dict`` 只含显式变量，
    ``global_dict`` 只含安全子集且不暴露真实 builtins；
 4. 二次检查 ``free_symbols``；
-5. 在子进程内执行 ``simplify(a - b) == 0``，超时/异常返回 UNVERIFIED；
-   显式传 ``timeout_s=None`` 时在当前进程计算，用于已知可控的离线场景。
+5. 在常驻子进程内执行 ``simplify(a - b) == 0``，超时/异常返回 UNVERIFIED；
+   结论按表达式对写入 LRU 缓存，超时结论不缓存；显式传 ``timeout_s=None``
+   时在当前进程计算，用于已知可控的离线场景。
 
 上层拿到 UNVERIFIED 时必须标注“需人工核对”，不得伪装成确定判分。
 """
 from __future__ import annotations
 
 import ast
+import atexit
 import multiprocessing as mp
 import sys
+import threading
+import time
+from collections import OrderedDict
 from enum import Enum
 from multiprocessing.connection import Connection
 from typing import TYPE_CHECKING
@@ -48,10 +53,17 @@ ALLOWED_FUNCTIONS = frozenset(
 )
 _BIN_OPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)
 _UNARY_OPS = (ast.UAdd, ast.USub)
-DEFAULT_TIMEOUT_S = 20.0 if sys.platform == "win32" else 2.0
-# Windows 只有 spawn，子进程需重新导入 sympy；在 Streamlit/AppTest 已加载的父进程中，
-# 实测单次验证约 8 秒（2026-11，Python 3.14 + Windows），5 秒会稳定误报 UNVERIFIED。
-# 上限仍需保留，避免病态表达式无限占用子进程。
+# 单次化简等待上限；worker 冷启动不计入，正常内容化简实测均在毫秒级。
+# 上限只用于拦截病态输入，避免学生提交后长时间无反馈。
+DEFAULT_TIMEOUT_S = 8.0
+# worker 冷启动需要重新导入 sympy，慢机器/打包环境可能超过 10 秒；
+# 该等待只发生在预热或首次判题，不计入单次化简超时。
+WORKER_STARTUP_TIMEOUT_S = 30.0
+# 启动失败后短暂冷却，避免每次判题都重新等待启动超时
+WORKER_FAILURE_COOLDOWN_S = 30.0
+# 缓存键带版本号；判题语义变化时递增，避免旧进程/旧缓存复用错误结论
+VERDICT_CACHE_VERSION = 2
+VERDICT_CACHE_MAX = 512
 
 
 class SymbolicVerdict(str, Enum):
@@ -304,6 +316,53 @@ def _domains_match(
     return True
 
 
+def _cache_key(
+    left: str, right: str, variables: frozenset[str]
+) -> tuple[str, str, tuple[str, ...], int]:
+    """构造判题缓存键；变量排序保证集合顺序不影响命中。"""
+    return (
+        left.strip(),
+        right.strip(),
+        tuple(sorted(variables)),
+        VERDICT_CACHE_VERSION,
+    )
+
+
+_CACHE_LOCK = threading.Lock()
+_VERDICT_CACHE: OrderedDict[
+    tuple[str, str, tuple[str, ...], int], SymbolicVerdict
+] = OrderedDict()
+
+
+def _cache_get(
+    key: tuple[str, str, tuple[str, ...], int],
+) -> SymbolicVerdict | None:
+    """读取缓存并刷新 LRU 顺序。"""
+    with _CACHE_LOCK:
+        verdict = _VERDICT_CACHE.get(key)
+        if verdict is not None:
+            _VERDICT_CACHE.move_to_end(key)
+        return verdict
+
+
+def _cache_put(
+    key: tuple[str, str, tuple[str, ...], int], verdict: SymbolicVerdict
+) -> None:
+    """写入缓存；UNVERIFIED 可能来自超时，不缓存以免锁死错误结论。"""
+    if verdict is SymbolicVerdict.UNVERIFIED:
+        return
+    with _CACHE_LOCK:
+        _VERDICT_CACHE[key] = verdict
+        _VERDICT_CACHE.move_to_end(key)
+        while len(_VERDICT_CACHE) > VERDICT_CACHE_MAX:
+            _VERDICT_CACHE.popitem(last=False)
+
+
+def clear_verdict_cache() -> None:
+    """清空判题缓存；供测试或内容/算法变更后的维护使用。"""
+    with _CACHE_LOCK:
+        _VERDICT_CACHE.clear()
+
 
 def _compute_verdict(
     left: str, right: str, variables: frozenset[str]
@@ -344,33 +403,55 @@ def _compute_verdict(
     )
 
 
-def _worker(
-    connection: Connection,
-    left: str,
-    right: str,
-    variables: frozenset[str],
-) -> None:
-    """子进程入口：计算结论并通过管道回传字符串。
+def _worker_loop(connection: Connection) -> None:
+    """常驻子进程入口：预导入 sympy 后循环接收表达式对。
 
-    任何异常都降级为 UNVERIFIED，保证父进程在超时前总能收到一个结论；
-    管道写入失败也不重试。
+    启动完成后先回传 ``"ready"``，sympy 不可用时回传 ``"error"`` 并退出；
+    每条任务只回传结论字符串。任何计算异常都降级为 UNVERIFIED，
+    收到 ``None`` 或管道断开时正常退出。
     """
     try:
-        verdict = _compute_verdict(left, right, variables)
+        import sympy  # noqa: F401  预热：把导入耗时从单次判题里移出去
     except Exception:
-        verdict = SymbolicVerdict.UNVERIFIED
+        try:
+            connection.send("error")
+        except (BrokenPipeError, OSError):
+            pass
+        finally:
+            connection.close()
+        return
     try:
-        connection.send(verdict.value)
+        connection.send("ready")
+        while True:
+            try:
+                task = connection.recv()
+            except (EOFError, OSError):
+                break
+            if task is None:
+                break
+            left, right, variables = task
+            try:
+                verdict = _compute_verdict(left, right, variables)
+            except Exception:
+                verdict = SymbolicVerdict.UNVERIFIED
+            try:
+                connection.send(verdict.value)
+            except (BrokenPipeError, OSError):
+                break
+    except (BrokenPipeError, OSError):
+        pass
     finally:
         connection.close()
 
 
 def _start_process(process: mp.Process) -> None:
-    """启动子进程，并避免 Windows spawn 重跑宿主主脚本。
+    """启动子进程，并避免 spawn 重跑宿主主脚本。
 
-    Windows 只有 spawn，子进程会按 ``sys.modules["__main__"].__file__`` 重新
-    执行主脚本。Streamlit 会把 ``app.py`` 装进 ``__main__``，于是子进程跑整页
-    UI 而不是 ``_worker``，还在 ``session_state`` 缺失处退出，管道不关闭。
+    判题统一走 spawn：POSIX 的 fork 在多线程 Streamlit 进程里有死锁风险，
+    而 Python 3.14 的默认 forkserver 在冻结环境中兼容性也不稳定。
+    spawn 子进程会按 ``sys.modules["__main__"].__file__`` 重新执行主脚本；
+    Streamlit 会把 ``app.py`` 装进 ``__main__``，于是子进程跑整页 UI 而不是
+    ``_worker_loop``，还在 ``session_state`` 缺失处退出，管道不关闭。
     启动期间临时隐藏 ``__file__``，子进程只导入 worker 所在模块；prep data 在
     ``start()`` 内同步采集，返回后立即恢复。
 
@@ -388,6 +469,172 @@ def _start_process(process: mp.Process) -> None:
         main.__dict__["__file__"] = script_path
 
 
+class _SymbolicWorkerPool:
+    """常驻判题进程：父进程加锁串行发送任务，超时后杀掉并重建。
+
+    Streamlit 的多个会话可能在不同线程同时判题，用锁保证同一时刻只有
+    一个任务占用管道。worker 启动时已完成 sympy 导入，判题超时只约束
+    计算本身，不再把冷启动时间算进 ``timeout_s``。启动失败后进入短暂
+    冷却，避免每次判题都重新等待启动超时。
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._process: mp.Process | None = None
+        self._connection: Connection | None = None
+        self._ready = False
+        self._failed_until = 0.0
+
+    @property
+    def ready(self) -> bool:
+        """worker 是否已通过握手；读取不加锁，避免被判题阻塞。"""
+        return self._ready
+
+    def _mark_failed(self) -> bool:
+        """记录启动失败并进入冷却期；调用方必须持有 ``_lock``。"""
+        self._failed_until = time.monotonic() + WORKER_FAILURE_COOLDOWN_S
+        self._discard()
+        return False
+
+    def _warm_locked(self) -> bool:
+        """确保 worker 已就绪；冷却期内直接返回 False。"""
+        if self._ready:
+            return True
+        if time.monotonic() < self._failed_until:
+            return False
+        return self._spawn()
+
+    def _spawn(self) -> bool:
+        """启动 worker 并等待 ready 握手；失败时清理并返回 False。"""
+        try:
+            # 统一 spawn：POSIX fork 在多线程 Streamlit 中可能死锁
+            context = mp.get_context("spawn")
+            parent, child = context.Pipe(duplex=True)
+        except Exception:
+            self._failed_until = time.monotonic() + WORKER_FAILURE_COOLDOWN_S
+            return False
+        try:
+            process = context.Process(
+                target=_worker_loop, args=(child,), daemon=True
+            )
+        except Exception:
+            parent.close()
+            child.close()
+            self._failed_until = time.monotonic() + WORKER_FAILURE_COOLDOWN_S
+            return False
+        try:
+            _start_process(process)
+        except Exception:
+            parent.close()
+            child.close()
+            self._failed_until = time.monotonic() + WORKER_FAILURE_COOLDOWN_S
+            return False
+        child.close()
+        self._process = process
+        self._connection = parent
+        try:
+            if not parent.poll(WORKER_STARTUP_TIMEOUT_S):
+                return self._mark_failed()
+            status = parent.recv()
+        except (EOFError, OSError):
+            return self._mark_failed()
+        if status != "ready":
+            return self._mark_failed()
+        self._ready = True
+        self._failed_until = 0.0
+        return True
+
+    def _discard(self) -> None:
+        """终止并清理当前 worker；调用方必须持有 ``_lock``。"""
+        connection, process = self._connection, self._process
+        self._connection = None
+        self._process = None
+        self._ready = False
+        if connection is not None:
+            connection.close()
+        if process is not None:
+            if process.is_alive():
+                process.terminate()
+            process.join(timeout=0.5)
+
+    def warm(self) -> bool:
+        """启动 worker 并等待就绪；已就绪或冷却期内立即返回。"""
+        with self._lock:
+            return self._warm_locked()
+
+    def compute(
+        self,
+        left: str,
+        right: str,
+        variables: frozenset[str],
+        timeout_s: float,
+    ) -> SymbolicVerdict:
+        """把一次判题任务交给常驻 worker，超时或管道异常返回 UNVERIFIED。
+
+        管道断裂通常意味着 worker 意外退出；重建一次并重试，避免单次崩溃
+        直接让学生看到“需人工核对”。超时不重试，否则病态表达式会等待两倍。
+        """
+        with self._lock:
+            for attempt in range(2):
+                if not self._warm_locked():
+                    return SymbolicVerdict.UNVERIFIED
+                connection = self._connection
+                assert connection is not None
+                try:
+                    connection.send((left, right, variables))
+                    if not connection.poll(timeout_s):
+                        # 超时后 worker 可能仍被病态表达式占住，只能杀掉重建
+                        self._discard()
+                        return SymbolicVerdict.UNVERIFIED
+                    value = connection.recv()
+                except (BrokenPipeError, EOFError, OSError):
+                    self._discard()
+                    if attempt == 0:
+                        continue
+                    return SymbolicVerdict.UNVERIFIED
+                try:
+                    return SymbolicVerdict(value)
+                except ValueError:
+                    return SymbolicVerdict.UNVERIFIED
+            return SymbolicVerdict.UNVERIFIED
+
+    def close(self) -> None:
+        """通知 worker 退出并回收进程；之后再次判题会重新启动。"""
+        with self._lock:
+            connection = self._connection
+            if connection is not None:
+                try:
+                    connection.send(None)
+                except (BrokenPipeError, OSError):
+                    pass
+            self._discard()
+            # 手动关闭视为恢复入口，清掉失败冷却，方便测试与故障恢复
+            self._failed_until = 0.0
+
+
+_POOL = _SymbolicWorkerPool()
+atexit.register(_POOL.close)
+
+
+def close_symbolic_pool() -> None:
+    """关闭常驻判题进程；供测试或进程退出前调用。"""
+    _POOL.close()
+
+
+def symbolic_worker_ready() -> bool:
+    """返回常驻判题进程是否已就绪。"""
+    return _POOL.ready
+
+
+def warm_symbolic_worker() -> bool:
+    """预启动常驻判题进程，返回是否已就绪。
+
+    应用可在渲染表达式题或开始小测时调用，把 sympy 冷启动从首次作答
+    提前到页面准备阶段。启动失败会进入短暂冷却，避免反复等待超时。
+    """
+    return _POOL.warm()
+
+
 def are_equivalent(
     left: str,
     right: str,
@@ -396,75 +643,41 @@ def are_equivalent(
 ) -> SymbolicVerdict:
     """判断两个表达式是否数学等价，无法确认时返回 UNVERIFIED。
 
-    先对两侧做白名单检查，任一不通过即 REJECTED；随后在子进程中化简
-    ``left - right``，超时、解析失败或异常都返回 UNVERIFIED。
+    先对两侧做白名单检查，任一不通过即 REJECTED；随后查询 LRU 结论缓存，
+    未命中时在常驻子进程中化简 ``left - right``，超时、解析失败或异常
+    都返回 UNVERIFIED。EQUIVALENT / NOT_EQUIVALENT 会写入缓存，
+    UNVERIFIED 可能来自超时，不缓存。
 
     Args:
         left: 学生作答的表达式。
         right: 标准答案或被接受答案。
         variables: 允许的自由变量集合，通常来自标准答案。
-        timeout_s: 子进程等待上限（秒）。传 ``None`` 就在当前进程计算，
-            不设超时，只用于已知可控的离线场景。
+        timeout_s: 单次计算等待上限（秒），不含 worker 冷启动。传 ``None``
+            就在当前进程计算，不设超时，只用于已知可控的离线场景。
 
     Returns:
         ``EQUIVALENT``、``NOT_EQUIVALENT``、``UNVERIFIED`` 或 ``REJECTED``。
 
     Note:
         返回值不是布尔值：UNVERIFIED 与 REJECTED 必须由上层标注“需人工核对”，
-        不能当成答错。Windows 走 spawn，子进程要重新导入 sympy，超时上限因此
-        设为 20 秒；POSIX 优先 fork，默认 2 秒。
+        不能当成答错。判题统一走 spawn，常驻 worker 的 sympy 导入只发生一次。
     """
     scope = frozenset(variables)
     for expression in (left, right):
         if validate_expression(expression, scope) is not None:
             return SymbolicVerdict.REJECTED
 
+    key = _cache_key(left, right, scope)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+
     if timeout_s is None:
         try:
-            return _compute_verdict(left, right, scope)
+            verdict = _compute_verdict(left, right, scope)
         except Exception:
-            return SymbolicVerdict.UNVERIFIED
-
-    try:
-        # Python 3.14 在 POSIX 上默认 forkserver；从 stdin/嵌入式环境会失败，
-        # 这里优先 fork，Windows 退化到 spawn。
-        method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
-        context = mp.get_context(method)
-        parent, child = context.Pipe(duplex=False)
-        process = context.Process(
-            target=_worker,
-            args=(child, left, right, scope),
-            daemon=True,
-        )
-        try:
-            _start_process(process)
-        except Exception:
-            parent.close()
-            child.close()
-            return SymbolicVerdict.UNVERIFIED
-        child.close()
-
-        if parent.poll(timeout_s):
-            try:
-                value = parent.recv()
-            except EOFError:
-                value = SymbolicVerdict.UNVERIFIED.value
-            finally:
-                parent.close()
-            try:
-                process.join(timeout=0.2)
-            finally:
-                if process.is_alive():
-                    process.terminate()
-                    process.join(timeout=0.5)
-            try:
-                return SymbolicVerdict(value)
-            except ValueError:
-                return SymbolicVerdict.UNVERIFIED
-
-        parent.close()
-        process.terminate()
-        process.join(timeout=0.5)
-        return SymbolicVerdict.UNVERIFIED
-    except Exception:
-        return SymbolicVerdict.UNVERIFIED
+            verdict = SymbolicVerdict.UNVERIFIED
+    else:
+        verdict = _POOL.compute(left, right, scope, timeout_s)
+    _cache_put(key, verdict)
+    return verdict
