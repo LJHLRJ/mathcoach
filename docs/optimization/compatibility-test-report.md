@@ -11,6 +11,7 @@
 - Windows / macOS / Linux 三平台服务计划、命令、配置文件内容与卸载范围均由平台无关单测覆盖，通过注入假执行器验证，不在自动化测试中修改真实系统。
 - 应用内首次询问、设置页预览、确认执行、一键回滚与审计导出已通过 Streamlit AppTest 验证；既有 AppTest 冒烟无回归。
 - 全量回归：`MATHCOACH_CONTENT_STRICT=1 python -m pytest -q` 为 **1013 passed, 6 skipped**（耗时 338.60s），无失败与回归。
+- GitHub Actions 验证：推送提交 `f1079ad` / `44fbc46` 后，`Tests`（run `51589044791`）全部 9 个 job success，其中 `optimization-compat` 在 `ubuntu-latest`、`windows-latest`、`macos-15-intel`（Python 3.12）均通过；`Visual regression`（run `51589044767`）通过。
 - 未执行项（已在第 7 节列明）：macOS/Linux 本机真实运行、三平台真实注册系统后台服务、跨机型毫秒级性能基准、真机长时间稳定性观察。CI 新增 `optimization-compat` 三平台矩阵 job，待提交推送后在 GitHub Actions 上运行并回填结果。
 
 ## 2. 测试环境
@@ -35,7 +36,7 @@
 | `macos-15-intel` | macOS 桌面发行版 | LaunchAgent plist 内容、`launchctl` 命令、家目录路径 |
 | `ubuntu-latest` | Linux 源码运行 | systemd user 单元与 timer 内容、`systemctl --user` 命令 |
 
-该 job 尚未在 GitHub Actions 上实际执行（改动位于本地工作区，未提交推送）；工作流 YAML 与 action 版本固定已通过 `tests/test_workflow_actions.py` 校验（2 passed）。wheel 冒烟步骤新增 `import mathcoach.optimization` 断言。
+该 job 已在推送后实际运行通过：`Tests` run `51589044791` 中三个平台 job 结论均为 `success`；工作流 YAML 与 action 版本固定已通过 `tests/test_workflow_actions.py` 校验（2 passed）。wheel 冒烟步骤新增 `import mathcoach.optimization` 断言并通过。
 
 ## 3. 定向测试统计
 
@@ -123,7 +124,7 @@ MATHCOACH_CONTENT_STRICT=1 python -m pytest -q
 ## 7. 未执行项与已知限制
 
 1. **真实系统后台服务注册/卸载**：Windows 计划任务、macOS LaunchAgent、Linux systemd user timer 均未在本机真实创建（避免污染测试机与影响用户环境），通过计划生成、假执行器、状态文件与审计覆盖。用户首次在设置页或 CLI 确认安装时才会真正写入。
-2. **macOS / Linux 本机运行**：当前仅有 Windows 11 实机；macOS 与 Linux 依赖平台无关单测与待运行的 CI `optimization-compat` 矩阵验证，尚无真机交互与界面截图验证。
+2. **macOS / Linux 本机运行**：当前仅有 Windows 11 实机；macOS 与 Linux 已通过 GitHub Actions `optimization-compat`（`macos-15-intel` / `ubuntu-latest`，Python 3.12）无头单元测试验证，但尚无真机交互与界面截图验证。
 3. **符号链接拒绝分支**：Windows 测试账户无创建符号链接权限，该用例为 skipped；在 macOS/Linux CI 上可覆盖。
 4. **性能基准**：未进行跨机型启动耗时、判题首次响应耗时、内存占用的前后对比基准；当前“预期效果”为基于实现机制的定性预期，后续可在 CI 或目标机型上用 `run` 审计中的 `startup_ms`、`duration_ms`、`freed_bytes` 指标持续采集。
 5. **长时间稳定性**：未进行数天连续后台运行观察；到期调度、跳过不写日志、连续两次运行各自备份目录已由单测覆盖。
@@ -152,4 +153,4 @@ python -m mathcoach.optimization run --confirm
 python -m mathcoach.optimization audit --verify
 ```
 
-CI 结果在 GitHub Actions 的 `tests` 工作流下 `optimization-compat` job 查看；该 job 首次实际运行结果待提交推送后回填。
+CI 结果在 GitHub Actions 的 `tests` 工作流（run `51589044791`）与 `visual-regression` 工作流（run `51589044767`）查看，均通过。视觉回归首次运行（run `51587848619`）因本次新增的首次启动询问横幅与既有三态基线存在差异而失败；已在 `tests/test_visual_regression.py` 启动应用前预置 `optimizer.first_prompt_done=true` 隔离该横幅，三态截图恢复通过，询问流程仍由 `tests/test_optimization_ui.py` 的 AppTest 覆盖。

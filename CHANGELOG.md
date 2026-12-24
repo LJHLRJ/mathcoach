@@ -44,7 +44,9 @@
 - 运行优化定向测试：`tests/test_optimization_core.py`、`test_optimization_actions.py`、`test_optimization_service.py`、`test_optimization_ui.py` 共 36 passed，1 skipped（`test_guard_rejects_symlink` 因当前 Windows 账户无创建符号链接权限跳过），耗时 25.11s。
 - 既有 AppTest 冒烟回归 `tests/test_app_smoke.py` + `tests/test_optimization_ui.py`：24 passed；`tests/test_docs.py` + `tests/test_workflow_actions.py`：12 passed。
 - 临时数据目录冒烟：自库维护回收 380,928 字节、生成备份与 `manifest.json`、审计哈希链 6 条校验通过；体验优化一键回滚恢复原值。
-- 未执行项：macOS/Linux 真机运行、三平台真实注册系统后台服务、跨机型毫秒级性能基准；新增 CI `optimization-compat` 三平台 job 待提交推送后实际运行。
+- GitHub Actions 验证（commit `44fbc46`）：`Tests` run `51589044791` 全部 9 个 job success，其中 `optimization-compat` 三平台（ubuntu-latest / windows-latest / macos-15-intel，Python 3.12）与既有 pytest 矩阵、wheel 冒烟均通过；`Visual regression` run `51589044767` 通过。
+- 视觉回归首轮（run `51587848619`）因新增首启询问横幅导致三态截图与既有基线差异失败；`tests/test_visual_regression.py` 在启动应用前预置 `optimizer.first_prompt_done=true` 隔离询问横幅后通过，询问流程仍由 AppTest 覆盖。
+- 未执行项：macOS/Linux 真机交互与界面截图、三平台真实注册系统后台服务、跨机型毫秒级性能基准。
 
 ## [0.12.0] - 2026-12-10
 
