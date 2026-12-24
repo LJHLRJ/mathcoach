@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from mathcoach.memory.settings_repo import SQLiteSettingsStore
+
 try:
     import numpy as np
     from PIL import Image
@@ -98,6 +100,13 @@ def app_url(tmp_path_factory: pytest.TempPathFactory) -> Generator[str, None, No
     port = _free_port()
     log_path = tmp_path_factory.mktemp("visual") / "streamlit.log"
     db_path = tmp_path_factory.mktemp("visual-db") / "visual.sqlite3"
+    # 预置首次启动询问已完成：三态截图只验证核心学习界面，
+    # 避免首启优化询问横幅引入无关视觉差异（询问流程由 AppTest 覆盖）。
+    settings_store = SQLiteSettingsStore(db_path)
+    try:
+        settings_store.set_many({"optimizer.first_prompt_done": True})
+    finally:
+        settings_store.close()
     env = os.environ.copy()
     env["MATHCOACH_DB"] = str(db_path)
     env.pop("OPENAI_API_KEY", None)
