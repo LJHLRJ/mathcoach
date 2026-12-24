@@ -32,6 +32,14 @@ build/
 # 视觉回归产物（基线截图需要入库）
 tests/visual/artifacts/
 
+# 移动壳构建产物
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/build/
+mobile/ios/*.xcodeproj/
+mobile/ios/DerivedData/
+mobile/certs/
+
 # 编辑器
 .vscode/
 

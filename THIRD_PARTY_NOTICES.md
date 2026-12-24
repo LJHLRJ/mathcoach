@@ -28,6 +28,13 @@
 | bgvault | https://github.com/WabweniBrian/bgvault | 未检测到许可证（NOASSERTION） | 待确认 | 未使用 | 未使用，待人工核实 |
 | Quiz and Game Show Sound Effects | 未找到可核实的 CC0 仓库或打包来源 | 预期 CC0，未证实 | 待确认 | 未使用 | 未使用，待人工核实 |
 
+## 本项目原创应用图标
+
+- 应用图标角色由本项目专属提示词生成，源图与提示词位于 `assets/branding/mathcoach-mascot/source/`。
+- 未使用、描摹或拼贴任何现有动漫角色、商标或第三方图片；图标资源不在上述第三方许可清单范围内。
+- 角色、配色与 π 发夹等设计元素为 MathCoach 品牌识别而创作。
+- AI 生成内容的版权状态、可注册性与潜在近似风险因司法辖区而异；正式商用、商标注册或商店上架前，请进行独立的法律与商标检索。本文件不构成法律意见，也不对“无侵权风险”作任何保证。
+
 ## 具体使用说明
 
 ### Pattern Craft

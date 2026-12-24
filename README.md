@@ -97,6 +97,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 完整安装步骤、安装向导页面与当前限制、SHA256 校验、版本更新说明见 [docs/install.md](docs/install.md)。构建说明见 [desktop-packaging-plan.md](docs/packaging/desktop-packaging-plan.md)。
 
+原创角色应用图标与全平台资源说明见 [docs/branding/app-icon.md](docs/branding/app-icon.md)；Android / iOS 图标接入、分发与安装方案见 [docs/mobile/install-and-trust-guide.md](docs/mobile/install-and-trust-guide.md)。最小移动壳工程见 [mobile/README.md](mobile/README.md)，通过 `scripts/serve_mobile.py` 在局域网提供 HTTPS 8443 访问，手机需先信任本地 CA。仓库不提供已签名的 APK / IPA，需按 `mobile/README.md` 自行构建。
+
 ## 目录
 
 ```text

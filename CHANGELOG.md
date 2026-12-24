@@ -6,6 +6,10 @@
 
 - 答题会话持久化：主小测、每日挑战与挑战赛刷新或重新进入后恢复题目序号、已答记录、提示层级与收据；游客模式仍不落盘。
 - 会话快照增加 24 小时 TTL 与一次性恢复提示；主小测、每日挑战与挑战赛进入收尾页后自动清理快照。
+- 新增原创二次元角色应用图标：1024 源图、透明/圆角版、Android 8+ 自适应与通知栏图标、iOS 14+ 全尺寸 AppIcon、Web/PWA 图标，以及生成脚本、清单与分发/安装文档。
+- 新增最小 Android/iOS WebView 壳工程：接入现有 Streamlit 页面与图标，支持首次启动填写服务器地址、菜单修改地址、外链与下载处理；配套 `scripts/serve_mobile.py` HTTPS 启动脚本。
+- 移动端局域网链路改为 HTTPS：`serve_mobile.py` 在 8443 终止 TLS，Streamlit 仅监听 `127.0.0.1:8501`；自动生成本地 CA 与包含当前局域网 IP 的服务器证书。
+- 新增 `.github/workflows/mobile-build.yml`：Ubuntu 上编译 Android debug/release 并用 `aapt2` 校验 APK 为 HTTPS-only；macOS 15 上生成并编译 iOS 模拟器版本，校验产物 Info.plist 不含 ATS 放行。
 
 ### 修复
 
@@ -16,11 +20,17 @@
 ### 优化
 
 - 表达式判题改为常驻校验进程 + LRU 结论缓存：sympy 只导入一次，同一表达式对跨题目、跨刷新直接命中缓存；worker 统一使用 spawn，启动失败冷却 30 秒，首次渲染表达式题时预热；单次化简超时由 20 秒收紧到 8 秒，超时后自动重建 worker，且不缓存 UNVERIFIED 结论。
+- 移动壳移除明文放行：Android 关闭 cleartext 与混合内容、仅 debug 构建通过 `debug-overrides` 信任用户 CA；iOS 移除 ATS 任意加载放行。两端只接受 `https://` 服务器地址并拒绝 `http://` 导航。
 
 ### 验证
 
 - `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：977 passed，5 skipped。
 - CI pytest 矩阵新增 Ubuntu Python 3.13 / 3.14，覆盖本机使用的 3.14 与 spawn 启动方式。
+- 图标资源静态校验：42/42 通过，共 60 个资源；真机与商店兼容性测试未执行。
+- HTTPS 证书生成与地址输出（`--dry-run`）通过；本机 `https://127.0.0.1:8443` 健康接口与首页返回 200，WebSocket 握手返回 101。
+- Android 壳已用 SDK 35 / AGP 8.7.3 / Gradle 8.13 编译通过 debug 与 release；APK 清单确认 `usesCleartextTraffic=false`，网络安全配置为 `cleartextTrafficPermitted=false`，debug 构建信任用户 CA；release APK 未签名。
+- iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；已添加 macOS 15 CI（`.github/workflows/mobile-build.yml`）构建模拟器版本，本机 Windows 无 Xcode，**尚未本地执行**。
+- 移动端 CI 工作流 YAML 与 `uses` 大版本固定通过 `tests/test_workflow_actions.py` 校验。
 
 ## [0.12.0] - 2026-12-10
 

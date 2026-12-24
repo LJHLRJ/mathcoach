@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">数学陪练</string>
+    <string name="server_title">服务器地址</string>
+    <string name="server_hint">填写运行 MathCoach 的电脑 HTTPS 地址。\n真机用电脑局域网 IP，例如 https://192.168.1.10:8443；\nAndroid 模拟器可用 https://10.0.2.2:8443。\n首次连接前请在本机安装并信任 mobile/certs/ca.crt。</string>
+    <string name="server_save">保存并加载</string>
+    <string name="server_use_default">使用默认</string>
+    <string name="server_settings">服务器设置</string>
+    <string name="reload">重新加载</string>
+    <string name="invalid_server">地址无效，请填写 https:// 开头的完整地址</string>
+    <string name="https_only">仅支持 HTTPS 地址，应用不会加载明文 HTTP</string>
+    <string name="error_title">无法连接服务器</string>
+    <string name="error_message">请确认电脑与手机在同一局域网、已运行 scripts/serve_mobile.py 启动 HTTPS 服务、手机已信任本地 CA，并允许防火墙访问。\n\n%1$s</string>
+    <string name="retry">重试</string>
+    <string name="download_started">开始下载：%1$s</string>
+    <string name="download_failed">下载失败，请检查网络或登录状态</string>
+</resources>

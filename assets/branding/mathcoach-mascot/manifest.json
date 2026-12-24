@@ -1,0 +1,777 @@
+{
+  "name": "MathCoach 原创二次元角色应用图标",
+  "source": "assets/branding/mathcoach-mascot/source/mascot-chroma.jpg",
+  "design": {
+    "character": "青绿色短发、金色 π 发夹、琥珀色眼睛、藏青制服与珊瑚色领结的原创数学陪练少女",
+    "background": "奶油色数学纸、浅网格、金色 π 与珊瑚弧线",
+    "palette": {
+      "cream": "#FCF3DE",
+      "navy": "#122D4E",
+      "gold": "#C99838",
+      "coral": "#E07058",
+      "teal": "#149696"
+    }
+  },
+  "assets": [
+    {
+      "path": "master/icon-square-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 632740,
+      "sha256": "6197763635aa1be8b1080673f060b3504e56efdfe14324e134f875e576667e18"
+    },
+    {
+      "path": "master/icon-rounded-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 720924,
+      "sha256": "e1a46f54b7431f1583de770a3ce7376e4fb0d9fb1873363e5af29124783edbc9"
+    },
+    {
+      "path": "master/icon-transparent-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 728547,
+      "sha256": "b280a5b94cee2d3761b3d163da3647e9378c315f729efc7c2267218bc486f3b8"
+    },
+    {
+      "path": "source/character-cutout-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 728547,
+      "sha256": "b280a5b94cee2d3761b3d163da3647e9378c315f729efc7c2267218bc486f3b8"
+    },
+    {
+      "path": "android/res/mipmap-mdpi/ic_launcher.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 5161,
+      "sha256": "f3ce72cf5b5dba8160b1dcc314869d3b69c92f77a4935a518a49dde7b7a4a95a"
+    },
+    {
+      "path": "android/res/mipmap-mdpi/ic_launcher_round.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 5820,
+      "sha256": "a4f02d556ccf136ec03cf93374bed26b2b0c106204c0ccd08451a747d484b9b9"
+    },
+    {
+      "path": "android/res/mipmap-mdpi/ic_launcher_foreground.png",
+      "width": 108,
+      "height": 108,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 19496,
+      "sha256": "2cce1f7a8c7ec42387f1b0711e2766111ceea9aabcad5945fbc4c5a40c8ef217"
+    },
+    {
+      "path": "android/res/mipmap-mdpi/ic_launcher_background.png",
+      "width": 108,
+      "height": 108,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 2506,
+      "sha256": "673f20936d4066ca01c4ab2848ea9e5594196c38701dc1ec0caba8d00ca163cd"
+    },
+    {
+      "path": "android/res/mipmap-mdpi/ic_launcher_monochrome.png",
+      "width": 108,
+      "height": 108,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 2714,
+      "sha256": "30f160f96520c8a7ce394c7d092e18c75e7e6ce8d4bc64a758c0c65753f5d7bd"
+    },
+    {
+      "path": "android/res/drawable-mdpi/ic_stat_mathcoach.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 111,
+      "sha256": "fb5e2fb45c1bc114816b30cb4d2e878408d825ecdbba6975cd80518ad55deb2d"
+    },
+    {
+      "path": "android/res/mipmap-hdpi/ic_launcher.png",
+      "width": 72,
+      "height": 72,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 10323,
+      "sha256": "4764cb36c37a2210f635ab3f73cd9b0512cdbcf3162dca9f6e56b907afa9ffa7"
+    },
+    {
+      "path": "android/res/mipmap-hdpi/ic_launcher_round.png",
+      "width": 72,
+      "height": 72,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 11621,
+      "sha256": "978797bd7165de7158e2a0becaccddfd0179833c015b34b39e04a1b57737b7a2"
+    },
+    {
+      "path": "android/res/mipmap-hdpi/ic_launcher_foreground.png",
+      "width": 162,
+      "height": 162,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 38059,
+      "sha256": "935ca8fa1eb19a44c386e74838933192391a461f097b6fb23df6af07cbc9d96d"
+    },
+    {
+      "path": "android/res/mipmap-hdpi/ic_launcher_background.png",
+      "width": 162,
+      "height": 162,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 3915,
+      "sha256": "acc8070d899fada62b10972cab0d4f2b9f344bb61f952fb7a2ed1c70e28257a9"
+    },
+    {
+      "path": "android/res/mipmap-hdpi/ic_launcher_monochrome.png",
+      "width": 162,
+      "height": 162,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 4177,
+      "sha256": "0ba2c71bafcf0b0af79b0e627a11f9e6ed022aec08c61542c2ac9987d3327b4a"
+    },
+    {
+      "path": "android/res/drawable-hdpi/ic_stat_mathcoach.png",
+      "width": 36,
+      "height": 36,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 127,
+      "sha256": "81de0f1f94ee8878318fedbca7d200f886539045912e1b27fb9285f514e05d37"
+    },
+    {
+      "path": "android/res/mipmap-xhdpi/ic_launcher.png",
+      "width": 96,
+      "height": 96,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 16567,
+      "sha256": "cb9baf564cf65c342a0f5ade49cea0bbaa07b5e2dde8d72ec44f2fd1303fe370"
+    },
+    {
+      "path": "android/res/mipmap-xhdpi/ic_launcher_round.png",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 18666,
+      "sha256": "e2798aab4dbc5af774640f359af615e149f0adc971a20ca78438bd8aeed1ca4f"
+    },
+    {
+      "path": "android/res/mipmap-xhdpi/ic_launcher_foreground.png",
+      "width": 216,
+      "height": 216,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 59963,
+      "sha256": "c69c48391725f01b74c6f0a3d6172855797033a50a8042e4badec8b621dd96cc"
+    },
+    {
+      "path": "android/res/mipmap-xhdpi/ic_launcher_background.png",
+      "width": 216,
+      "height": 216,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 4459,
+      "sha256": "d14854070209128ecd65dc73d323a8ffa35b3158339e1177bbd23cb9c11b0fba"
+    },
+    {
+      "path": "android/res/mipmap-xhdpi/ic_launcher_monochrome.png",
+      "width": 216,
+      "height": 216,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 5729,
+      "sha256": "b5a4f096c87b08b6fcec8fb0b2d2771f7b8afb50986cecb0456dc8aa7056ed09"
+    },
+    {
+      "path": "android/res/drawable-xhdpi/ic_stat_mathcoach.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 134,
+      "sha256": "50a158bb119e8b2462eecef46dc4a0bb942467edb40fa98bf2c7a420bbca492c"
+    },
+    {
+      "path": "android/res/mipmap-xxhdpi/ic_launcher.png",
+      "width": 144,
+      "height": 144,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 31600,
+      "sha256": "dc4a25e5d0057297b3ba76a059aaa94816cf4ef1bcac93ca6bb772c82c10cebe"
+    },
+    {
+      "path": "android/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "width": 144,
+      "height": 144,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 35547,
+      "sha256": "455ac753eb3e5bf38abf3a7b1b4dc02e5f0918d9da3dca83d51f79233580b8af"
+    },
+    {
+      "path": "android/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+      "width": 324,
+      "height": 324,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 113006,
+      "sha256": "18e0d477fe7cbf4be7d7ff654db98549dd34508c62ece917f47298161f426df7"
+    },
+    {
+      "path": "android/res/mipmap-xxhdpi/ic_launcher_background.png",
+      "width": 324,
+      "height": 324,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 6483,
+      "sha256": "b885ab7a5d48e0dbb2bfcf1f2370f4f4afd78c294bb96783602c6c103d07c614"
+    },
+    {
+      "path": "android/res/mipmap-xxhdpi/ic_launcher_monochrome.png",
+      "width": 324,
+      "height": 324,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 8823,
+      "sha256": "7cfa376403b119801b4ea5ea0df6738056ca7a464b82c7754139b08a241334ca"
+    },
+    {
+      "path": "android/res/drawable-xxhdpi/ic_stat_mathcoach.png",
+      "width": 72,
+      "height": 72,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 164,
+      "sha256": "47c42615e79bac0f925ad9f85a96ef4233d2394170bcdda399a50930366c5b8b"
+    },
+    {
+      "path": "android/res/mipmap-xxxhdpi/ic_launcher.png",
+      "width": 192,
+      "height": 192,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 49886,
+      "sha256": "0e2228724a50adacf08a31c19212cb480af804488fea9b24d3980a23edde6c30"
+    },
+    {
+      "path": "android/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "width": 192,
+      "height": 192,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 55951,
+      "sha256": "3c3316494d50f44feb96d0bc0862f76930f932706ed2e4e96f25be4e249b2572"
+    },
+    {
+      "path": "android/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "width": 432,
+      "height": 432,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 176451,
+      "sha256": "40fdbf6206d78c7f1b8bb31379ae54ba71160868a4adbaed76796b021b78e6d7"
+    },
+    {
+      "path": "android/res/mipmap-xxxhdpi/ic_launcher_background.png",
+      "width": 432,
+      "height": 432,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 3142,
+      "sha256": "77e9f16df2313f8d4a70635e53e897d91f9295696d7a958b597acdddb98a760b"
+    },
+    {
+      "path": "android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
+      "width": 432,
+      "height": 432,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 12095,
+      "sha256": "dbbf21f6642458e7d0d3c605a65eff1e701337cafbb4675bd39099ae07f25d21"
+    },
+    {
+      "path": "android/res/drawable-xxxhdpi/ic_stat_mathcoach.png",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "has_alpha": true,
+      "bytes": 195,
+      "sha256": "036ffae0025b42c26e11c4e470352f034622de83507f7a1202428ddef772cf98"
+    },
+    {
+      "path": "android/play-store/icon-512.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 225421,
+      "sha256": "e145bd3e47cad5ce1cf8572c620bfd800e04d8aab7a820404d5976cea64540d7"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-20_20@2x.png",
+      "width": 40,
+      "height": 40,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 3781,
+      "sha256": "256b04c715abb753c38c5272bffa35faa455eefec61d092a09b8cc79d71991a8"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-20_20@3x.png",
+      "width": 60,
+      "height": 60,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 7541,
+      "sha256": "c789543e3dd5bfec8b3a6095ef32dfdaace74553d710a7d0e3a097557996f6e6"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-29_29@2x.png",
+      "width": 58,
+      "height": 58,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 7177,
+      "sha256": "18c62058bac34a37cc1a9a77026b4db35db63eff2710b2803c000f576216c3ce"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-29_29@3x.png",
+      "width": 87,
+      "height": 87,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 13995,
+      "sha256": "e212d0331a25c837e116e2af96e8112c49c3c139f1583cf866a4e06f7547546b"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-40_40@2x.png",
+      "width": 80,
+      "height": 80,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 12272,
+      "sha256": "f5bbaab719c013308ae96a3e72c3c35ab38a88b7890546de3c3e025a3683f200"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-40_40@3x.png",
+      "width": 120,
+      "height": 120,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 23514,
+      "sha256": "d3a060d390723252d21b2782c323781d5d65351e6a0566cbf3d1444066904655"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-60_60@2x.png",
+      "width": 120,
+      "height": 120,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 23514,
+      "sha256": "d3a060d390723252d21b2782c323781d5d65351e6a0566cbf3d1444066904655"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-iphone-60_60@3x.png",
+      "width": 180,
+      "height": 180,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 45181,
+      "sha256": "cbf9cb216245c062e37599f73295e7e4a64a5b14d9665ec4ffedca774e243df0"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-20_20@1x.png",
+      "width": 20,
+      "height": 20,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 1154,
+      "sha256": "1220a19919c24066d4fcda5dfcaea3239a051ec7c4fdd00549d58c32da09177b"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-20_20@2x.png",
+      "width": 40,
+      "height": 40,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 3781,
+      "sha256": "256b04c715abb753c38c5272bffa35faa455eefec61d092a09b8cc79d71991a8"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-29_29@1x.png",
+      "width": 29,
+      "height": 29,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 2176,
+      "sha256": "8a61db4f2881db533a8409c00d86352e597a32bbe9ae2c7bd0db6273307e3c04"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-29_29@2x.png",
+      "width": 58,
+      "height": 58,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 7177,
+      "sha256": "18c62058bac34a37cc1a9a77026b4db35db63eff2710b2803c000f576216c3ce"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-40_40@1x.png",
+      "width": 40,
+      "height": 40,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 3781,
+      "sha256": "256b04c715abb753c38c5272bffa35faa455eefec61d092a09b8cc79d71991a8"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-40_40@2x.png",
+      "width": 80,
+      "height": 80,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 12272,
+      "sha256": "f5bbaab719c013308ae96a3e72c3c35ab38a88b7890546de3c3e025a3683f200"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-76_76@1x.png",
+      "width": 76,
+      "height": 76,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 11208,
+      "sha256": "2fbac2f90d1bd9d586e38ad0d08e0c746171c13baa3e823e418657981869d6b4"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-76_76@2x.png",
+      "width": 152,
+      "height": 152,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 34565,
+      "sha256": "a0af6c063bbd74ed9c6a0c4dc7cf1521e18d11c9c6f49c7c95680b510b41fa9f"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ipad-83.5_83.5@2x.png",
+      "width": 167,
+      "height": 167,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 40117,
+      "sha256": "b0728184925e794de888c5ffe74f8127942c325861adb160fddd6bf872aba9c7"
+    },
+    {
+      "path": "ios/AppIcon.appiconset/icon-ios-marketing-1024_1024@1x.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 632740,
+      "sha256": "6197763635aa1be8b1080673f060b3504e56efdfe14324e134f875e576667e18"
+    },
+    {
+      "path": "web/favicon-16.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 773,
+      "sha256": "aaaa72bd7a61cd49b00652690dd75ef638e423a708a87077a8a41d5ac7f08f6f"
+    },
+    {
+      "path": "web/favicon-32.png",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 2466,
+      "sha256": "791ed1149b0f9c4937d6e31b3ac29aad3773cfcb71af907986d3234812bf1794"
+    },
+    {
+      "path": "web/favicon-48.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 5161,
+      "sha256": "f3ce72cf5b5dba8160b1dcc314869d3b69c92f77a4935a518a49dde7b7a4a95a"
+    },
+    {
+      "path": "web/apple-touch-icon-180.png",
+      "width": 180,
+      "height": 180,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 45181,
+      "sha256": "cbf9cb216245c062e37599f73295e7e4a64a5b14d9665ec4ffedca774e243df0"
+    },
+    {
+      "path": "web/pwa-192.png",
+      "width": 192,
+      "height": 192,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 49886,
+      "sha256": "0e2228724a50adacf08a31c19212cb480af804488fea9b24d3980a23edde6c30"
+    },
+    {
+      "path": "web/pwa-512.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 225421,
+      "sha256": "e145bd3e47cad5ce1cf8572c620bfd800e04d8aab7a820404d5976cea64540d7"
+    },
+    {
+      "path": "web/maskable-512.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "has_alpha": false,
+      "bytes": 225421,
+      "sha256": "e145bd3e47cad5ce1cf8572c620bfd800e04d8aab7a820404d5976cea64540d7"
+    }
+  ],
+  "static_verification": {
+    "checks": [
+      {
+        "name": "存在 master\\icon-square-1024.png",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 master\\icon-rounded-1024.png",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 master\\icon-transparent-1024.png",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 ios\\AppIcon.appiconset\\Contents.json",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 web\\site.webmanifest",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 web\\favicon-16.png",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "存在 web\\favicon-32.png",
+        "passed": true,
+        "detail": "文件存在"
+      },
+      {
+        "name": "Android mdpi/ic_launcher.png",
+        "passed": true,
+        "detail": "期望 48x48，实际 48x48"
+      },
+      {
+        "name": "Android mdpi/ic_launcher_round.png",
+        "passed": true,
+        "detail": "期望 48x48，实际 48x48"
+      },
+      {
+        "name": "Android mdpi/ic_launcher_foreground.png",
+        "passed": true,
+        "detail": "期望 108x108，实际 108x108"
+      },
+      {
+        "name": "Android mdpi/ic_launcher_background.png",
+        "passed": true,
+        "detail": "期望 108x108，实际 108x108"
+      },
+      {
+        "name": "Android mdpi/ic_launcher_monochrome.png",
+        "passed": true,
+        "detail": "期望 108x108，实际 108x108"
+      },
+      {
+        "name": "Android mdpi/通知栏小图标",
+        "passed": true,
+        "detail": "期望 24x24，实际 24x24"
+      },
+      {
+        "name": "Android hdpi/ic_launcher.png",
+        "passed": true,
+        "detail": "期望 72x72，实际 72x72"
+      },
+      {
+        "name": "Android hdpi/ic_launcher_round.png",
+        "passed": true,
+        "detail": "期望 72x72，实际 72x72"
+      },
+      {
+        "name": "Android hdpi/ic_launcher_foreground.png",
+        "passed": true,
+        "detail": "期望 162x162，实际 162x162"
+      },
+      {
+        "name": "Android hdpi/ic_launcher_background.png",
+        "passed": true,
+        "detail": "期望 162x162，实际 162x162"
+      },
+      {
+        "name": "Android hdpi/ic_launcher_monochrome.png",
+        "passed": true,
+        "detail": "期望 162x162，实际 162x162"
+      },
+      {
+        "name": "Android hdpi/通知栏小图标",
+        "passed": true,
+        "detail": "期望 36x36，实际 36x36"
+      },
+      {
+        "name": "Android xhdpi/ic_launcher.png",
+        "passed": true,
+        "detail": "期望 96x96，实际 96x96"
+      },
+      {
+        "name": "Android xhdpi/ic_launcher_round.png",
+        "passed": true,
+        "detail": "期望 96x96，实际 96x96"
+      },
+      {
+        "name": "Android xhdpi/ic_launcher_foreground.png",
+        "passed": true,
+        "detail": "期望 216x216，实际 216x216"
+      },
+      {
+        "name": "Android xhdpi/ic_launcher_background.png",
+        "passed": true,
+        "detail": "期望 216x216，实际 216x216"
+      },
+      {
+        "name": "Android xhdpi/ic_launcher_monochrome.png",
+        "passed": true,
+        "detail": "期望 216x216，实际 216x216"
+      },
+      {
+        "name": "Android xhdpi/通知栏小图标",
+        "passed": true,
+        "detail": "期望 48x48，实际 48x48"
+      },
+      {
+        "name": "Android xxhdpi/ic_launcher.png",
+        "passed": true,
+        "detail": "期望 144x144，实际 144x144"
+      },
+      {
+        "name": "Android xxhdpi/ic_launcher_round.png",
+        "passed": true,
+        "detail": "期望 144x144，实际 144x144"
+      },
+      {
+        "name": "Android xxhdpi/ic_launcher_foreground.png",
+        "passed": true,
+        "detail": "期望 324x324，实际 324x324"
+      },
+      {
+        "name": "Android xxhdpi/ic_launcher_background.png",
+        "passed": true,
+        "detail": "期望 324x324，实际 324x324"
+      },
+      {
+        "name": "Android xxhdpi/ic_launcher_monochrome.png",
+        "passed": true,
+        "detail": "期望 324x324，实际 324x324"
+      },
+      {
+        "name": "Android xxhdpi/通知栏小图标",
+        "passed": true,
+        "detail": "期望 72x72，实际 72x72"
+      },
+      {
+        "name": "Android xxxhdpi/ic_launcher.png",
+        "passed": true,
+        "detail": "期望 192x192，实际 192x192"
+      },
+      {
+        "name": "Android xxxhdpi/ic_launcher_round.png",
+        "passed": true,
+        "detail": "期望 192x192，实际 192x192"
+      },
+      {
+        "name": "Android xxxhdpi/ic_launcher_foreground.png",
+        "passed": true,
+        "detail": "期望 432x432，实际 432x432"
+      },
+      {
+        "name": "Android xxxhdpi/ic_launcher_background.png",
+        "passed": true,
+        "detail": "期望 432x432，实际 432x432"
+      },
+      {
+        "name": "Android xxxhdpi/ic_launcher_monochrome.png",
+        "passed": true,
+        "detail": "期望 432x432，实际 432x432"
+      },
+      {
+        "name": "Android xxxhdpi/通知栏小图标",
+        "passed": true,
+        "detail": "期望 96x96，实际 96x96"
+      },
+      {
+        "name": "Android 自适应安全区有一定内容",
+        "passed": true,
+        "detail": "66/108 安全区内不透明像素占比 92.0%"
+      },
+      {
+        "name": "iOS 全部无 alpha 通道",
+        "passed": true,
+        "detail": "全部不透明"
+      },
+      {
+        "name": "圆角版四角透明",
+        "passed": true,
+        "detail": "alpha=[0, 0, 0, 0]"
+      },
+      {
+        "name": "透明背景版包含透明区域",
+        "passed": true,
+        "detail": "透明像素占比 34.1%"
+      },
+      {
+        "name": "Contents.json 引用文件齐全",
+        "passed": true,
+        "detail": "全部存在"
+      }
+    ],
+    "summary": {
+      "asset_count": 60,
+      "checks": 42,
+      "passed": 42,
+      "failed": 0
+    }
+  }
+}

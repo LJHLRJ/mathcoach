@@ -1,0 +1,127 @@
+name: Build mobile shells
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-build.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+
+      - name: Build debug and release APKs
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Verify HTTPS-only network configuration
+        working-directory: mobile/android
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT2="$SDK_ROOT/build-tools/35.0.0/aapt2"
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+
+          "$AAPT2" dump xmltree "$DEBUG_APK" --file AndroidManifest.xml \
+            | grep -q "usesCleartextTraffic(0x010104ec)=false"
+          "$AAPT2" dump xmltree "$DEBUG_APK" \
+            --file res/xml/network_security_config.xml \
+            | grep -q "cleartextTrafficPermitted=false"
+          "$AAPT2" dump xmltree "$RELEASE_APK" --file AndroidManifest.xml \
+            | grep -q "usesCleartextTraffic(0x010104ec)=false"
+          "$AAPT2" dump xmltree "$RELEASE_APK" --file AndroidManifest.xml \
+            | grep -q "networkSecurityConfig"
+
+          if "$AAPT2" dump xmltree "$RELEASE_APK" \
+            --file AndroidManifest.xml \
+            | grep -q "debuggable(0x0101000f)=true"; then
+            echo "::error::Release manifest must not be debuggable"
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: mathcoach-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS shell
+    runs-on: macos-15  # 固定 macOS 15 runner，避免 macos-latest 迁移带来的 Xcode 漂移
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: mobile/ios
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator
+        working-directory: mobile/ios
+        run: |
+          xcodebuild \
+            -project MathCoachShell.xcodeproj \
+            -scheme MathCoachShell \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verify HTTPS-only Info.plist
+        working-directory: mobile/ios
+        run: |
+          APP_DIR="build/DerivedData/Build/Products/Debug-iphonesimulator/MathCoachShell.app"
+          PLIST="$APP_DIR/Info.plist"
+          test -f "$PLIST"
+
+          if plutil -extract NSAppTransportSecurity xml1 -o - "$PLIST" >/dev/null 2>&1; then
+            echo "::error::Info.plist must not contain NSAppTransportSecurity"
+            exit 1
+          fi
+
+          plutil -extract NSLocalNetworkUsageDescription raw -o - "$PLIST" >/dev/null
+          strings "$APP_DIR/MathCoachShell" | grep -Fq "https://127.0.0.1:8443"
+          echo "Verified: ATS defaults, local network description, HTTPS default server."
