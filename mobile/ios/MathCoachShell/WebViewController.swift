@@ -82,9 +82,6 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             self.progressView.progress = Float(webView.estimatedProgress)
             self.progressView.isHidden = webView.estimatedProgress >= 1.0
         }
-        if #available(iOS 14.5, *) {
-            webView.downloadDelegate = self
-        }
     }
 
     private func loadSavedServer() {
@@ -272,6 +269,15 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             return
         }
         decisionHandler(.allow)
+    }
+
+    @available(iOS 14.5, *)
+    func webView(
+        _ webView: WKWebView,
+        navigationResponse: WKNavigationResponse,
+        didBecome download: WKDownload
+    ) {
+        download.delegate = self
     }
 
     func webView(
