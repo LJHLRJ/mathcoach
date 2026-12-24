@@ -16,6 +16,8 @@
 - 设置页新增“运行优化（后台）”区块（授权/动作/策略表单、执行计划与预期效果、手动确认执行、最近结果、一键回滚、服务安装/移除、审计查看与下载）；`app.py` 首屏后按授权在守护线程执行启动预热/自愈，不阻塞界面；`launch_desktop.py` 与 `mathcoach/launcher.py` 支持 `--optimize-service` 分派。
 - 新增 `.github/workflows/tests.yml` 的 `optimization-compat` job：Ubuntu / Windows / macOS 三平台 Python 3.12 运行优化定向测试，wheel 冒烟增加 `import mathcoach.optimization`。
 - 新增运行优化文档：[功能实现文档](docs/optimization/implementation.md)、[操作日志规范](docs/optimization/audit-log-spec.md)、[兼容性测试报告](docs/optimization/compatibility-test-report.md)、[用户操作指引](docs/optimization/user-guide.md)。
+- 移动端后台运行优化：Android 新增默认关闭的可选后台轻量检查（系统 `JobScheduler` 约 60 分钟访问 `/_stcore/health`，5 秒超时、最多读取 256 字节、失败不重试；仅保留 `INTERNET` 权限，无前台服务/唤醒锁/开机广播/精确闹钟），新增按厂商跳转的“后台设置指引”，并在 `onStop/onStart` 暂停/恢复 WebView 定时器与中断未完成加载；iOS 新增默认关闭的可选 `BGTaskScheduler` 任务 `com.mathcoach.mobile.refresh`（仅声明 `fetch` 后台模式，ephemeral 会话 8 秒超时、过期取消），切后台停止加载并暂停媒体、过滤取消误报、Web 内容进程终止后自动恢复。
+- 新增 [移动端后台优化文档](docs/mobile/background-optimization.md)：双平台后台规则与限制、问题点、优化实现、权限与审核合规、自动化验证结果、72 小时多机型真机测试方案/采集命令/报告模板与维护规范；同步更新 `mobile/README.md` 与 `tests/test_mobile_background.py` 静态契约测试。
 
 ### 修复
 
@@ -47,6 +49,7 @@
 - GitHub Actions 验证（commit `44fbc46`）：`Tests` run `51589044791` 全部 9 个 job success，其中 `optimization-compat` 三平台（ubuntu-latest / windows-latest / macos-15-intel，Python 3.12）与既有 pytest 矩阵、wheel 冒烟均通过；`Visual regression` run `51589044767` 通过。
 - 视觉回归首轮（run `51587848619`）因新增首启询问横幅导致三态截图与既有基线差异失败；`tests/test_visual_regression.py` 在启动应用前预置 `optimizer.first_prompt_done=true` 隔离询问横幅后通过，询问流程仍由 AppTest 覆盖。
 - 未执行项：macOS/Linux 真机交互与界面截图、三平台真实注册系统后台服务、跨机型毫秒级性能基准。
+- 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。iOS 模拟器编译待触发 `mobile-build.yml`；双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
 
 ## [0.12.0] - 2026-12-10
 

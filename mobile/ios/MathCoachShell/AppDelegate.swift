@@ -8,6 +8,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        BackgroundRefreshManager.shared.register()
         let window = UIWindow(frame: UIScreen.main.bounds)
         let controller = WebViewController()
         let navigation = UINavigationController(rootViewController: controller)
@@ -15,5 +16,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         window.makeKeyAndVisible()
         self.window = window
         return true
+    }
+
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        BackgroundRefreshManager.shared.scheduleNext()
     }
 }

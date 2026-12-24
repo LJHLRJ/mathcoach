@@ -41,5 +41,13 @@
     </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>用于连接同一局域网内运行的 MathCoach 服务。</string>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>com.mathcoach.mobile.refresh</string>
+    </array>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>fetch</string>
+    </array>
 </dict>
 </plist>

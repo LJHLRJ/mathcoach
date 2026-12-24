@@ -96,12 +96,14 @@ gradlew.bat assembleDebug
 - 系统下载管理器下载页面文件（保存到应用专属下载目录）。
 - 页面外链交给系统浏览器。
 - 返回键优先 WebView 后退。
+- 可选后台轻量检查（默认关闭）：在菜单“后台设置”手动开启后，由系统 `JobScheduler` 约每 60 分钟调度一次 HTTPS 健康检查（仅 `/_stcore/health`，5 秒超时、最多读取 256 字节、失败不重试）；清单仍仅保留 `INTERNET` 权限，不使用前台服务、唤醒锁、开机广播或精确闹钟。
+- 生命周期优化：切后台暂停 WebView 定时器并中断未完成加载，回前台按需重载；后台设置对话框提供“后台设置指引”，可按厂商跳转电池优化/自启动/应用详情，由用户手动决定，应用不会自动修改系统设置。
 
 ### Android 未实现
 
 - 麦克风/相机权限与 WebRTC。
 - 文件选择上传。
-- 后台保活；切到后台后 WebSocket 可能断开，回前台需刷新。
+- 常驻后台保活与实时 WebSocket 推送（按平台规范不提供；后台仅可选的系统调度轻量健康检查，切到后台后 WebSocket 会断开，回前台按需重载）。
 - 证书固定（certificate pinning）。
 
 ## 5. iOS
@@ -134,13 +136,15 @@ open MathCoachShell.xcodeproj
 - 返回手势、下拉刷新按钮。
 - 外链交给 Safari。
 - iOS 14.5+ 的附件下载（保存到 App 文档目录）。
+- 可选后台轻量检查（默认关闭）：导航栏“后台”中手动开启后，注册 `BGTaskScheduler` 任务 `com.mathcoach.mobile.refresh`（最早 1 小时后，由系统按预算调度），使用 ephemeral 会话检查 `/_stcore/health`，超时 8 秒、无缓存与 Cookie；`Info.plist` 仅声明 `fetch` 后台模式与任务标识，不申请音频/定位/VoIP/通知等权限。
+- 生命周期优化：切后台停止未完成加载并暂停媒体（iOS 15+），回前台仅在加载被中断时恢复；Web 内容进程被系统回收后自动恢复；过滤切后台取消加载产生的误报错误。
 
 ### iOS 未实现
 
 - 麦克风/相机权限与 WebRTC。
 - 文件选择上传。
 - TestFlight / App Store 签名与上架（需要 Apple 开发者账号）。
-- 后台保活。
+- 常驻后台保活（iOS 不支持任意常驻；仅系统按预算调度的可选轻量健康检查）。
 - 证书固定（certificate pinning）。
 
 ## 6. 图标
@@ -169,6 +173,10 @@ open MathCoachShell.xcodeproj
 | Android APK 配置 | 清单确认 `usesCleartextTraffic=false`；网络安全配置 `cleartextTrafficPermitted=false`，debug 信任用户 CA |
 | iOS 工程结构 | 已生成（XcodeGen 定义）；本地未编译（需 macOS + Xcode），已由 `macos-15-intel` CI 编译模拟器 Debug 版本并通过 Info.plist 校验 |
 | 移动端 CI | GitHub Actions 已通过：Android shell 与 iOS shell 均 success（run `51553842027`） |
+| 后台优化静态契约测试 | `tests/test_mobile_background.py` 6 passed；关联文档/工作流回归 18 passed |
+| 后台优化 Android 构建 | 本机 `assembleDebug assembleRelease` 通过，`aapt2` 确认仅 `INTERNET` 权限且含非导出 `JobService` |
+| 后台优化 iOS 构建 | 本轮改动待触发 `mobile-build.yml` 在 `macos-15-intel` 编译模拟器版本并校验 `fetch` 后台声明 |
+| 72 小时真机后台测试 | **未执行**（方案、采集命令与报告模板见后台优化文档第 7 节） |
 | 真机兼容性 | **未执行** |
 
-真机验证步骤与矩阵见 [兼容性测试报告](../docs/mobile/compatibility-test-report.md)。
+真机验证步骤与矩阵见 [兼容性测试报告](../docs/mobile/compatibility-test-report.md)；后台运行机制、优化点与 72 小时真机测试方案见 [后台优化文档](../docs/mobile/background-optimization.md)。

@@ -8,4 +8,8 @@
         android:id="@+id/action_reload"
         android:showAsAction="never"
         android:title="@string/reload" />
+    <item
+        android:id="@+id/action_background"
+        android:showAsAction="never"
+        android:title="@string/bg_menu_title" />
 </menu>

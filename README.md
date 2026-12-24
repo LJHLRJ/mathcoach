@@ -102,6 +102,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 运行优化（后台）文档：[功能实现文档](docs/optimization/implementation.md) · [操作日志规范](docs/optimization/audit-log-spec.md) · [兼容性测试报告](docs/optimization/compatibility-test-report.md) · [用户操作指引](docs/optimization/user-guide.md)。
 
+移动端后台运行优化（Android 可选 JobScheduler 轻量检查、iOS 可选 BGTaskScheduler 轻量检查、生命周期资源控制与 72 小时真机测试方案）见 [docs/mobile/background-optimization.md](docs/mobile/background-optimization.md)。
+
 ## 目录
 
 ```text

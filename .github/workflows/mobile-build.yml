@@ -74,6 +74,29 @@ jobs:
             exit 1
           fi
 
+          # 可选后台轻量检查：仅保留 INTERNET 权限，禁止常驻/高耗电权限与前台服务
+          PERMS="$("$AAPT2" dump permissions "$DEBUG_APK")"
+          echo "$PERMS" | grep -q "android.permission.INTERNET" \
+            || { echo "::error::Missing INTERNET permission"; exit 1; }
+          for forbidden in \
+            FOREGROUND_SERVICE RECEIVE_BOOT_COMPLETED WAKE_LOCK \
+            REQUEST_IGNORE_BATTERY_OPTIMIZATIONS \
+            ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION \
+            SCHEDULE_EXACT_ALARM USE_EXACT_ALARM POST_NOTIFICATIONS; do
+            if echo "$PERMS" | grep -q "android.permission.$forbidden"; then
+              echo "::error::Unexpected permission android.permission.$forbidden"
+              exit 1
+            fi
+          done
+          for APK in "$DEBUG_APK" "$RELEASE_APK"; do
+            "$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml \
+              | grep -q "BackgroundRefreshJobService" \
+              || { echo "::error::Missing BackgroundRefreshJobService"; exit 1; }
+            "$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml \
+              | grep -q "android.permission.BIND_JOB_SERVICE" \
+              || { echo "::error::Missing BIND_JOB_SERVICE permission"; exit 1; }
+          done
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
@@ -135,4 +158,17 @@ jobs:
             echo "::error::Built app does not contain HTTPS default server string"
             exit 1
           fi
-          echo "Verified: ATS defaults, local network description, HTTPS default server."
+
+          # 后台轻量检查：仅允许标准 fetch 后台模式与登记的任务标识
+          plutil -extract BGTaskSchedulerPermittedIdentifiers xml1 -o - "$PLIST" \
+            | grep -q "com.mathcoach.mobile.refresh" \
+            || { echo "::error::Missing background refresh task identifier"; exit 1; }
+          BACKGROUND_MODES="$(plutil -extract UIBackgroundModes xml1 -o - "$PLIST")"
+          echo "$BACKGROUND_MODES" | grep -q "<string>fetch</string>" \
+            || { echo "::error::Missing fetch background mode"; exit 1; }
+          if echo "$BACKGROUND_MODES" \
+            | grep -qE "<string>(audio|location|voip|processing|remote-notification)</string>"; then
+            echo "::error::Unexpected background mode beyond fetch"
+            exit 1
+          fi
+          echo "Verified: ATS defaults, local network description, HTTPS default server, fetch-only background refresh."

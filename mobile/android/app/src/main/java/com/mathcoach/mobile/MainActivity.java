@@ -3,13 +3,16 @@ package com.mathcoach.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -23,11 +26,16 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -38,14 +46,16 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
 
-    private static final String PREFS = "mathcoach_shell";
-    private static final String KEY_SERVER = "server_url";
+    private static final String PREFS = BackgroundRefreshScheduler.PREFS;
+    private static final String KEY_SERVER = BackgroundRefreshScheduler.KEY_SERVER;
     private static final String DEFAULT_SERVER = "https://10.0.2.2:8443";
 
     private WebView webView;
     private ProgressBar progressBar;
     private String currentServer;
     private boolean errorDialogShown;
+    private boolean pageLoading;
+    private boolean reloadOnForeground;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +73,7 @@ public class MainActivity extends Activity {
         } else {
             loadServer(normalized);
         }
+        BackgroundRefreshScheduler.ensureScheduledIfEnabled(this);
     }
 
     private void buildContentView() {
@@ -118,12 +129,15 @@ public class MainActivity extends Activity {
                     WebView view, String url, Bitmap favicon
             ) {
                 errorDialogShown = false;
+                pageLoading = true;
+                reloadOnForeground = false;
                 progressBar.setVisibility(View.VISIBLE);
                 progressBar.setProgress(0);
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                pageLoading = false;
                 progressBar.setVisibility(View.GONE);
             }
 
@@ -137,6 +151,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 errorDialogShown = true;
+                pageLoading = false;
                 progressBar.setVisibility(View.GONE);
                 new AlertDialog.Builder(MainActivity.this)
                         .setTitle(R.string.error_title)
@@ -159,6 +174,9 @@ public class MainActivity extends Activity {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 progressBar.setProgress(newProgress);
+                if (newProgress >= 100) {
+                    pageLoading = false;
+                }
                 progressBar.setVisibility(
                         newProgress >= 100 ? View.GONE : View.VISIBLE
                 );
@@ -374,7 +392,224 @@ public class MainActivity extends Activity {
             }
             return true;
         }
+        if (id == R.id.action_background) {
+            showBackgroundDialog();
+            return true;
+        }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void showBackgroundDialog() {
+        CheckBox toggle = new CheckBox(this);
+        toggle.setText(R.string.bg_toggle_label);
+        toggle.setChecked(BackgroundRefreshScheduler.isEnabled(this));
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(24), dp(8), dp(24), 0);
+        container.addView(toggle);
+
+        String message = getString(R.string.bg_dialog_summary)
+                + "\n\n" + backgroundStatusText();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.bg_dialog_title)
+                .setMessage(message)
+                .setView(container)
+                .setPositiveButton(R.string.bg_save, (dialog, which) -> {
+                    boolean wantEnabled = toggle.isChecked();
+                    boolean scheduled = BackgroundRefreshScheduler.setEnabled(
+                            this, wantEnabled
+                    );
+                    if (wantEnabled) {
+                        Toast.makeText(
+                                this,
+                                scheduled
+                                        ? R.string.bg_enabled
+                                        : R.string.bg_enabled_schedule_failed,
+                                Toast.LENGTH_LONG
+                        ).show();
+                    } else {
+                        Toast.makeText(
+                                this, R.string.bg_disabled, Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                })
+                .setNeutralButton(
+                        R.string.bg_guide_button,
+                        (dialog, which) -> showBackgroundGuideDialog()
+                )
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String backgroundStatusText() {
+        SharedPreferences prefs = BackgroundRefreshScheduler.prefs(this);
+        boolean enabled = BackgroundRefreshScheduler.isEnabled(this);
+        StringBuilder builder = new StringBuilder();
+        builder.append(getString(
+                R.string.bg_status_line,
+                getString(enabled ? R.string.bg_status_on : R.string.bg_status_off)
+        ));
+        if (enabled) {
+            builder.append('\n').append(getString(
+                    R.string.bg_pending_line,
+                    getString(BackgroundRefreshScheduler.isScheduled(this)
+                            ? R.string.bg_pending_yes
+                            : R.string.bg_pending_no)
+            ));
+        }
+        long lastAt = prefs.getLong(
+                BackgroundRefreshScheduler.KEY_LAST_AT, 0L
+        );
+        if (lastAt <= 0L) {
+            builder.append('\n').append(getString(R.string.bg_last_none));
+            return builder.toString();
+        }
+        String time = new SimpleDateFormat(
+                "yyyy-MM-dd HH:mm", Locale.getDefault()
+        ).format(new Date(lastAt));
+        boolean ok = prefs.getBoolean(
+                BackgroundRefreshScheduler.KEY_LAST_OK, false
+        );
+        if (ok) {
+            long latency = prefs.getLong(
+                    BackgroundRefreshScheduler.KEY_LAST_LATENCY_MS, 0L
+            );
+            builder.append('\n').append(getString(
+                    R.string.bg_last_ok,
+                    time,
+                    (int) Math.min(latency, Integer.MAX_VALUE)
+            ));
+        } else {
+            String reason = prefs.getString(
+                    BackgroundRefreshScheduler.KEY_LAST_ERROR, ""
+            );
+            if (reason == null || reason.trim().isEmpty()) {
+                reason = getString(R.string.bg_unknown_error);
+            }
+            builder.append('\n').append(getString(
+                    R.string.bg_last_fail, time, reason
+            ));
+        }
+        return builder.toString();
+    }
+
+    private void showBackgroundGuideDialog() {
+        Intent vendorIntent = resolveVendorAutoStartIntent();
+        List<String> labels = new ArrayList<>();
+        labels.add(getString(R.string.bg_guide_battery));
+        labels.add(getString(R.string.bg_guide_details));
+        if (vendorIntent != null) {
+            labels.add(getString(R.string.bg_guide_autostart));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.bg_guide_title)
+                .setMessage(R.string.bg_guide_message)
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    if (which == 0) {
+                        openSystemIntent(new Intent(
+                                Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
+                        ));
+                    } else if (which == 1) {
+                        openAppDetails();
+                    } else if (vendorIntent != null) {
+                        openSystemIntent(vendorIntent);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void openSystemIntent(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (RuntimeException exc) {
+            Toast.makeText(
+                    this, R.string.bg_guide_unavailable, Toast.LENGTH_LONG
+            ).show();
+            openAppDetails();
+        }
+    }
+
+    private void openAppDetails() {
+        try {
+            startActivity(new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())
+            ));
+        } catch (RuntimeException exc) {
+            Toast.makeText(
+                    this, R.string.bg_guide_unavailable, Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    /** 仅按厂商提供已知的系统设置入口；找不到时回退到应用详情，不自动修改系统配置。 */
+    private Intent resolveVendorAutoStartIntent() {
+        String manufacturer = Build.MANUFACTURER == null
+                ? "" : Build.MANUFACTURER.toLowerCase(Locale.ROOT);
+        List<ComponentName> candidates = new ArrayList<>();
+        if (manufacturer.contains("huawei")) {
+            candidates.add(new ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+            ));
+            candidates.add(new ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.optimize.process.ProtectActivity"
+            ));
+        } else if (manufacturer.contains("honor")) {
+            candidates.add(new ComponentName(
+                    "com.hihonor.systemmanager",
+                    "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+            ));
+            candidates.add(new ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+            ));
+        } else if (manufacturer.contains("xiaomi")
+                || manufacturer.contains("redmi")) {
+            candidates.add(new ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+            ));
+        } else if (manufacturer.contains("oppo")
+                || manufacturer.contains("realme")
+                || manufacturer.contains("oneplus")) {
+            candidates.add(new ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+            ));
+            candidates.add(new ComponentName(
+                    "com.oplus.safecenter",
+                    "com.oplus.safecenter.permission.startup.StartupAppListActivity"
+            ));
+            candidates.add(new ComponentName(
+                    "com.oneplus.security",
+                    "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"
+            ));
+        } else if (manufacturer.contains("vivo")
+                || manufacturer.contains("iqoo")) {
+            candidates.add(new ComponentName(
+                    "com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
+            ));
+            candidates.add(new ComponentName(
+                    "com.iqoo.secure",
+                    "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"
+            ));
+        }
+        for (ComponentName component : candidates) {
+            Intent intent = new Intent().setComponent(component);
+            try {
+                if (intent.resolveActivity(getPackageManager()) != null) {
+                    return intent;
+                }
+            } catch (RuntimeException ignored) {
+                // 某些 ROM 查询组件会抛异常，继续尝试下一个入口
+            }
+        }
+        return null;
     }
 
     @Override
@@ -387,10 +622,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (webView != null) {
+            webView.resumeTimers();
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (webView != null) {
             webView.onResume();
+            if (reloadOnForeground) {
+                reloadOnForeground = false;
+                webView.reload();
+            }
         }
     }
 
@@ -400,6 +647,21 @@ public class MainActivity extends Activity {
             webView.onPause();
         }
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (webView != null) {
+            // 应用退到后台：暂停 WebView 定时器；未完成的加载不留在后台继续占用网络与电量
+            webView.pauseTimers();
+            if (pageLoading) {
+                pageLoading = false;
+                reloadOnForeground = true;
+                webView.stopLoading();
+                progressBar.setVisibility(View.GONE);
+            }
+        }
+        super.onStop();
     }
 
     @Override

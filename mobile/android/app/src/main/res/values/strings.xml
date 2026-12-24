@@ -14,4 +14,30 @@
     <string name="retry">重试</string>
     <string name="download_started">开始下载：%1$s</string>
     <string name="download_failed">下载失败，请检查网络或登录状态</string>
+
+    <string name="bg_menu_title">后台设置</string>
+    <string name="bg_dialog_title">后台轻量检查</string>
+    <string name="bg_dialog_summary">后台检查默认关闭。开启后，系统约每 60 分钟调度一次轻量 HTTPS 健康检查（仅请求已保存服务器的 /_stcore/health），不常驻、不唤醒屏幕、不读取学习数据、不上传任何信息。系统可能延后、合并或跳过执行；关闭时不产生后台任务。</string>
+    <string name="bg_toggle_label">开启后台轻量检查（约每 60 分钟，由系统调度）</string>
+    <string name="bg_save">保存</string>
+    <string name="bg_guide_button">后台设置指引</string>
+    <string name="bg_status_line">当前状态：%1$s</string>
+    <string name="bg_status_on">已开启（由系统按约 60 分钟调度，可能延后或合并）</string>
+    <string name="bg_status_off">已关闭（默认，不产生后台唤醒）</string>
+    <string name="bg_pending_line">系统排程：%1$s</string>
+    <string name="bg_pending_yes">已登记等待系统调度</string>
+    <string name="bg_pending_no">未登记（下次打开应用时自动重试）</string>
+    <string name="bg_last_none">上次检查：尚未执行</string>
+    <string name="bg_last_ok">上次检查：%1$s，成功（%2$d ms）</string>
+    <string name="bg_last_fail">上次检查：%1$s，失败（%2$s）</string>
+    <string name="bg_enabled">已开启后台轻量检查，等待系统调度</string>
+    <string name="bg_enabled_schedule_failed">已开启，但系统未接受排程，将在下次打开应用时重试</string>
+    <string name="bg_disabled">已关闭后台轻量检查</string>
+    <string name="bg_guide_title">后台设置指引</string>
+    <string name="bg_guide_message">本应用没有常驻后台服务，切到后台后系统会挂起页面；开启后台轻量检查后，由系统按省电策略决定何时调度。\n\n如果系统省电策略较激进导致检查被延迟，可在以下系统设置中手动允许本应用后台运行。所有设置均由你决定，应用不会自动修改系统配置，也不会申请忽略电池优化或自动启动权限。</string>
+    <string name="bg_guide_battery">电池优化设置</string>
+    <string name="bg_guide_details">应用详情</string>
+    <string name="bg_guide_autostart">厂商自启动/后台设置</string>
+    <string name="bg_guide_unavailable">当前系统没有该设置页，请手动在系统设置中查找</string>
+    <string name="bg_unknown_error">未知错误</string>
 </resources>

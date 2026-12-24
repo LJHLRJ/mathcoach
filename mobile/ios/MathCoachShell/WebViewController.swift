@@ -16,8 +16,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }()
     private let progressView = UIProgressView(progressViewStyle: .bar)
     private var progressObservation: NSKeyValueObservation?
+    private var backgroundObserver: NSObjectProtocol?
+    private var foregroundObserver: NSObjectProtocol?
     private var currentURL: URL?
     private var errorAlertVisible = false
+    private var reloadOnForeground = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,6 +30,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         )
         configureNavigation()
         configureWebView()
+        registerLifecycleObservers()
         loadSavedServer()
     }
 
@@ -44,7 +48,104 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 target: self,
                 action: #selector(reloadPage)
             ),
+            UIBarButtonItem(
+                title: "后台",
+                style: .plain,
+                target: self,
+                action: #selector(showBackgroundSettings)
+            ),
         ]
+    }
+
+    private func registerLifecycleObservers() {
+        let center = NotificationCenter.default
+        backgroundObserver = center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.handleDidEnterBackground()
+        }
+        foregroundObserver = center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.handleWillEnterForeground()
+        }
+    }
+
+    private func handleDidEnterBackground() {
+        // 切到后台时停止未完成的加载与媒体播放，避免占用后台网络与电量；
+        // 若加载被中断，回到前台后再恢复，正常页面状态保持不变。
+        if webView.isLoading {
+            reloadOnForeground = true
+            webView.stopLoading()
+            progressView.isHidden = true
+        }
+        if #available(iOS 15.0, *) {
+            webView.pauseAllMediaPlayback(completionHandler: nil)
+        }
+    }
+
+    private func handleWillEnterForeground() {
+        if reloadOnForeground {
+            reloadOnForeground = false
+            reloadPage()
+        }
+    }
+
+    @objc private func showBackgroundSettings() {
+        let manager = BackgroundRefreshManager.shared
+        let message = "后台检查默认关闭。开启后，由 iOS 按系统预算调度（最早约 1 小时后，可能延后或合并），仅对已保存服务器做一次轻量 HTTPS 健康检查（/_stcore/health），不常驻、不读取学习数据、不上传信息。\n\n" + manager.statusText()
+        let alert = UIAlertController(
+            title: "后台轻量检查",
+            message: message,
+            preferredStyle: .alert
+        )
+        if manager.isEnabled {
+            alert.addAction(UIAlertAction(
+                title: "关闭后台轻量检查", style: .destructive
+            ) { [weak self] _ in
+                manager.setEnabled(false)
+                self?.showInfoAlertAfterDismiss(
+                    title: "后台轻量检查",
+                    message: "已关闭。\n\n" + manager.statusText()
+                )
+            })
+        } else {
+            alert.addAction(UIAlertAction(
+                title: "开启（最早约 1 小时后，由系统调度）", style: .default
+            ) { [weak self] _ in
+                manager.setEnabled(true)
+                self?.showInfoAlertAfterDismiss(
+                    title: "后台轻量检查",
+                    message: "已开启，等待系统调度。\n\n" + manager.statusText()
+                )
+            })
+        }
+        alert.addAction(UIAlertAction(
+            title: "系统设置", style: .default
+        ) { _ in
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        })
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func showInfoAlertAfterDismiss(title: String, message: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self = self, self.presentedViewController == nil else {
+                return
+            }
+            let alert = UIAlertController(
+                title: title, message: message, preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "好", style: .default))
+            self.present(alert, animated: true)
+        }
     }
 
     private func configureWebView() {
@@ -298,10 +399,22 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func handleNavigationError(_ error: Error) {
         progressView.isHidden = true
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain,
+           nsError.code == NSURLErrorCancelled {
+            // 切后台或主动 stopLoading 导致的取消不弹错误提示
+            return
+        }
         showAlert(
             title: "无法连接服务器",
             message: "请确认电脑与手机在同一局域网、已运行 scripts/serve_mobile.py 启动 HTTPS 服务、设备已完全信任本地 CA，并允许防火墙访问。\n\n\(error.localizedDescription)"
         )
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        // 后台内存回收导致 Web 内容进程终止时自动恢复页面
+        reloadOnForeground = false
+        reloadPage()
     }
 
     // MARK: - WKUIDelegate
@@ -341,6 +454,13 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     deinit {
         progressObservation?.invalidate()
+        let center = NotificationCenter.default
+        if let token = backgroundObserver {
+            center.removeObserver(token)
+        }
+        if let token = foregroundObserver {
+            center.removeObserver(token)
+        }
     }
 }
 
