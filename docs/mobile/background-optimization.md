@@ -239,6 +239,19 @@ adb shell cmd deviceidle force-idle
 adb shell am kill com.mathcoach.mobile   # 验证被杀后下次打开/调度行为
 ```
 
+可使用仓库脚本一键采集设备信息、batterystats 与 jobscheduler 状态并生成记录文件：
+
+```bash
+python scripts/collect_android_bg_metrics.py \
+  --serial <设备序列号> \
+  --label "新壳-开启" \
+  --notes "Wi-Fi 5G，屏幕 20%，省电模式关闭"
+```
+
+- 输出默认位于 `artifacts/android-bg-metrics/<时间>_<序列号>/`（已 gitignore）。
+- `record.md` 汇总设备/系统、电池状态、应用版本、SharedPreferences（服务器地址已脱敏）、后台任务日志统计、JobScheduler 状态、batterystats 摘要与人工补充栏；同目录保存 `device_props.txt`、`battery.txt`、`batterystats.txt`、`jobscheduler.txt`、`package.txt`、`meminfo.txt`、`cpuinfo.txt`、`logcat_mathcoachbg.txt`，debug 包额外生成脱敏后的 `prefs.xml`。
+- 单设备可省略 `--serial`；多设备时必须指定。脚本只读采集，不会重置统计、杀进程或修改设备配置；在 24h / 48h / 72h 各运行一次即可得到时间序列记录（运行间隔可用 `--out-dir` 指定保存目录）。
+
 - **后台耗电**：用 `batterystats` 的 mAh 或系统电量百分比归一化为 `%/h`；耗电降幅 = `(基线耗电 − 优化后耗电) / 基线耗电 × 100%`。基线必须注明是旧版壳、关闭后台检查还是开启后台检查，避免把“开启额外检查”当作降耗。
 - **后台任务留存率（Android）**：`实际完成的后台检查次数 / 72 小时理论周期数（约 72 次）`；同时记录 72h 后 `getPendingJob` 是否仍登记（任务是否被系统清理/厂商冻结）。理论周期=72，若系统合并导致延迟需如实列出实际时间戳。
 - **前台恢复留存率**：从后台回前台 20 次，统计无需重新加载即恢复原页面状态的比例（旧壳对照）。

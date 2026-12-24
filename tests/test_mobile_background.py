@@ -164,6 +164,7 @@ def test_background_optimization_doc_and_mobile_readme():
         "App Store",
         "72 小时",
         "adb shell",
+        "collect_android_bg_metrics.py",
         "Instruments",
         "维护规范",
         "未执行",

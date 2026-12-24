@@ -32,6 +32,9 @@ build/
 # 视觉回归产物（基线截图需要入库）
 tests/visual/artifacts/
 
+# 移动端真机测试采集记录（本地测试数据，禁止入库）
+artifacts/
+
 # 移动壳构建产物
 mobile/android/.gradle/
 mobile/android/local.properties
