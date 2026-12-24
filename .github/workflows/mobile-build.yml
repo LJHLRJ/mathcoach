@@ -35,8 +35,13 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
 
       - name: Build debug and release APKs
         working-directory: mobile/android
@@ -115,13 +120,19 @@ jobs:
         run: |
           APP_DIR="build/DerivedData/Build/Products/Debug-iphonesimulator/MathCoachShell.app"
           PLIST="$APP_DIR/Info.plist"
-          test -f "$PLIST"
+          test -f "$PLIST" || { echo "::error::Missing built Info.plist"; exit 1; }
 
           if plutil -extract NSAppTransportSecurity xml1 -o - "$PLIST" >/dev/null 2>&1; then
             echo "::error::Info.plist must not contain NSAppTransportSecurity"
             exit 1
           fi
 
-          plutil -extract NSLocalNetworkUsageDescription raw -o - "$PLIST" >/dev/null
-          strings "$APP_DIR/MathCoachShell" | grep -Fq "https://127.0.0.1:8443"
+          plutil -extract NSLocalNetworkUsageDescription raw -o - "$PLIST" >/dev/null \
+            || { echo "::error::Missing NSLocalNetworkUsageDescription"; exit 1; }
+
+          # Xcode 16 Debug 构建会把 Swift 代码放进 *.debug.dylib，需递归搜索整个 .app
+          if ! grep -R -a -q "https://127.0.0.1:8443" "$APP_DIR"; then
+            echo "::error::Built app does not contain HTTPS default server string"
+            exit 1
+          fi
           echo "Verified: ATS defaults, local network description, HTTPS default server."
