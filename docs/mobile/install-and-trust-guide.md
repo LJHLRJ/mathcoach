@@ -8,7 +8,7 @@
 | macOS DMG | 可用 | 同上 |
 | Linux 本地服务 | 源码运行 | `streamlit run app.py` |
 | Android APK | **未提供** | 已有最小 WebView 壳工程；本机已编译 debug/release，release 未签名、未做真机验证 |
-| iOS IPA / TestFlight | **未提供** | 已有最小 WKWebView 壳与 XcodeGen 定义；已配置 macOS CI 模拟器构建，未生成签名 IPA |
+| iOS IPA / TestFlight | **未提供** | 已有最小 WKWebView 壳与 XcodeGen 定义；GitHub Actions macOS CI 模拟器构建通过，未生成签名 IPA |
 
 本说明同时给出 Android / iOS 的**标准安装与信任流程**，供后续移动端工程接入后使用。任何要求你关闭系统安全机制、安装来源不明证书的“教程”都不要执行。
 

@@ -90,7 +90,7 @@ python scripts/serve_mobile.py       # 电脑端启动局域网服务
 
 - 默认服务器地址：模拟器 `https://10.0.2.2:8443`，真机填写 `https://<电脑局域网IP>:8443`。
 - 首次启动与右上角菜单均可修改服务器地址；首次连接前先在手机上安装并信任 `mobile/certs/ca.crt`（仅 debug 构建信任用户 CA）。
-- 工程结构已通过静态校验，并已在本机用 Android SDK 35 / AGP 8.7.3 编译 debug 与 release APK；尚未签名分发，**未做真机验证**。
+- 工程结构已通过静态校验，并已在本机用 Android SDK 35 / AGP 8.7.3 编译 debug 与 release APK，GitHub Actions 也通过编译与 HTTPS-only 校验；尚未签名分发，**未做真机验证**。
 - 详细说明见 [mobile/README.md](../../mobile/README.md)。
 
 ## 2. APK 分发方案

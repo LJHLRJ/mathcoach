@@ -167,8 +167,8 @@ open MathCoachShell.xcodeproj
 | 本机 HTTPS 端到端 | 已通过：health / 首页 200，WebSocket 101 |
 | Android 构建 | debug / release 均通过（SDK 35、AGP 8.7.3、Gradle 8.13） |
 | Android APK 配置 | 清单确认 `usesCleartextTraffic=false`；网络安全配置 `cleartextTrafficPermitted=false`，debug 信任用户 CA |
-| iOS 工程结构 | 已生成（XcodeGen 定义）；本地未编译（需 macOS + Xcode），已配置 `macos-15-intel` CI 构建模拟器版本 |
-| 移动端 CI | `.github/workflows/mobile-build.yml` 已添加；Android 配置已本机验证，iOS job 需推送后由 GitHub Actions 实际运行 |
+| iOS 工程结构 | 已生成（XcodeGen 定义）；本地未编译（需 macOS + Xcode），已由 `macos-15-intel` CI 编译模拟器 Debug 版本并通过 Info.plist 校验 |
+| 移动端 CI | GitHub Actions 已通过：Android shell 与 iOS shell 均 success（run `51553842027`） |
 | 真机兼容性 | **未执行** |
 
 真机验证步骤与矩阵见 [兼容性测试报告](../docs/mobile/compatibility-test-report.md)。

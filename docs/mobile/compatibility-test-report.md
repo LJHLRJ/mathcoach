@@ -22,7 +22,7 @@
 | iOS PNG 含 alpha 的文件 | 0 |
 | 移动壳工程静态校验 | 通过 |
 | Android 壳构建 | debug / release 已编译通过（SDK 35 / AGP 8.7.3）；release 未签名，未真机验证 |
-| iOS 壳构建 | 已配置 `macos-15-intel` CI 构建模拟器版本；本机 Windows 未编译，待 CI 实际运行 |
+| iOS 壳构建 | GitHub Actions（`macos-15-intel`，Xcode 16.4）模拟器 Debug 构建通过并校验 Info.plist；本机 Windows 未编译 |
 
 资源包：`assets/branding/mathcoach-mascot/pack/mathcoach-app-icon-pack.zip`
 完整清单与哈希：`assets/branding/mathcoach-mascot/manifest.json`
@@ -103,12 +103,12 @@
 
 ### 4.3 未执行原因
 
-本机为 Windows，没有 Xcode、Apple 开发者签名与真机；已添加 `.github/workflows/mobile-build.yml` 在 `macos-15-intel` 上构建模拟器 Debug 版本并校验 Info.plist，但仍无法生成签名 `.ipa` 或上传 App Store Connect；静态 PNG 检查与模拟器构建不能替代系统遮罩、缓存与审核验证。
+本机为 Windows，没有 Xcode、Apple 开发者签名与真机；已通过 `.github/workflows/mobile-build.yml` 在 `macos-15-intel`（Xcode 16.4）上构建模拟器 Debug 版本并校验 Info.plist，但仍无法生成签名 `.ipa` 或上传 App Store Connect；静态 PNG 检查与模拟器构建不能替代系统遮罩、缓存与审核验证。
 
 ## 5. 已知风险与限制
 
 1. **无已签名 APK/IPA**：仓库是 Streamlit 桌面/本地 Web 应用；最小 WebView 壳的 Android debug/release APK 已在本机编译（release 未签名），仓库不提供已签名安装包。
-2. **iOS 仅配置 CI**：`mobile/ios` 已通过结构静态校验，并配置 `macos-15-intel` CI 构建模拟器版本；本机 Windows 无法执行 Xcode 构建，正式 IPA 仍需 Apple 开发者签名。
+2. **iOS 仅完成 CI 模拟器构建**：`mobile/ios` 已通过结构静态校验，GitHub Actions（`macos-15-intel`，Xcode 16.4）模拟器 Debug 构建与 Info.plist 校验通过；未生成签名 IPA，正式发布仍需 Apple 开发者签名。
 3. **无真机测试**：所有系统/OEM/设备矩阵均为待执行，不是通过。
 4. **通知栏未接入**：已提供白色 π 小图标，但通知渠道、权限与点击行为尚未在移动工程中实现。
 5. **iOS 18 深色/着色图标未提供**：标准 AppIcon 完整；新外观属于可选增强。

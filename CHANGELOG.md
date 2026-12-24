@@ -13,6 +13,7 @@
 
 ### 修复
 
+- 修复 iOS 壳下载代理编译错误：`WKDownloadDelegate` 改为在 `webView(_:navigationResponse:didBecome:)` 中设置 `WKDownload.delegate`，移除不存在的 `WKWebView.downloadDelegate`。
 - 修复表达式判题的定义域盲区：`x/x` 与 `1`、`(x²−1)/(x−1)` 与 `x+1` 化简后虽相等，但原式在部分点无定义，现按“需人工核对”处理；`log(exp(x))` 与 `x`、`sqrt(x²)` 与 `|x|` 按实数域判等价，`sqrt(x²)` 与 `x` 判不等价。
 - 修复“清除全部学习数据”不彻底：补齐 `mastery_history` 与 `active_session`，并清理步骤、追问、召回、影子掌握、表示信号与草稿 6 个旁路库；清除后同时重置当前会话与草稿控件。
 - 清除数据后对主库执行 WAL checkpoint 与 VACUUM；旁路库清理失败会在设置页提示，不再静默跳过。
@@ -29,7 +30,8 @@
 - 图标资源静态校验：42/42 通过，共 60 个资源；真机与商店兼容性测试未执行。
 - HTTPS 证书生成与地址输出（`--dry-run`）通过；本机 `https://127.0.0.1:8443` 健康接口与首页返回 200，WebSocket 握手返回 101。
 - Android 壳已用 SDK 35 / AGP 8.7.3 / Gradle 8.13 编译通过 debug 与 release；APK 清单确认 `usesCleartextTraffic=false`，网络安全配置为 `cleartextTrafficPermitted=false`，debug 构建信任用户 CA；release APK 未签名。
-- iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；已添加 `macos-15-intel` CI（`.github/workflows/mobile-build.yml`）构建模拟器版本，本机 Windows 无 Xcode，**尚未本地执行**。
+- iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；GitHub Actions（`macos-15-intel`，Xcode 16.4）已编译通过模拟器 Debug 版本并校验产物 Info.plist；本机 Windows 无 Xcode，未本地编译。
+- 移动端 CI（commit `b0e820e`，run `51553842027`）：Android shell 与 iOS shell 两个 job 均 success；Android 编译 debug/release 并通过 `aapt2` HTTPS-only 校验，iOS 通过 `xcodegen generate` + `xcodebuild` 模拟器构建与 Info.plist 校验。
 - 移动端 CI 工作流 YAML 与 `uses` 大版本固定通过 `tests/test_workflow_actions.py` 校验。
 
 ## [0.12.0] - 2026-12-10
