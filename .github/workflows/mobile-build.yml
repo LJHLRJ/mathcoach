@@ -84,7 +84,7 @@ jobs:
 
   ios:
     name: iOS shell
-    runs-on: macos-15  # 固定 macOS 15 runner，避免 macos-latest 迁移带来的 Xcode 漂移
+    runs-on: macos-15-intel  # x64 macOS 15 镜像，规避 arm64 runner 容量不足的长时间排队
     timeout-minutes: 30
     steps:
       - name: Checkout

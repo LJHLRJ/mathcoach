@@ -70,7 +70,7 @@ open MathCoachShell.xcodeproj
 
 - 模拟器默认 `https://127.0.0.1:8443`，真机填写 `https://<电脑局域网IP>:8443`；首次连接前安装并完全信任 `mobile/certs/ca.crt`。
 - 首次启动与右上角“设置”均可修改服务器地址。
-- 工程结构已静态校验；本机（Windows）没有 Xcode，未本地编译 IPA。已添加 `.github/workflows/mobile-build.yml`，在 `macos-15` runner 上构建模拟器 Debug 版本并校验 Info.plist；正式 IPA 仍需 Apple 开发者签名。
+- 工程结构已静态校验；本机（Windows）没有 Xcode，未本地编译 IPA。已添加 `.github/workflows/mobile-build.yml`，在 `macos-15-intel` runner 上构建模拟器 Debug 版本并校验 Info.plist；正式 IPA 仍需 Apple 开发者签名。
 - 详细说明见 [mobile/README.md](../../mobile/README.md)。
 
 ### 1.5 iOS 18+ 深色 / 着色图标

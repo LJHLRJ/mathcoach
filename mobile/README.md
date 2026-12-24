@@ -123,7 +123,7 @@ open MathCoachShell.xcodeproj
   - 模拟器与电脑共享网络，默认 `https://127.0.0.1:8443`；
   - 真机填写 `https://<电脑局域网IP>:8443`。
 - 首次启动会弹出服务器地址输入框；右上角“设置”可修改。
-- 没有 macOS 环境时，可推送后运行 `.github/workflows/mobile-build.yml` 的 `ios` job：在 `macos-15` runner 上执行 `xcodegen generate` 与 `xcodebuild` 构建模拟器 Debug 版本（`CODE_SIGNING_ALLOWED=NO`），并校验产物 Info.plist 不含 `NSAppTransportSecurity`、保留本地网络说明与 HTTPS 默认地址。正式 IPA 仍需 Apple 开发者签名。
+- 没有 macOS 环境时，可推送后运行 `.github/workflows/mobile-build.yml` 的 `ios` job：在 `macos-15-intel` runner 上执行 `xcodegen generate` 与 `xcodebuild` 构建模拟器 Debug 版本（`CODE_SIGNING_ALLOWED=NO`），并校验产物 Info.plist 不含 `NSAppTransportSecurity`、保留本地网络说明与 HTTPS 默认地址。正式 IPA 仍需 Apple 开发者签名。
 
 ### iOS 已实现
 
@@ -167,7 +167,7 @@ open MathCoachShell.xcodeproj
 | 本机 HTTPS 端到端 | 已通过：health / 首页 200，WebSocket 101 |
 | Android 构建 | debug / release 均通过（SDK 35、AGP 8.7.3、Gradle 8.13） |
 | Android APK 配置 | 清单确认 `usesCleartextTraffic=false`；网络安全配置 `cleartextTrafficPermitted=false`，debug 信任用户 CA |
-| iOS 工程结构 | 已生成（XcodeGen 定义）；本地未编译（需 macOS + Xcode），已配置 macOS 15 CI 构建模拟器版本 |
+| iOS 工程结构 | 已生成（XcodeGen 定义）；本地未编译（需 macOS + Xcode），已配置 `macos-15-intel` CI 构建模拟器版本 |
 | 移动端 CI | `.github/workflows/mobile-build.yml` 已添加；Android 配置已本机验证，iOS job 需推送后由 GitHub Actions 实际运行 |
 | 真机兼容性 | **未执行** |
 

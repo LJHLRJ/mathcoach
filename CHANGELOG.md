@@ -9,7 +9,7 @@
 - 新增原创二次元角色应用图标：1024 源图、透明/圆角版、Android 8+ 自适应与通知栏图标、iOS 14+ 全尺寸 AppIcon、Web/PWA 图标，以及生成脚本、清单与分发/安装文档。
 - 新增最小 Android/iOS WebView 壳工程：接入现有 Streamlit 页面与图标，支持首次启动填写服务器地址、菜单修改地址、外链与下载处理；配套 `scripts/serve_mobile.py` HTTPS 启动脚本。
 - 移动端局域网链路改为 HTTPS：`serve_mobile.py` 在 8443 终止 TLS，Streamlit 仅监听 `127.0.0.1:8501`；自动生成本地 CA 与包含当前局域网 IP 的服务器证书。
-- 新增 `.github/workflows/mobile-build.yml`：Ubuntu 上编译 Android debug/release 并用 `aapt2` 校验 APK 为 HTTPS-only；macOS 15 上生成并编译 iOS 模拟器版本，校验产物 Info.plist 不含 ATS 放行。
+- 新增 `.github/workflows/mobile-build.yml`：Ubuntu 上编译 Android debug/release 并用 `aapt2` 校验 APK 为 HTTPS-only；`macos-15-intel` 上生成并编译 iOS 模拟器版本，校验产物 Info.plist 不含 ATS 放行。
 
 ### 修复
 
@@ -29,7 +29,7 @@
 - 图标资源静态校验：42/42 通过，共 60 个资源；真机与商店兼容性测试未执行。
 - HTTPS 证书生成与地址输出（`--dry-run`）通过；本机 `https://127.0.0.1:8443` 健康接口与首页返回 200，WebSocket 握手返回 101。
 - Android 壳已用 SDK 35 / AGP 8.7.3 / Gradle 8.13 编译通过 debug 与 release；APK 清单确认 `usesCleartextTraffic=false`，网络安全配置为 `cleartextTrafficPermitted=false`，debug 构建信任用户 CA；release APK 未签名。
-- iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；已添加 macOS 15 CI（`.github/workflows/mobile-build.yml`）构建模拟器版本，本机 Windows 无 Xcode，**尚未本地执行**。
+- iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；已添加 `macos-15-intel` CI（`.github/workflows/mobile-build.yml`）构建模拟器版本，本机 Windows 无 Xcode，**尚未本地执行**。
 - 移动端 CI 工作流 YAML 与 `uses` 大版本固定通过 `tests/test_workflow_actions.py` 校验。
 
 ## [0.12.0] - 2026-12-10
