@@ -236,6 +236,7 @@ from mathcoach.ui.settings import (
     inject_font_size_css,
     render_settings_page,
 )
+from mathcoach.ui.optimization import render_optimizer_first_run_prompt
 from mathcoach.ui.snapshot import RepositorySnapshot
 from mathcoach.ui.sound import play_pending_feedback, queue_feedback
 from mathcoach.ui.theme import inject_theme
@@ -283,6 +284,9 @@ MODES = (
 )
 
 st.set_page_config(page_title="数学陪练", page_icon="📘")
+
+# 运行优化：记录首屏准备起点，仅在用户授权后于后台线程执行预热/自愈
+_OPTIMIZER_BOOT_PERF = time.perf_counter()
 
 
 @st.cache_resource
@@ -1157,6 +1161,16 @@ if "onboarding_had_history" not in st.session_state:
     )
 inject_theme(st.session_state.consent)
 inject_font_size_css(st.session_state.settings.font_size)
+
+if not st.session_state.get("_optimizer_boot_ran"):
+    st.session_state["_optimizer_boot_ran"] = True
+    try:
+        from mathcoach.optimization.startup import maybe_run_startup_optimizer
+
+        maybe_run_startup_optimizer(time.perf_counter() - _OPTIMIZER_BOOT_PERF)
+    except Exception:
+        # 运行优化属于增强能力，任何异常都不得阻断主流程
+        pass
 
 
 def _clear_similar_session() -> None:
@@ -3611,6 +3625,9 @@ with tabs[2]:
 with tabs[3]:
     if tabs[3].open:
         _render_settings_tab()
+
+# 首次启动询问放在主标签页之后，避免打乱主流程按钮与控件的既有顺序
+render_optimizer_first_run_prompt(st.session_state.repository)
 
 play_pending_feedback(st.session_state.consent)
 play_pending_celebration(st.session_state.consent)

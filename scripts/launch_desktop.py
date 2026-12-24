@@ -18,6 +18,7 @@ APP_TITLE: str = "数学陪练"
 HEALTH_PATH: str = "/_stcore/health"
 HEALTH_TIMEOUT_S: float = 40.0
 SERVER_FLAG: str = "--streamlit-server"
+SERVICE_FLAG: str = "--optimize-service"
 
 
 def bundle_root() -> Path:
@@ -126,6 +127,16 @@ def main() -> int:
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8")
+
+    if SERVICE_FLAG in sys.argv:
+        index = sys.argv.index(SERVICE_FLAG)
+        if not getattr(sys, "frozen", False):
+            root = str(Path(__file__).resolve().parents[1])
+            if root not in sys.path:
+                sys.path.insert(0, root)
+        from mathcoach.optimization.service import main as optimize_service_main
+
+        return optimize_service_main(sys.argv[index + 1 :])
 
     if SERVER_FLAG in sys.argv:
         index = sys.argv.index(SERVER_FLAG)

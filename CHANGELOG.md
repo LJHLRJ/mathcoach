@@ -10,6 +10,12 @@
 - 新增最小 Android/iOS WebView 壳工程：接入现有 Streamlit 页面与图标，支持首次启动填写服务器地址、菜单修改地址、外链与下载处理；配套 `scripts/serve_mobile.py` HTTPS 启动脚本。
 - 移动端局域网链路改为 HTTPS：`serve_mobile.py` 在 8443 终止 TLS，Streamlit 仅监听 `127.0.0.1:8501`；自动生成本地 CA 与包含当前局域网 IP 的服务器证书。
 - 新增 `.github/workflows/mobile-build.yml`：Ubuntu 上编译 Android debug/release 并用 `aapt2` 校验 APK 为 HTTPS-only；`macos-15-intel` 上生成并编译 iOS 模拟器版本，校验产物 Info.plist 不含 ATS 放行。
+- 新增安全合规的运行优化（后台）功能 `mathcoach/optimization/`：首次启动询问一次授权，四类动作（自库维护先备份再压缩、启动与判题预热、内存与进程自愈、可逆体验轻量档）全部受授权与确认门控；策略参数可动态调整并在读取时钳制；执行前只读展示范围与预期效果，支持一键回滚。
+- 优化操作审计使用追加式 JSONL（`optimization/audit.jsonl`），每条记录带 `seq`、前后 SHA-256 哈希链与脱敏字段，支持 `audit --verify`、设置页 JSON/CSV 导出与 CLI 导出；备份与审计均不自动删除。
+- 新增用户级后台服务适配器（Windows `schtasks` 用户任务、macOS LaunchAgent、Linux `systemd --user` timer）：先生成精确变更清单，经确认后执行，命令不经过 shell；卸载仅移除优化器自身创建的 plist/单元文件；提供 `python -m mathcoach.optimization` 的 `status/preview/run/rollback/audit/service` 子命令。
+- 设置页新增“运行优化（后台）”区块（授权/动作/策略表单、执行计划与预期效果、手动确认执行、最近结果、一键回滚、服务安装/移除、审计查看与下载）；`app.py` 首屏后按授权在守护线程执行启动预热/自愈，不阻塞界面；`launch_desktop.py` 与 `mathcoach/launcher.py` 支持 `--optimize-service` 分派。
+- 新增 `.github/workflows/tests.yml` 的 `optimization-compat` job：Ubuntu / Windows / macOS 三平台 Python 3.12 运行优化定向测试，wheel 冒烟增加 `import mathcoach.optimization`。
+- 新增运行优化文档：[功能实现文档](docs/optimization/implementation.md)、[操作日志规范](docs/optimization/audit-log-spec.md)、[兼容性测试报告](docs/optimization/compatibility-test-report.md)、[用户操作指引](docs/optimization/user-guide.md)。
 
 ### 修复
 
@@ -22,10 +28,11 @@
 
 - 表达式判题改为常驻校验进程 + LRU 结论缓存：sympy 只导入一次，同一表达式对跨题目、跨刷新直接命中缓存；worker 统一使用 spawn，启动失败冷却 30 秒，首次渲染表达式题时预热；单次化简超时由 20 秒收紧到 8 秒，超时后自动重建 worker，且不缓存 UNVERIFIED 结论。
 - 移动壳移除明文放行：Android 关闭 cleartext 与混合内容、仅 debug 构建通过 `debug-overrides` 信任用户 CA；iOS 移除 ATS 任意加载放行。两端只接受 `https://` 服务器地址并拒绝 `http://` 导航。
+- `mathcoach/verify/symbolic.py` 的判题结论 LRU 缓存上限改为可动态配置（`configure_verdict_cache_limit`，范围 16–8192，默认仍为 512），并新增缓存上限/条目数与 worker 存活查询，供自愈动作调整与裁剪；不改变既有判题结果。
 
 ### 验证
 
-- `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：977 passed，5 skipped。
+- `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：1013 passed，6 skipped。
 - CI pytest 矩阵新增 Ubuntu Python 3.13 / 3.14，覆盖本机使用的 3.14 与 spawn 启动方式。
 - 图标资源静态校验：42/42 通过，共 60 个资源；真机与商店兼容性测试未执行。
 - HTTPS 证书生成与地址输出（`--dry-run`）通过；本机 `https://127.0.0.1:8443` 健康接口与首页返回 200，WebSocket 握手返回 101。
@@ -33,6 +40,11 @@
 - iOS 工程结构静态校验通过（XcodeGen 定义、Info.plist、18 个 AppIcon 槽位）；GitHub Actions（`macos-15-intel`，Xcode 16.4）已编译通过模拟器 Debug 版本并校验产物 Info.plist；本机 Windows 无 Xcode，未本地编译。
 - 移动端 CI（commit `b0e820e`，run `51553842027`）：Android shell 与 iOS shell 两个 job 均 success；Android 编译 debug/release 并通过 `aapt2` HTTPS-only 校验，iOS 通过 `xcodegen generate` + `xcodebuild` 模拟器构建与 Info.plist 校验。
 - 移动端 CI 工作流 YAML 与 `uses` 大版本固定通过 `tests/test_workflow_actions.py` 校验。
+- 全量回归（Windows 11 x64 / Python 3.14.7 / pytest 9.2.0）：`MATHCOACH_CONTENT_STRICT=1 python -m pytest -q` 为 1013 passed，6 skipped，无失败。
+- 运行优化定向测试：`tests/test_optimization_core.py`、`test_optimization_actions.py`、`test_optimization_service.py`、`test_optimization_ui.py` 共 36 passed，1 skipped（`test_guard_rejects_symlink` 因当前 Windows 账户无创建符号链接权限跳过），耗时 25.11s。
+- 既有 AppTest 冒烟回归 `tests/test_app_smoke.py` + `tests/test_optimization_ui.py`：24 passed；`tests/test_docs.py` + `tests/test_workflow_actions.py`：12 passed。
+- 临时数据目录冒烟：自库维护回收 380,928 字节、生成备份与 `manifest.json`、审计哈希链 6 条校验通过；体验优化一键回滚恢复原值。
+- 未执行项：macOS/Linux 真机运行、三平台真实注册系统后台服务、跨机型毫秒级性能基准；新增 CI `optimization-compat` 三平台 job 待提交推送后实际运行。
 
 ## [0.12.0] - 2026-12-10
 

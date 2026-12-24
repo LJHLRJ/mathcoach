@@ -71,6 +71,7 @@ from .motion import (
     save_celebration_settings,
     save_dynamic_background,
 )
+from .optimization import render_optimization_section
 from .sound import (
     cue_bytes,
     load_sound_settings,
@@ -962,6 +963,7 @@ def render_settings_page(
     _render_sound_form(repository, consent)
     _render_motion_form(repository, consent)
     render_focus_audio(repository, consent)
+    render_optimization_section(repository, consent)
     _render_review_ratio_form(repository, consent, settings)
     _render_export(repository, consent)
     _render_clear(repository, consent)

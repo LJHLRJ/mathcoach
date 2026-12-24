@@ -4,8 +4,16 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+SERVICE_FLAG = "--optimize-service"
+
 
 def main() -> None:
+    if SERVICE_FLAG in sys.argv:
+        index = sys.argv.index(SERVICE_FLAG)
+        from .optimization.service import main as optimize_service_main
+
+        raise SystemExit(optimize_service_main(sys.argv[index + 1 :]))
+
     import streamlit.web.cli as stcli
 
     app_path = Path(__file__).resolve().parents[1] / "app.py"

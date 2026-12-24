@@ -29,6 +29,7 @@
 - 知识点树与学习卡片：122 个知识点、122 张学习卡片、366 道题绑定、答题前“先学习”入口、解析与错因定位、掌握度/待复习学习闭环。
 - 年级/难度标注与按年级筛选入口：题目级 `grade`/`difficulty`、知识点 `grade_span`、难度分组与“先学习本年级知识点”。
 - 导出学习包：Markdown 学习包、独立收据/错题文件、Anki TSV（不生成 `.apkg`）。
+- 运行优化（后台）：首次启动询问一次授权，支持自库维护（先备份再压缩）、启动与判题预热、内存与进程自愈、可逆体验优化四类动作；策略参数可动态调整，执行前展示范围与预期效果并需手动确认，支持一键回滚；审计日志为追加式 JSONL 并带 SHA-256 哈希链；可选安装用户级后台服务（Windows 用户任务 / macOS LaunchAgent / Linux systemd user timer），不删除用户文件、不写系统级配置、不联网。详见 [docs/optimization/user-guide.md](docs/optimization/user-guide.md)。
 - 安全层：注入守卫、数学伪装检测、写操作红线、脱敏与审计日志。
 
 ## 界面预览
@@ -99,6 +100,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 原创角色应用图标与全平台资源说明见 [docs/branding/app-icon.md](docs/branding/app-icon.md)；Android / iOS 图标接入、分发与安装方案见 [docs/mobile/install-and-trust-guide.md](docs/mobile/install-and-trust-guide.md)。最小移动壳工程见 [mobile/README.md](mobile/README.md)，通过 `scripts/serve_mobile.py` 在局域网提供 HTTPS 8443 访问，手机需先信任本地 CA。仓库不提供已签名的 APK / IPA，需按 `mobile/README.md` 自行构建。
 
+运行优化（后台）文档：[功能实现文档](docs/optimization/implementation.md) · [操作日志规范](docs/optimization/audit-log-spec.md) · [兼容性测试报告](docs/optimization/compatibility-test-report.md) · [用户操作指引](docs/optimization/user-guide.md)。
+
 ## 目录
 
 ```text
@@ -119,6 +122,7 @@ mathcoach/
   memory/               SQLite/内存仓储、调度、周报、学习路径、导出
   safety/               注入守卫与写操作红线
   verify/               受限 AST 符号验证门
+  optimization/         运行优化（后台）：策略、审计、自库维护、预热、自愈、回滚、用户级服务
   llm/                  Provider 与运行时提示词常量
 content/                知识卡片与 curriculum.yaml
 prompts/                提示词评审副本（运行时不读取）
@@ -187,6 +191,7 @@ python -m build
 - 游客模式（consent 全关）使用内存仓储，进程结束即丢弃。
 - 导出目录必须在仓库之外；导出前展示摘要并要求输入完整确认语句「我确认执行此操作」。
 - `audit_log` 只记录操作类型、时间与结果，不含 Token 与学习内容。
+- 运行优化日志与自库备份位于数据目录下 `optimization/`（`audit.jsonl`、`backups/`、`state/`）；日志只记录操作元数据，不含题目、作答与草稿内容；优化器不联网、不自动删除任何文件或备份。
 
 ## 提示词
 
@@ -227,6 +232,7 @@ python -m build
 | M22 | REMSJ 支架、草稿原位标注、情境仿真、分步板书与语音追问 | 已完成（v0.10.0） | `mathcoach/domain/scaffold.py`、`mathcoach/steps/presentation.py`、`mathcoach/scenario/`、`mathcoach/board/`、`mathcoach/voice/` |
 | M23 | 依赖度防护、多解策略检验与本地步骤洞察 | 已完成（v0.11.0） | `mathcoach/domain/dependence.py`、`mathcoach/paths/`、`mathcoach/insights/` |
 | M24 | 每题草稿纸与全量回归 | 已完成（v0.12.0） | `mathcoach/scratchpad/`、`app.py` |
+| M25 | 安全合规的运行优化（后台） | 已完成（Unreleased） | `mathcoach/optimization/`、`mathcoach/ui/optimization.py`、`docs/optimization/` |
 
 当前发布：**v0.12.0**（2026-12-10），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 

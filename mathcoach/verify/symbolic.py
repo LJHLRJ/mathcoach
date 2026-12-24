@@ -332,6 +332,50 @@ _CACHE_LOCK = threading.Lock()
 _VERDICT_CACHE: OrderedDict[
     tuple[str, str, tuple[str, ...], int], SymbolicVerdict
 ] = OrderedDict()
+# 可由运行优化策略动态调整的缓存上限；默认与 VERDICT_CACHE_MAX 保持一致
+_VERDICT_CACHE_LIMIT = VERDICT_CACHE_MAX
+
+
+def configure_verdict_cache_limit(limit: int) -> dict[str, int]:
+    """动态调整判题 LRU 缓存上限并立即裁剪超出条目。
+
+    Args:
+        limit: 目标条数，钳制到 16–8192。
+
+    Returns:
+        含调整前后上限、条目数与裁剪条数的统计字典。
+    """
+    global _VERDICT_CACHE_LIMIT
+    try:
+        target = int(limit)
+    except (TypeError, ValueError):
+        target = VERDICT_CACHE_MAX
+    target = max(16, min(8192, target))
+    with _CACHE_LOCK:
+        before_limit = _VERDICT_CACHE_LIMIT
+        entries_before = len(_VERDICT_CACHE)
+        _VERDICT_CACHE_LIMIT = target
+        while len(_VERDICT_CACHE) > target:
+            _VERDICT_CACHE.popitem(last=False)
+        entries_after = len(_VERDICT_CACHE)
+    return {
+        "limit_before": before_limit,
+        "limit_after": target,
+        "entries_before": entries_before,
+        "entries_after": entries_after,
+        "trimmed": entries_before - entries_after,
+    }
+
+
+def verdict_cache_limit() -> int:
+    """返回当前判题 LRU 缓存上限。"""
+    return _VERDICT_CACHE_LIMIT
+
+
+def verdict_cache_size() -> int:
+    """返回当前判题缓存条目数。"""
+    with _CACHE_LOCK:
+        return len(_VERDICT_CACHE)
 
 
 def _cache_get(
@@ -354,7 +398,7 @@ def _cache_put(
     with _CACHE_LOCK:
         _VERDICT_CACHE[key] = verdict
         _VERDICT_CACHE.move_to_end(key)
-        while len(_VERDICT_CACHE) > VERDICT_CACHE_MAX:
+        while len(_VERDICT_CACHE) > _VERDICT_CACHE_LIMIT:
             _VERDICT_CACHE.popitem(last=False)
 
 
@@ -624,6 +668,15 @@ def close_symbolic_pool() -> None:
 def symbolic_worker_ready() -> bool:
     """返回常驻判题进程是否已就绪。"""
     return _POOL.ready
+
+
+def symbolic_worker_alive() -> bool:
+    """返回常驻判题进程当前是否存活；未启动或已退出时为 False。"""
+    process = _POOL._process
+    try:
+        return bool(process is not None and process.is_alive())
+    except Exception:
+        return False
 
 
 def warm_symbolic_worker() -> bool:

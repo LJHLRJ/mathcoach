@@ -79,3 +79,37 @@ jobs:
           . .venv-wheel/bin/activate
           python -c "import mathcoach, plotly, streamlit; print(mathcoach.__version__)"
           python -c "import content; print('content package ok')"
+          python -c "import mathcoach.optimization; print('optimization package ok')"
+
+  optimization-compat:
+    name: Optimization compatibility (${{ matrix.os }}, Python 3.12)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run optimization tests
+        env:
+          MATHCOACH_CONTENT_STRICT: "1"
+        run: >-
+          python -m pytest
+          tests/test_optimization_core.py
+          tests/test_optimization_actions.py
+          tests/test_optimization_service.py
+          tests/test_optimization_ui.py
+          -q
