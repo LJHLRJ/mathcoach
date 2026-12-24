@@ -49,7 +49,7 @@
 - GitHub Actions 验证（commit `44fbc46`）：`Tests` run `51589044791` 全部 9 个 job success，其中 `optimization-compat` 三平台（ubuntu-latest / windows-latest / macos-15-intel，Python 3.12）与既有 pytest 矩阵、wheel 冒烟均通过；`Visual regression` run `51589044767` 通过。
 - 视觉回归首轮（run `51587848619`）因新增首启询问横幅导致三态截图与既有基线差异失败；`tests/test_visual_regression.py` 在启动应用前预置 `optimizer.first_prompt_done=true` 隔离询问横幅后通过，询问流程仍由 AppTest 覆盖。
 - 未执行项：macOS/Linux 真机交互与界面截图、三平台真实注册系统后台服务、跨机型毫秒级性能基准。
-- 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。iOS 模拟器编译待触发 `mobile-build.yml`；双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
+- 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。GitHub Actions 验证（commit `ca34f89`）：`Build mobile shells`（run `51594512764`）Android shell 与 iOS shell（`macos-15-intel` 模拟器编译及 `fetch` 后台声明/ATS 校验）均 success；`Tests`（run `51594512670`，9/9 job）与 `Visual regression`（run `51594512660`）均 success。双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
 
 ## [0.12.0] - 2026-12-10
 

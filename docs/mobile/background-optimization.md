@@ -9,7 +9,7 @@
 - 当前移动端是**局域网 WebView 轻客户端**：学习数据、AI 密钥和 Streamlit 会话都在运行 `scripts/serve_mobile.py` 的电脑上；改造前双端都没有任何后台 Service、JobScheduler/WorkManager 或 BGTaskScheduler 任务。因此不存在“既有后台任务被系统终止 / 后台常驻耗电”的历史基线，也无法在现有代码上直接测出“耗电降低 40%”的对比值。
 - 本次实际发现并修复的耗电/稳定性问题：Android 切后台后未暂停 WebView 定时器、未中断未完成加载；iOS 切后台后未停止加载与媒体播放；双端均缺少用户可控的轻量后台检查与 OEM 引导；iOS 未处理 Web Content 进程被系统回收后的自动恢复。
 - 本次实现采用**默认关闭、用户显式开启、由系统调度的轻量 HTTPS 健康检查**：Android 使用 `JobScheduler`（约 60 分钟），iOS 使用 `BGTaskScheduler`（最早 1 小时，由系统按预算决定）；只请求已保存服务器的 `/_stcore/health`，不读取或上传任何学习数据。
-- **真机 72 小时测试未执行**：本机为 Windows，无 Android/iOS 真机，也无 macOS/Xcode；iOS 模拟器编译依赖 GitHub Actions `mobile-build.yml`（本轮改动尚未推送触发）。第 7 节给出完整可复现的 72 小时多机型测试方案、采集命令、指标口径与报告模板；“后台耗电降低 40% / 稳定性提升 30%”是待真机验收的目标，不是已达成结论，本文档不填写任何虚构测试数据。
+- **真机 72 小时测试未执行**：本机为 Windows，无 Android/iOS 真机，也无 macOS/Xcode；iOS 模拟器编译已由 GitHub Actions `mobile-build.yml`（run `51594512764`，commit `ca34f89`）验证通过。第 7 节给出完整可复现的 72 小时多机型测试方案、采集命令、指标口径与报告模板；“后台耗电降低 40% / 稳定性提升 30%”是待真机验收的目标，不是已达成结论，本文档不填写任何虚构测试数据。
 
 ## 1. 现状梳理与问题识别
 
@@ -178,11 +178,11 @@
 
 - Android job 新增：`aapt2 dump permissions` 断言存在 `INTERNET` 且不包含 `FOREGROUND_SERVICE`、`RECEIVE_BOOT_COMPLETED`、`WAKE_LOCK`、`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`、`ACCESS_FINE_LOCATION`、`ACCESS_COARSE_LOCATION`、`SCHEDULE_EXACT_ALARM`、`USE_EXACT_ALARM`、`POST_NOTIFICATIONS`；debug/release 清单断言包含后台 `JobService` 与 `BIND_JOB_SERVICE`。
 - iOS job 新增：`plutil` 断言 `BGTaskSchedulerPermittedIdentifiers` 包含 `com.mathcoach.mobile.refresh`、`UIBackgroundModes` 包含且仅包含 `fetch`，并保留原有“无 NSAppTransportSecurity 放行”的检查。
-- 状态：本轮改动位于本地工作区、尚未提交推送；`mobile-build` 工作流与 iOS 模拟器编译**待触发执行**，不把既有历史构建结果当作本轮 iOS 编译通过证明。
+- 状态：push 提交 `ca34f89` 后已实际运行通过（run `51594512764`）：`Android shell` 与 `iOS shell` 均为 `success`，iOS 模拟器版本完成编译并通过上述 `fetch` 后台声明与 ATS 校验；同一提交的 `Tests`（run `51594512670`，9/9 job）与 `Visual regression`（run `51594512660`）也均通过。
 
 ### 6.3 未执行项
 
-- iOS 本机编译（无 macOS/Xcode）与真机/模拟器运行未执行。
+- iOS 本机编译未执行（无 macOS/Xcode），已由 CI 在 `macos-15-intel` 完成模拟器编译与 Info.plist 校验；模拟器/真机交互运行未执行。
 - Android/iOS 真机 72 小时连续后台运行、真实耗电与留存率采集未执行。
 - 国内厂商真机（华为/荣耀/小米/OPPO/vivo）自启动设置页跳转未逐机型实测；不同 ROM 组件名可能变化，已设计失败回退。
 

@@ -175,7 +175,7 @@ open MathCoachShell.xcodeproj
 | 移动端 CI | GitHub Actions 已通过：Android shell 与 iOS shell 均 success（run `51553842027`） |
 | 后台优化静态契约测试 | `tests/test_mobile_background.py` 6 passed；关联文档/工作流回归 18 passed |
 | 后台优化 Android 构建 | 本机 `assembleDebug assembleRelease` 通过，`aapt2` 确认仅 `INTERNET` 权限且含非导出 `JobService` |
-| 后台优化 iOS 构建 | 本轮改动待触发 `mobile-build.yml` 在 `macos-15-intel` 编译模拟器版本并校验 `fetch` 后台声明 |
+| 后台优化 iOS 构建 | CI `mobile-build.yml`（run `51594512764`）在 `macos-15-intel` 编译模拟器版本通过，并校验 `fetch` 后台声明与 ATS 默认策略 |
 | 72 小时真机后台测试 | **未执行**（方案、采集命令与报告模板见后台优化文档第 7 节） |
 | 真机兼容性 | **未执行** |
 
