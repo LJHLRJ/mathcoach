@@ -1,7 +1,7 @@
 # MathCoach 兼容性部署与升级操作指引
 
 日期：2026-12-25  
-适用版本：v0.12.0 及 Unreleased 兼容性补丁（基线 `1c20b2a`）  
+适用版本：v0.13.0（含兼容性补丁，基线 `1c20b2a`）  
 配套文档：[系统资产台账](asset-ledger.md) · [兼容性补丁与测试报告](compatibility-patch-report.md) · [安装指南](../install.md)
 
 ## 1. 运行环境要求

@@ -1,7 +1,7 @@
 # 先学后做与 AI 双模式实现文档
 
 日期：2026-12-25  
-适用版本：MathCoach 0.12.0 开发分支（Unreleased）  
+适用版本：MathCoach 0.13.0  
 相关文档：[移动端后台优化](mobile/background-optimization.md) · [运行优化实现文档](optimization/implementation.md) · [全量代码审查与修复说明](project-audit-report.md)
 
 ## 1. 功能概览

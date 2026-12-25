@@ -47,7 +47,7 @@
 ```json
 {
   "action_id": "db_maintenance",
-  "app_version": "0.12.0",
+  "app_version": "0.13.0",
   "authorized": true,
   "detail": "已检查并维护 1 个自有 SQLite 库，回收 380928 字节；备份位于 optimization/backups/…",
   "entry_hash": "8d7af603b40555b08822670453ba5aecfc408c6b59e002ecbf470abf52060600",

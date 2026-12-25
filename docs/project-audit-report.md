@@ -2,7 +2,7 @@
 
 日期：2026-12-25  
 审查基线：`6d587c0`（`feat: 新增先学后做学习门禁与 AI 出题提示双模式`）  
-适用版本：MathCoach 0.12.0 开发分支（Unreleased）  
+适用版本：MathCoach 0.13.0  
 相关文档：[先学后做与 AI 双模式](learning-ai-modes.md) · [知识点树](knowledge-tree.md) · [运行优化实现](optimization/implementation.md) · [移动端后台优化](mobile/background-optimization.md)
 
 ## 1. 审查范围与方法

@@ -1,12 +1,12 @@
 # MathCoach 系统资产台账（已发行版本与运行平台）
 
 日期：2026-12-25  
-数据来源：仓库 Git 标签（20 个正式 tag）、`CHANGELOG.md`、`docs/releases/`、`docs/install.md`、`docs/packaging/desktop-packaging-plan.md`、`mobile/README.md`、`.github/workflows/`、`pyproject.toml` 与 `requirements*.txt`。  
+数据来源：仓库 Git 标签（21 个正式 tag）、`CHANGELOG.md`、`docs/releases/`、`docs/install.md`、`docs/packaging/desktop-packaging-plan.md`、`mobile/README.md`、`.github/workflows/`、`pyproject.toml` 与 `requirements*.txt`。  
 说明：台账只记录仓库可验证的事实；“未验证/未执行”项如实标注，不将静态检查或 CI 模拟器构建等同于真机验证。
 
 ## 1. 概览
 
-- 正式发行标签：**20 个**（`v0.1.0` 至 `v0.12.0`），最新正式版本 **v0.12.0（2026-12-10）**；`main` 自 v0.12.0 后为 Unreleased 开发分支（截至审查基线 `1c20b2a`）。
+- 正式发行标签：**21 个**（`v0.1.0` 至 `v0.13.0`），最新正式版本 **v0.13.0（2026-12-25）**；`main` 为 v0.13.0 之后的 Unreleased 开发分支。
 - 运行系统：桌面端（Windows x64、macOS）、Linux 源码/服务端、Web 本地浏览器、Android WebView 壳、iOS WKWebView 壳，以及可选的后台优化服务与移动端 HTTPS 代理。
 - 运行时：Python `>=3.11`（CI 覆盖 3.11–3.14，本机 3.14.7）；核心依赖声明区间见第 4 节。
 - 数据契约：主库 `mathcoach.sqlite3` schema v5（迁移 1→5 + 增量表）、多套独立旁路 SQLite 库、会话快照版本化、文本导出格式。
@@ -35,7 +35,7 @@
 | v0.10.0 | 2026-11-28 | `076eb00` | REMSJ 元认知支架、草稿原位标注、切点斜率/向量合成情境仿真、分步板书、余弦定理动态讲解、可选本地 Whisper 语音、行为信号驱动表示降级 | 语音为可选依赖（`faster-whisper>=1.0`），缺失时隐藏入口；900 passed，5 skipped | 桌面 / 源码 |
 | v0.11.0 | 2026-12-06 | `ab3a365` | 依赖度主动防护（提示上限 L2 与恢复）、独立验证邀请、多解路径检查点、本地步骤洞察 | 只读本机数据；942 passed，5 skipped | 桌面 / 源码 |
 | v0.12.0 | 2026-12-10 | `3b53329` | 每题草稿纸与本地自动保存（`scratchpad.sqlite3`）、一键清空、游客内存回退、修复按钮顺序回归；Release 资产：`MathCoachSetup-0.12.0.exe`、`MathCoach-windows.zip`、`MathCoach-0.12.0.dmg`、`MathCoach-macos.zip`（SHA256 见 `docs/install.md`） | 952 passed，5 skipped；Windows/macOS 产物未签名 | Windows x64 / macOS 安装包 |
-| Unreleased（main） | 2026-12-12 至 2026-12-25（基线 `1c20b2a`） | `1c20b2a` | 安全合规后台优化（`optimization/`、哈希链审计、用户级服务）；应用图标与 Android/iOS WebView 壳；`serve_mobile.py` 局域网 HTTPS 代理与后台轻量检查；先学后做 + AI 出题/阶梯提示/上下文档疑；全量代码审查修复与审查报告 | 双端 72h 真机与签名上架未执行；本台账对应的兼容性补丁见 [compatibility-patch-report.md](compatibility-patch-report.md) | 桌面 / 移动壳 / Python 包 |
+| v0.13.0 | 2026-12-25 | 见标签 `v0.13.0` | 汇总 v0.12.0 后 Unreleased：答题会话持久化与 TTL 清理；原创角色全平台图标；Android/iOS WebView 壳、局域网 HTTPS 代理与移动后台轻量检查；安全合规运行优化（后台）与哈希链审计；先学后做 + AI 出题/三阶提示/上下文档疑及学习旁路库；全量代码审查与兼容性补丁（UTF-8/代理/证书/旧 WebKit/数据容错）；工程基线（Ruff 门禁、测试分层、统一 UTF-8 启动工具）；数据与性能优化（仓储定向聚合、学习指标 SQL 聚合下推）；Release 资产：`MathCoachSetup-0.13.0.exe`、`MathCoach-windows.zip`、`MathCoach-0.13.0.dmg`、`MathCoach-macos.zip`（SHA256 见 `docs/install.md`） | 1136 passed，6 skipped；双端 72h 真机与签名上架未执行；Windows/macOS 产物未签名；兼容性补丁见 [compatibility-patch-report.md](compatibility-patch-report.md) | Windows x64 / macOS 安装包 / 移动壳 / Python 包 |
 
 ## 3. 运行平台与系统台账
 
@@ -96,8 +96,8 @@
 | H-03 | `secrets.local`/YAML/学习卡片非 UTF-8 导致启动或页面崩溃 | v0.7.0 及以前 | 已在 v0.7.1 修复 |
 | H-04 | 提示后答对被 FSRS 记为 `AGAIN`、BKT 重复推进或半权错误、当天到期统计越界、三维平面画在 z=0 | v0.7.x–v0.8.0 前 | 已在 v0.8.0 修复 |
 | H-05 | `labels`/步骤判定对 `sin²x`、乘除号、负号未归一化 | v0.9.0 前 | 已在 v0.9.0 修复 |
-| H-06 | 清除全部学习数据漏清 `mastery_history`/`active_session` 与 6 个旁路库 | v0.11.0 前 | 已在 Unreleased 修复并纳入 `study` 库 |
-| H-07 | iOS 壳 `WKDownloadDelegate` 编译错误 | 移动壳首版 | 已在 Unreleased 修复 |
-| H-08 | 表达式判题定义域盲区（`x/x` 等） | v0.12.0 前 | 已在 Unreleased 修复 |
-| H-09 | 主陪练 AI 提示跨会话残留、先学后做会话无返回入口、浏览器“返回当前任务”误跳会话 | Unreleased 双模式 | 已在 commit `55acbbb` 修复 |
+| H-06 | 清除全部学习数据漏清 `mastery_history`/`active_session` 与 6 个旁路库 | v0.11.0 前 | 已在 v0.13.0 修复并纳入 `study` 库 |
+| H-07 | iOS 壳 `WKDownloadDelegate` 编译错误 | 移动壳首版 | 已在 v0.13.0 修复 |
+| H-08 | 表达式判题定义域盲区（`x/x` 等） | v0.12.0 前 | 已在 v0.13.0 修复 |
+| H-09 | 主陪练 AI 提示跨会话残留、先学后做会话无返回入口、浏览器“返回当前任务”误跳会话 | v0.13.0 双模式 | 已在 commit `55acbbb` 修复 |
 | H-10 | 非 UTF-8 控制台中文输出崩溃、HTTP_PROXY 下桌面健康检查超时、离线局域网 HTTPS 证书/地址问题、系统命令解码异常、schema_version 损坏崩溃、旧 WebKit `inset` 回退、安装器缺少最低系统版本 | 长期潜在兼容问题 | 本轮兼容性补丁修复，详见 [compatibility-patch-report.md](compatibility-patch-report.md) |

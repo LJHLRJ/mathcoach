@@ -8,7 +8,7 @@
 
 ### 1.1 对象
 
-- 已发行版本：20 个正式标签（`v0.1.0`–`v0.12.0`）的数据库 schema、快照格式、设置与导出兼容性；当前 Unreleased 代码。
+- 已发行版本：21 个正式标签（`v0.1.0`–`v0.13.0`）的数据库 schema、快照格式、设置与导出兼容性；本轮补丁已随 v0.13.0 发布。
 - 运行系统：Windows x64 桌面、macOS 桌面、Linux 源码/服务端、Web 本地浏览器、Android WebView 壳、iOS WKWebView 壳、移动端 HTTPS 代理、可选后台优化服务、可选 AI/语音扩展。
 - 文件范围：工作区 793 个文件（Python 394、YAML 66、XML 13、JSON 4、TOML 2、Plist 1、其它资源/文档 313）。
 

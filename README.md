@@ -79,16 +79,16 @@ flowchart LR
 
 ## 下载与安装
 
-当前版本：**v0.12.0**（2026-12-10）。下载入口以 GitHub Releases 为准：
+当前版本：**v0.13.0**（2026-12-25）。下载入口以 GitHub Releases 为准：
 
 - 最新稳定版：<https://github.com/LJHLRJ/mathcoach/releases/latest>
 - 全部版本与 Release Notes：<https://github.com/LJHLRJ/mathcoach/releases>
 
 | 平台 | 文件 | 安装方式 |
 |---|---|---|
-| Windows x64 | `MathCoachSetup-0.12.0.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
+| Windows x64 | `MathCoachSetup-0.13.0.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
 | Windows x64 | `MathCoach-windows.zip` | 便携版；解压后运行 `MathCoach.exe` |
-| macOS | `MathCoach-0.12.0.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
+| macOS | `MathCoach-0.13.0.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
 | macOS | `MathCoach-macos.zip` | 便携版；解压后打开 `MathCoach.app` |
 
 - 当前仅提供稳定版，没有预览通道；变更记录见 GitHub Releases。
@@ -244,10 +244,10 @@ python -m build
 | M22 | REMSJ 支架、草稿原位标注、情境仿真、分步板书与语音追问 | 已完成（v0.10.0） | `mathcoach/domain/scaffold.py`、`mathcoach/steps/presentation.py`、`mathcoach/scenario/`、`mathcoach/board/`、`mathcoach/voice/` |
 | M23 | 依赖度防护、多解策略检验与本地步骤洞察 | 已完成（v0.11.0） | `mathcoach/domain/dependence.py`、`mathcoach/paths/`、`mathcoach/insights/` |
 | M24 | 每题草稿纸与全量回归 | 已完成（v0.12.0） | `mathcoach/scratchpad/`、`app.py` |
-| M25 | 安全合规的运行优化（后台） | 已完成（Unreleased） | `mathcoach/optimization/`、`mathcoach/ui/optimization.py`、`docs/optimization/` |
-| M26 | 先学后做与 AI 双模式（AI 出题 + AI 提示答疑） | 已完成（Unreleased） | `mathcoach/learning/`、`mathcoach/ai_practice/`、`mathcoach/study/`、`docs/learning-ai-modes.md` |
+| M25 | 安全合规的运行优化（后台） | 已完成（v0.13.0） | `mathcoach/optimization/`、`mathcoach/ui/optimization.py`、`docs/optimization/` |
+| M26 | 先学后做与 AI 双模式（AI 出题 + AI 提示答疑） | 已完成（v0.13.0） | `mathcoach/learning/`、`mathcoach/ai_practice/`、`mathcoach/study/`、`docs/learning-ai-modes.md` |
 
-当前发布：**v0.12.0**（2026-12-10），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前发布：**v0.13.0**（2026-12-25），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.13.0 Release Notes](docs/releases/v0.13.0.md)。
 
 ## 第三方资源与许可证
 
