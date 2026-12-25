@@ -3,6 +3,11 @@ name: Build desktop release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to upload assets to (e.g. v0.13.0)"
+        required: true
 
 permissions:
   contents: write
@@ -12,17 +17,21 @@ jobs:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             portable: MathCoach-windows.zip
-          - os: macos-latest
+          - os: macos-15-intel  # x64 macOS 15 镜像，规避 arm64 runner 容量不足
             portable: MathCoach-macos.zip
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -76,7 +85,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(python -c "import mathcoach; print(mathcoach.__version__)")
-          gh release upload "${{ github.event.release.tag_name }}" \
+          gh release upload "$RELEASE_TAG" \
             "${{ matrix.portable }}" \
             "dist/installer/MathCoachSetup-$version.exe" \
             --clobber
@@ -88,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(python -c "import mathcoach; print(mathcoach.__version__)")
-          gh release upload "${{ github.event.release.tag_name }}" \
+          gh release upload "$RELEASE_TAG" \
             "${{ matrix.portable }}" \
             "dist/installer/MathCoach-$version.dmg" \
             --clobber
