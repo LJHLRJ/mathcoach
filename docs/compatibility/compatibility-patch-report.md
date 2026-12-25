@@ -178,6 +178,7 @@
 | Android `gradlew.bat assembleDebug --offline` | 退出码 0（debug APK 构建通过） |
 | `python scripts/build_desktop.py --dry-run` | 通过（命令含 `--add-data app.py;.`、`content;content`、`static;static`） |
 | 既有 CI 矩阵（commit `1c20b2a`） | `Tests` run `51782649450` success（Ubuntu 3.11–3.14、Windows 3.12、优化兼容三平台、wheel 冒烟）；`Visual regression` run `51782649514` success（Streamlit 1.59.0） |
+| 本次兼容性补丁 CI（commit `f6b9c7a`，2026-12-25） | `Tests` run `51786327420` **success**（9 项 job 全通过）；`Visual regression` run `51786327397` **success**；`Build mobile shells` run `51786327437` **success**（因 `mobile/README.md` 变更触发，Android 与 iOS 壳构建均通过） |
 
 ### 5.3 跨版本数据交互校验矩阵
 

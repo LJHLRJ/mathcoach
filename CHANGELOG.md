@@ -73,6 +73,7 @@
 - 全量代码审查（2026-12-25）：工作区 793 个文件全部完成解析/导入/资源与敏感模式检查（0 语法错误、0 导入错误、0 裸 `except`、0 可变默认参数、0 危险调用/密钥命中）；Ruff 定向规则 `F401/F541/RUF059/PIE810/PLW1510/FURB162` 在 `mathcoach/`、`app.py`、`tests/`、`scripts/` 全部清零；`compileall` 通过；`tests/test_learning_ai_ui.py` 连续两次运行 6 passed；详细问题清单、修复、优化与新功能见 [全量代码审查与修复说明报告](docs/project-audit-report.md)。
 - GitHub Actions 验证（commit `55acbbb`）：`Tests` run `51781698021` 9/9 job success（pytest 矩阵、optimization-compat 三平台、wheel 冒烟）；`Visual regression` run `51781698199` success。
 - 兼容性补丁验证（2026-12-25，Windows 11 x64 / Python 3.14.7 / pytest 9.2.0）：新增 `tests/test_compatibility_patches.py` 19 passed；关联定向回归 97 passed、1 skipped；全量回归 **1122 passed, 6 skipped in 295.12s**；`compileall` 与 Ruff 定向规则通过；Android `gradlew.bat assembleDebug --offline` 退出码 0；`build_desktop.py --dry-run` 通过；性能抽样（冷导入约 2.86s、卡片加载 184ms、选择题判题 2.4µs、AI 出题 3 题 166ms、提示/答疑 0.32ms）无退化迹象。详细问题与未执行项见 [兼容性补丁与测试报告](docs/compatibility/compatibility-patch-report.md)。
+- GitHub Actions 验证（commit `f6b9c7a`）：`Tests` run `51786327420` 9/9 job success；`Visual regression` run `51786327397` success；`Build mobile shells` run `51786327437` success（Android 与 iOS 壳构建均通过）。
 
 ## [0.12.0] - 2026-12-10
 
