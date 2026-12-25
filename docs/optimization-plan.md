@@ -187,5 +187,5 @@ MathCoach 已具备较完整的本地优先数学学习闭环、内容驱动架�
 | 基准与等价回归测试 | 已完成 | 新增 `tests/test_data_performance.py` 7 项，覆盖双后端等价、兼容回退、知识点状态、10k/100k 基准与窗口语义 | 7 passed；PR 快速分层 916 passed、6 skipped、220 deselected，59.34s（墙钟 61.39s）；全量 **1136 passed, 6 skipped in 270.93s**；Ruff 0 错误，`compileall` 通过 |
 
 补充说明：
-- 批次 B 改动尚未提交与推送（未获提交/推送授权）；远端 GitHub Actions 验证需授权后触发。
+- 批次 B 改动已提交（`c6f859a`）并推送；GitHub Actions 验证：`Tests` run `51796892169` 10/10 job success（含 `Ruff lint`、Ubuntu 3.11–3.14 与 Windows 3.12 的 pytest 全量矩阵、wheel 冒烟、optimization-compat 三平台），`Visual regression` run `51796892113` success。
 - 本轮未修改既有测试、未改变判题/调度/安全核心行为，未新增运行时依赖；索引均为 `CREATE INDEX IF NOT EXISTS`，旧库打开时自动补齐。
