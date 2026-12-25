@@ -73,8 +73,20 @@ def run_scheduled(
     )
 
 
+def _configure_utf8_stdio() -> None:
+    """统一标准输出为 UTF-8，避免计划任务/重定向环境下打印中文失败。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
     """后台服务命令行入口；单次执行后退出，由系统计划任务/定时器调度。"""
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="MathCoach 后台优化服务（单次执行模式）"
     )

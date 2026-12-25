@@ -79,6 +79,8 @@ def server_command(port: int) -> list[str]:
 def wait_for_health(port: int, process: subprocess.Popen[bytes]) -> None:
     """轮询 Streamlit 健康检查，避免窗口先于服务打开导致白屏。"""
     url = f"http://127.0.0.1:{port}{HEALTH_PATH}"
+    # 回环健康检查必须绕过系统代理；否则配置 HTTP_PROXY 的机器会请求超时
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.monotonic() + HEALTH_TIMEOUT_S
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -86,7 +88,7 @@ def wait_for_health(port: int, process: subprocess.Popen[bytes]) -> None:
                 "Streamlit 服务提前退出；请用 --console 重新构建以查看日志"
             )
         try:
-            with urllib.request.urlopen(url, timeout=1.0) as response:
+            with opener.open(url, timeout=1.0) as response:
                 if response.status == 200:
                     return
         except (urllib.error.URLError, TimeoutError, ConnectionError):

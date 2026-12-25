@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 
@@ -651,8 +652,20 @@ def write_zip() -> Path:
     return target
 
 
+def _configure_utf8_stdio() -> None:
+    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
 def main() -> int:
     """构建、校验并输出摘要。"""
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="生成 MathCoach 全平台应用图标")
     parser.add_argument("--no-zip", action="store_true", help="不生成资源包 zip")
     args = parser.parse_args()

@@ -35,6 +35,13 @@
 - 修复“先学后做”进入练习后缺少返回入口：会话顶部新增“返回知识点列表”按钮，清除临时会话标志回到以当前卡片为焦点的知识点浏览页。
 - 修复“先学后做”模式下知识点浏览“返回当前任务”误跳回练习会话的问题：浏览列表时仅清除 `kp` 查询参数并停留在列表。
 - 代码审查清理：移除 11 个文件中 13 处未使用导入、`mathcoach/learning/progress.py` 未使用常量 `_SECTION_INDEX`、`_doubt_lines` 冗余空分支、无占位符 f-string、未使用解包变量、冗余 `Z` 替换与重复 `startswith` 判断，并为两处 `subprocess.run` 显式补 `check=False`。
+- 兼容性补丁（控制台/代理/证书/数据/旧 WebKit）：
+  - `serve_mobile.py`、`collect_android_bg_metrics.py`、`build_brand_icons.py`、`optimization.cli/service`、`mathcoach.launcher` 统一 UTF-8 标准输出，修复非 UTF-8 控制台或重定向（如 cp1252、计划任务）打印中文抛 `UnicodeEncodeError`。
+  - 修复 `launch_desktop.wait_for_health` 在配置 `HTTP_PROXY` 等系统代理时回环健康检查被代理转发而超时的问题，改用无代理 opener 直连 `127.0.0.1`。
+  - 修复 `serve_mobile.py` 离线局域网/多网卡地址探测回退 `127.0.0.1` 与证书 SAN 覆盖不足：新增主机名解析回退与可重复 `--extra-host`；新增 CA/服务器证书有效期、当前 CA 签发链与私钥匹配校验，CA 丢失/损坏/过期时自动重建并重签服务器证书。
+  - 系统命令执行器 `_default_runner` 增加 `errors="replace"`，避免本地化 `schtasks/launchctl/systemctl` 输出在非当前编码下抛 `UnicodeDecodeError`。
+  - 修复 `schema_version` 记录损坏/非数值导致 `TypeError` 的问题，统一转为可读 `RuntimeError` 并映射为首次启动可操作提示；补充旧版 v2 完整学习库升级与数据保留回归。
+  - 庆祝 iframe 增加 `top/left/right/bottom` 定位回退，兼容不支持 CSS `inset` 的 iOS 14.0–14.4 WebKit。
 
 ### 优化
 
@@ -42,6 +49,7 @@
 - 移动壳移除明文放行：Android 关闭 cleartext 与混合内容、仅 debug 构建通过 `debug-overrides` 信任用户 CA；iOS 移除 ATS 任意加载放行。两端只接受 `https://` 服务器地址并拒绝 `http://` 导航。
 - `mathcoach/verify/symbolic.py` 的判题结论 LRU 缓存上限改为可动态配置（`configure_verdict_cache_limit`，范围 16–8192，默认仍为 512），并新增缓存上限/条目数与 worker 存活查询，供自愈动作调整与裁剪；不改变既有判题结果。
 - 学习档案/仪表盘接入“学习行为数据概览”：在仪表盘与“学习档案”Tab 末尾以默认折叠的 expander 展示学习完成度、先学/AI/既有练习时长、存疑总数与未解决数、AI 练习卷与正确率、AI 提示/提问次数与平均响应延迟；统计异常仅提示不阻断既有仪表盘。
+- 兼容性元数据：Windows 安装器声明 `MinVersion=10.0`（仅 Windows 10/11）；`pyproject.toml` 补充 Python 3.13/3.14 classifiers；新增 [系统资产台账](docs/compatibility/asset-ledger.md)、[兼容性补丁与测试报告](docs/compatibility/compatibility-patch-report.md)、[部署操作指引](docs/compatibility/deployment-guide.md)。
 
 ### 验证
 
@@ -64,6 +72,7 @@
 - 先学后做与 AI 双模式测试：`tests/test_learning_and_ai_practice.py` 73 passed、`tests/test_learning_ai_ui.py` 6 passed（新增会话重置提示隔离、恢复最近练习卷、返回列表/返回当前任务、学习档案行为概览）；关联学习卡片/清理/核心回归 87 passed；扩大回归（AppTest 冒烟/端到端/会话/知识点/表示/依赖度/文档/视觉工作流）155 passed；全量回归 **1103 passed, 6 skipped in 319.66s**。覆盖 13 个知识点全流程场景（高中/本科/研究生、3 档难度、4 类题型）与 156 个模板组合，本地生成/批改/提示/答疑总耗时断言 <2 秒。
 - 全量代码审查（2026-12-25）：工作区 793 个文件全部完成解析/导入/资源与敏感模式检查（0 语法错误、0 导入错误、0 裸 `except`、0 可变默认参数、0 危险调用/密钥命中）；Ruff 定向规则 `F401/F541/RUF059/PIE810/PLW1510/FURB162` 在 `mathcoach/`、`app.py`、`tests/`、`scripts/` 全部清零；`compileall` 通过；`tests/test_learning_ai_ui.py` 连续两次运行 6 passed；详细问题清单、修复、优化与新功能见 [全量代码审查与修复说明报告](docs/project-audit-report.md)。
 - GitHub Actions 验证（commit `55acbbb`）：`Tests` run `51781698021` 9/9 job success（pytest 矩阵、optimization-compat 三平台、wheel 冒烟）；`Visual regression` run `51781698199` success。
+- 兼容性补丁验证（2026-12-25，Windows 11 x64 / Python 3.14.7 / pytest 9.2.0）：新增 `tests/test_compatibility_patches.py` 19 passed；关联定向回归 97 passed、1 skipped；全量回归 **1122 passed, 6 skipped in 295.12s**；`compileall` 与 Ruff 定向规则通过；Android `gradlew.bat assembleDebug --offline` 退出码 0；`build_desktop.py --dry-run` 通过；性能抽样（冷导入约 2.86s、卡片加载 184ms、选择题判题 2.4µs、AI 出题 3 题 166ms、提示/答疑 0.32ms）无退化迹象。详细问题与未执行项见 [兼容性补丁与测试报告](docs/compatibility/compatibility-patch-report.md)。
 
 ## [0.12.0] - 2026-12-10
 

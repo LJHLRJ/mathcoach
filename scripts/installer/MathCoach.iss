@@ -12,6 +12,8 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\MathCoach
+; 运行时要求 Windows 10/11（Python 3.12 与 WebView2 Runtime）
+MinVersion=10.0
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

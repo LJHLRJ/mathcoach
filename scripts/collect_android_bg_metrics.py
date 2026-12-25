@@ -761,10 +761,22 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _configure_utf8_stdio() -> None:
+    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
 def main(
     argv: Sequence[str] | None = None,
     runner: Runner = run_command,
 ) -> int:
+    _configure_utf8_stdio()
     args = build_parser().parse_args(argv)
     try:
         record_path = collect(

@@ -30,7 +30,8 @@ CELEBRATION_IFRAME = (
     '<iframe title="motion-confetti" '
     'src="/app/static/overlay/confetti.html" '
     'sandbox="allow-scripts" '
-    'style="position:fixed;inset:0;width:100vw;height:100vh;'
+    'style="position:fixed;top:0;left:0;right:0;bottom:0;'
+    'inset:0;width:100vw;height:100vh;'
     'border:0;z-index:9999;pointer-events:none;"></iframe>'
 )
 

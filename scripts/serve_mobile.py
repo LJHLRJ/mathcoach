@@ -27,14 +27,72 @@ DEFAULT_UPSTREAM_PORT = 8501
 DEFAULT_BIND = "0.0.0.0"
 
 
-def lan_ip() -> str:
-    """获取本机在局域网中的 IPv4 地址；失败时回退 127.0.0.1。"""
+_HOST_CHARS = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"
+)
+
+
+def _configure_utf8_stdio() -> None:
+    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
+def _candidate_lan_ips() -> list[str]:
+    """枚举候选局域网 IPv4：优先默认路由地址，其次本机主机名解析结果。"""
+    addresses: list[str] = []
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         try:
             sock.connect(("8.8.8.8", 80))
-            return sock.getsockname()[0]
+            addresses.append(sock.getsockname()[0])
         except OSError:
-            return "127.0.0.1"
+            pass
+    try:
+        for info in socket.getaddrinfo(
+            socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM
+        ):
+            addresses.append(str(info[4][0]))
+    except OSError:
+        pass
+    candidates: list[str] = []
+    for address in addresses:
+        try:
+            parsed = ipaddress.ip_address(address)
+        except ValueError:
+            continue
+        if parsed.is_loopback or parsed.is_link_local or parsed.is_unspecified:
+            continue
+        if address not in candidates:
+            candidates.append(address)
+    return candidates
+
+
+def lan_ip() -> str:
+    """获取本机在局域网中的 IPv4 地址；离线或失败时回退 127.0.0.1。"""
+    candidates = _candidate_lan_ips()
+    return candidates[0] if candidates else "127.0.0.1"
+
+
+def _valid_host(value: str) -> bool:
+    """校验额外主机名或 IP，避免把非法值写入证书 SAN。"""
+    host = value.strip()
+    if not host or len(host) > 253:
+        return False
+    if _is_ip(host):
+        return True
+    if host.startswith((".", "-")) or host.endswith((".", "-")):
+        return False
+    if not set(host) <= _HOST_CHARS:
+        return False
+    return all(
+        label and not label.startswith("-") and not label.endswith("-")
+        for label in host.split(".")
+    )
 
 
 def port_available(host: str, port: int) -> bool:
@@ -51,8 +109,9 @@ def _load_cryptography():
     """延迟导入 cryptography，缺失时给出可执行的安装提示。"""
     try:
         from cryptography import x509
+        from cryptography.exceptions import InvalidSignature
         from cryptography.hazmat.primitives import hashes, serialization
-        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
         from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
     except ImportError as exc:
         raise SystemExit(
@@ -64,7 +123,9 @@ def _load_cryptography():
         "x509": x509,
         "hashes": hashes,
         "serialization": serialization,
+        "padding": padding,
         "rsa": rsa,
+        "InvalidSignature": InvalidSignature,
         "ExtendedKeyUsageOID": ExtendedKeyUsageOID,
         "NameOID": NameOID,
     }
@@ -91,8 +152,54 @@ def _is_ip(value: str) -> bool:
         return False
 
 
+def _cert_window_ok(cert, now: datetime.datetime) -> bool:
+    """检查证书当前处于有效期内（含尚未生效与已过期判断）。"""
+    not_before = getattr(cert, "not_valid_before_utc", None)
+    if not_before is None:
+        not_before = cert.not_valid_before.replace(tzinfo=datetime.timezone.utc)
+    not_after = getattr(cert, "not_valid_after_utc", None)
+    if not_after is None:
+        not_after = cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
+    return not_before <= now < not_after
+
+
+def _public_key_der(public_key) -> bytes:
+    """把公钥编码为 DER，用于比较私钥、证书与 CA 是否匹配。"""
+    lib = _load_cryptography()
+    serialization = lib["serialization"]
+    return public_key.public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+
+
+def _key_matches_cert(key, cert) -> bool:
+    """判断私钥与证书公钥是否匹配。"""
+    try:
+        return _public_key_der(key.public_key()) == _public_key_der(
+            cert.public_key()
+        )
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def _server_cert_signed_by_ca(cert, ca_cert) -> bool:
+    """校验服务器证书是否由当前 CA 私钥签发。"""
+    lib = _load_cryptography()
+    try:
+        ca_cert.public_key().verify(
+            cert.signature,
+            cert.tbs_certificate_bytes,
+            lib["padding"].PKCS1v15(),
+            cert.signature_hash_algorithm,
+        )
+        return True
+    except (lib["InvalidSignature"], ValueError, TypeError):
+        return False
+
+
 def _server_cert_covers(cert_path: Path, hosts: set[str]) -> bool:
-    """检查服务器证书是否覆盖当前 IP 且未过期。"""
+    """检查服务器证书是否覆盖当前 IP 且处于有效期内。"""
     lib = _load_cryptography()
     x509 = lib["x509"]
     try:
@@ -103,16 +210,36 @@ def _server_cert_covers(cert_path: Path, hosts: set[str]) -> bool:
     except Exception:
         return False
     now = datetime.datetime.now(datetime.timezone.utc)
-    expires = getattr(cert, "not_valid_after_utc", None)
-    if expires is None:
-        expires = cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
-    if expires <= now:
+    if not _cert_window_ok(cert, now):
         return False
     dns_names = set(san.get_values_for_type(x509.DNSName))
     ip_names = {str(item) for item in san.get_values_for_type(x509.IPAddress)}
     required_dns = {host for host in hosts if not _is_ip(host)}
     required_ips = {host for host in hosts if _is_ip(host)}
     return required_dns <= dns_names and required_ips <= ip_names
+
+
+def _server_cert_usable(
+    cert_path: Path,
+    key_path: Path,
+    ca_cert,
+    hosts: set[str],
+) -> bool:
+    """服务器证书需同时满足：主机覆盖、有效期、当前 CA 签发、私钥匹配。"""
+    lib = _load_cryptography()
+    x509 = lib["x509"]
+    if not _server_cert_covers(cert_path, hosts):
+        return False
+    try:
+        cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
+        key = lib["serialization"].load_pem_private_key(
+            key_path.read_bytes(), password=None
+        )
+    except (OSError, ValueError, TypeError):
+        return False
+    if not _server_cert_signed_by_ca(cert, ca_cert):
+        return False
+    return _key_matches_cert(key, cert)
 
 
 def _create_ca() -> tuple[Path, Path]:
@@ -274,9 +401,23 @@ def ensure_certificates(
 
     if not (ca_key_path.exists() and ca_cert_path.exists()):
         _create_ca()
-    ca_key, ca_cert = _load_ca(ca_key_path, ca_cert_path)
+    try:
+        ca_key, ca_cert = _load_ca(ca_key_path, ca_cert_path)
+    except (OSError, ValueError, TypeError):
+        # 旧 CA 文件损坏或格式不兼容时重建，避免启动即 TLS 握手失败
+        _create_ca()
+        ca_key, ca_cert = _load_ca(ca_key_path, ca_cert_path)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    # 兼容旧版目录或损坏文件：CA 过期、尚未生效或私钥与证书不匹配时重建 CA
+    if not _cert_window_ok(ca_cert, now) or not _key_matches_cert(
+        ca_key, ca_cert
+    ):
+        _create_ca()
+        ca_key, ca_cert = _load_ca(ca_key_path, ca_cert_path)
     if not (server_cert_path.exists() and server_key_path.exists()) or not (
-        _server_cert_covers(server_cert_path, hosts)
+        _server_cert_usable(
+            server_cert_path, server_key_path, ca_cert, hosts
+        )
     ):
         _create_server_cert(hosts, ca_key, ca_cert)
     return server_cert_path, server_key_path, ca_cert_path
@@ -364,8 +505,9 @@ def _serve(
         server.close()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """生成/加载证书、启动 Streamlit 与 HTTPS 代理。"""
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="以 HTTPS 局域网模式启动 MathCoach，供移动壳访问"
     )
@@ -381,12 +523,22 @@ def main() -> int:
         "--bind", default=DEFAULT_BIND,
         help="HTTPS 监听地址，默认 0.0.0.0；仅本机测试可用 127.0.0.1",
     )
+    parser.add_argument(
+        "--extra-host",
+        action="append",
+        default=[],
+        metavar="HOST",
+        help=(
+            "额外写入证书 SAN 的主机名或 IP，可重复；"
+            "多网卡或离线局域网时指定需覆盖的地址"
+        ),
+    )
     parser.add_argument("--certfile", type=Path, help="自定义服务器证书 PEM")
     parser.add_argument("--keyfile", type=Path, help="自定义服务器私钥 PEM")
     parser.add_argument(
         "--dry-run", action="store_true", help="只准备证书并打印地址"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.port == args.upstream_port:
         print("HTTPS 端口与 Streamlit 端口不能相同", file=sys.stderr)
@@ -404,8 +556,19 @@ def main() -> int:
         )
         return 2
 
+    extra_hosts = sorted(
+        {item.strip() for item in args.extra_host if item.strip()}
+    )
+    invalid_hosts = [host for host in extra_hosts if not _valid_host(host)]
+    if invalid_hosts:
+        print(
+            f"无效的 --extra-host：{invalid_hosts[0]}；请填写主机名或 IP 地址",
+            file=sys.stderr,
+        )
+        return 2
+
     ip = lan_ip()
-    hosts = {"localhost", "127.0.0.1", "10.0.2.2", ip}
+    hosts = {"localhost", "127.0.0.1", "10.0.2.2", ip, *extra_hosts}
     cert_path, key_path, ca_path = ensure_certificates(
         hosts, args.certfile, args.keyfile
     )
@@ -418,6 +581,9 @@ def main() -> int:
     print(f"  手机 / 平板：     https://{ip}:{args.port}")
     print(f"  Android 模拟器：  https://10.0.2.2:{args.port}")
     print(f"  iOS 模拟器：      https://127.0.0.1:{args.port}")
+    for extra in extra_hosts:
+        display = f"[{extra}]" if ":" in extra else extra
+        print(f"  额外主机：        https://{display}:{args.port}")
     print(f"  服务器证书：      {cert_path}")
     print(f"  私钥：            {key_path}")
     if ca_path is not None:

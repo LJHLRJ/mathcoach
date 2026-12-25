@@ -224,6 +224,21 @@ def _migrate(connection: sqlite3.Connection, from_version: int) -> None:
         connection.execute("UPDATE schema_version SET version = ?", (version,))
 
 
+def _parse_schema_version(value: object) -> int:
+    """解析 schema_version 记录；非法或小于 1 时抛出可读 RuntimeError。"""
+    if isinstance(value, bool):
+        raise RuntimeError(f"数据库版本记录无效：{value!r}")
+    if isinstance(value, int):
+        version = value
+    elif isinstance(value, str) and value.strip().isdigit():
+        version = int(value.strip())
+    else:
+        raise RuntimeError(f"数据库版本记录无效：{value!r}")
+    if version < 1:
+        raise RuntimeError(f"数据库版本记录无效：{value!r}")
+    return version
+
+
 def _text(value: datetime) -> str:
     """时间转 ISO 字符串。"""
     return value.isoformat()
@@ -282,12 +297,14 @@ class SQLiteRepository:
                     "INSERT INTO schema_version(version) VALUES (1)"
                 )
                 _migrate(self._connection, 1)
-            elif row["version"] < SCHEMA_VERSION:
-                _migrate(self._connection, row["version"])
-            elif row["version"] > SCHEMA_VERSION:
-                raise RuntimeError(
-                    f"数据库版本 {row['version']} 高于当前版本 {SCHEMA_VERSION}"
-                )
+            else:
+                version = _parse_schema_version(row["version"])
+                if version < SCHEMA_VERSION:
+                    _migrate(self._connection, version)
+                elif version > SCHEMA_VERSION:
+                    raise RuntimeError(
+                        f"数据库版本 {version} 高于当前版本 {SCHEMA_VERSION}"
+                    )
             for statement in _ADDITIVE_SCHEMA:
                 self._connection.execute(statement)
 

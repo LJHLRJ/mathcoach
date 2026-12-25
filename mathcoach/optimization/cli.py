@@ -15,6 +15,17 @@ from .settings import load_optimization_settings
 from .strategy import authorized_actions, current_utc
 
 
+def _configure_utf8_stdio() -> None:
+    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
 def _settings_line(settings: OptimizationSettings) -> str:
     """返回授权与策略的单行摘要。"""
     if not settings.enabled:
@@ -226,6 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """命令行入口。"""
+    _configure_utf8_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
     handler = getattr(args, "func", None)
