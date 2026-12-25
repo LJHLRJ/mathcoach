@@ -175,5 +175,5 @@ MathCoach 已具备较完整的本地优先数学学习闭环、内容驱动架�
 
 补充说明：
 - 合并拦截的强制生效需在 GitHub 仓库分支保护规则中把 `Tests / Ruff lint` 设为 required status check（属于仓库线上设置，当前未修改）。
-- 批次 A 改动尚未提交与推送；远端 GitHub Actions 验证需授权提交推送后触发。
+- 批次 A 改动已提交（`ba3ca7f`）并推送；GitHub Actions 验证：`Tests` run `51791887938` 10/10 job success（含 `Ruff lint`、Ubuntu 3.11–3.14 与 Windows 3.12 的 pytest 全量矩阵、wheel 冒烟、optimization-compat 三平台），`Visual regression` run `51791887968` success。
 - OPT-03 后续如需继续压缩，可针对全量最慢 AppTest 复用 fixture/合并启动，作为独立迭代推进；当前快分层已满足目标且未删减任何既有用例。
