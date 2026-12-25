@@ -42,7 +42,6 @@ from mathcoach.learning import (
 )
 from mathcoach.memory.sqlite_repo import SQLiteRepository
 from mathcoach.study import (
-    AIPaperRecord,
     InMemoryStudyStore,
     StudyStore,
     build_study_metrics,

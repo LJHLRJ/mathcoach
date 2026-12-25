@@ -44,7 +44,7 @@ def _cmd_status(_args: argparse.Namespace) -> int:
         f"（后端：{status.backend}{'' if status.supported else '，不支持'}）"
     )
     audit = AuditLog()
-    ok, count, message = audit.verify_chain()
+    ok, _count, message = audit.verify_chain()
     print(f"审计日志：{len(audit.read_all())} 条；哈希链：{'通过' if ok else '异常'}（{message}）")
     return 0 if ok else 1
 

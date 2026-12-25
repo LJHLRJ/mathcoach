@@ -243,7 +243,7 @@ from mathcoach.ui.settings import (
 from mathcoach.ui.optimization import render_optimizer_first_run_prompt
 from mathcoach.ui.snapshot import RepositorySnapshot
 from mathcoach.ui.sound import play_pending_feedback, queue_feedback
-from mathcoach.ui.study_runtime import get_study_store
+from mathcoach.ui.study_runtime import get_study_store, render_study_metrics
 from mathcoach.ui.theme import inject_theme
 from mathcoach.ui.visuals.registry import (
     get_kc_visual,
@@ -1688,12 +1688,17 @@ def _render_ai_hint_section() -> None:
     """渲染做题全流程的 AI 三阶提示与上下文答疑（放在既有控件之后）。"""
     try:
         store = get_study_store(st.session_state.consent)
+        started_at = getattr(engine.state, "started_at", None)
+        session_key = (
+            started_at.isoformat() if started_at is not None else "none"
+        )
         render_session_ai_hint(
             card=engine.card,
             exercise=engine.current_exercise,
             hint_ceiling=engine.hint_ceiling,
             provider=st.session_state.provider,
             study_store=store,
+            session_key=session_key,
         )
     except Exception as exc:  # AI 提示失败不阻断原有做题流程
         st.caption(f"AI 提示暂不可用：{type(exc).__name__}")
@@ -2647,6 +2652,13 @@ def _render_dashboard() -> None:
         _render_gap_diagnosis(gaps)
     if summary.receipts == 0 and summary.mistakes == 0:
         st.info(f"{ICON_INFO} 还没有学习记录，先完成一次讲解 → 小测闭环。")
+    try:
+        render_study_metrics(
+            get_study_store(st.session_state.consent),
+            st.session_state.repository,
+        )
+    except Exception as exc:  # 学习行为统计失败不阻断既有仪表盘
+        st.caption(f"学习行为数据暂不可用：{type(exc).__name__}")
 
 
 def _render_quiz_summary(state: DailyState, now: datetime, title: str) -> None:
@@ -3623,6 +3635,9 @@ def _render_current_mode() -> None:
         _render_export()
     elif mode == MODE_LEARN:
         if st.session_state.get("_learn_session_active"):
+            if st.button("返回知识点列表", key="learn_back_to_browser"):
+                st.session_state.pop("_learn_session_active", None)
+                st.rerun()
             _render_session()
             return
         current_card = getattr(st.session_state.get("engine"), "card", None)

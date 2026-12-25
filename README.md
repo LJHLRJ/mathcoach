@@ -107,7 +107,7 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 移动端后台运行优化（Android 可选 JobScheduler 轻量检查、iOS 可选 BGTaskScheduler 轻量检查、生命周期资源控制与 72 小时真机测试方案）见 [docs/mobile/background-optimization.md](docs/mobile/background-optimization.md)。
 
-先学后做与 AI 双模式（结构化学习门禁、存疑关联、AI 出题/批改、AI 三阶提示与上下文答疑、行为数据与 13 知识点场景测试）见 [docs/learning-ai-modes.md](docs/learning-ai-modes.md)。
+先学后做与 AI 双模式（结构化学习门禁、存疑关联、AI 出题/批改、AI 三阶提示与上下文答疑、行为数据与 13 知识点场景测试）见 [docs/learning-ai-modes.md](docs/learning-ai-modes.md)。AI 出题支持“最近练习卷”恢复与已批改结果回看，学习档案/仪表盘内置“学习行为数据概览”；全量代码审查与修复明细（问题位置、根因、优化项、新功能与测试结果）见 [docs/project-audit-report.md](docs/project-audit-report.md)。
 
 ## 目录
 

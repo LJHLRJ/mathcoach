@@ -23,6 +23,7 @@
 - 新增 AI 三阶提示与上下文答疑：主陪练 QUIZ/HINT 与 AI 练习卷每题提供醒目的“获取AI提示”按钮，按“思路方向 → 关键步骤 → 部分推导”逐级递进并屏蔽最终答案（选择题不暴露正确选项，受 `hint_ceiling` 约束）；支持结合当前知识点/题目与存疑标记自由提问，明显无关请求拒绝并拉回当前场景，注入输入由 `detect_injection` 拦截；默认本地确定性路径保证离线与 2 秒内响应，配置 API Key 时可选用 LLM 做受校验的题目措辞增强/提示答疑，1.5 秒超时或泄露答案自动回退本地。
 - 新增 `mathcoach/study/` 旁路库 `study-signals.sqlite3`（`MATHCOACH_STUDY_DB` 可覆盖，游客模式使用内存实现）保存学习进度、存疑、AI 练习卷、作答与提示/答疑事件；统一汇总学习时长、AI 练习正确率、AI 提示/提问频次与平均响应延迟；已纳入“清除全部学习数据”清理清单；`theme.py` 增加 `max-width: 768px` 小屏适配（列堆叠、触控按钮高度、输入字号与长文本换行）。
 - 新增 [先学后做与 AI 双模式实现文档](docs/learning-ai-modes.md)，覆盖模块职责、学习门禁、出题模板与题库混合、批改与数据打通、三阶提示与安全边界、数据模型、移动端适配、13 个知识点全流程测试与已知限制。
+- AI 出题新增“最近练习卷”恢复：表单与当前卷下方列出最近 6 份历史练习卷，支持重新打开应用后一键恢复；已批改卷通过 `load_paper` + `ai_attempts` 重建整卷结果直接回看参考答案、分步解析与错题解析（同一题多次提交取最新记录，回看不重复写入收据/错题），游客模式仅在当前会话内存恢复。
 
 ### 修复
 
@@ -30,12 +31,17 @@
 - 修复表达式判题的定义域盲区：`x/x` 与 `1`、`(x²−1)/(x−1)` 与 `x+1` 化简后虽相等，但原式在部分点无定义，现按“需人工核对”处理；`log(exp(x))` 与 `x`、`sqrt(x²)` 与 `|x|` 按实数域判等价，`sqrt(x²)` 与 `x` 判不等价。
 - 修复“清除全部学习数据”不彻底：补齐 `mastery_history` 与 `active_session`，并清理步骤、追问、召回、影子掌握、表示信号与草稿 6 个旁路库；清除后同时重置当前会话与草稿控件。
 - 清除数据后对主库执行 WAL checkpoint 与 VACUUM；旁路库清理失败会在设置页提示，不再静默跳过。
+- 修复主陪练 AI 提示状态跨会话残留：提示层级、旧提示、答疑与提问输入框键改为按 `engine.state.started_at` 会话标识隔离，重置会话或新会话重新从 L1 开始（与既有 `_step_state_key` 约定一致）。
+- 修复“先学后做”进入练习后缺少返回入口：会话顶部新增“返回知识点列表”按钮，清除临时会话标志回到以当前卡片为焦点的知识点浏览页。
+- 修复“先学后做”模式下知识点浏览“返回当前任务”误跳回练习会话的问题：浏览列表时仅清除 `kp` 查询参数并停留在列表。
+- 代码审查清理：移除 11 个文件中 13 处未使用导入、`mathcoach/learning/progress.py` 未使用常量 `_SECTION_INDEX`、`_doubt_lines` 冗余空分支、无占位符 f-string、未使用解包变量、冗余 `Z` 替换与重复 `startswith` 判断，并为两处 `subprocess.run` 显式补 `check=False`。
 
 ### 优化
 
 - 表达式判题改为常驻校验进程 + LRU 结论缓存：sympy 只导入一次，同一表达式对跨题目、跨刷新直接命中缓存；worker 统一使用 spawn，启动失败冷却 30 秒，首次渲染表达式题时预热；单次化简超时由 20 秒收紧到 8 秒，超时后自动重建 worker，且不缓存 UNVERIFIED 结论。
 - 移动壳移除明文放行：Android 关闭 cleartext 与混合内容、仅 debug 构建通过 `debug-overrides` 信任用户 CA；iOS 移除 ATS 任意加载放行。两端只接受 `https://` 服务器地址并拒绝 `http://` 导航。
 - `mathcoach/verify/symbolic.py` 的判题结论 LRU 缓存上限改为可动态配置（`configure_verdict_cache_limit`，范围 16–8192，默认仍为 512），并新增缓存上限/条目数与 worker 存活查询，供自愈动作调整与裁剪；不改变既有判题结果。
+- 学习档案/仪表盘接入“学习行为数据概览”：在仪表盘与“学习档案”Tab 末尾以默认折叠的 expander 展示学习完成度、先学/AI/既有练习时长、存疑总数与未解决数、AI 练习卷与正确率、AI 提示/提问次数与平均响应延迟；统计异常仅提示不阻断既有仪表盘。
 
 ### 验证
 
@@ -55,7 +61,8 @@
 - 视觉回归首轮（run `51587848619`）因新增首启询问横幅导致三态截图与既有基线差异失败；`tests/test_visual_regression.py` 在启动应用前预置 `optimizer.first_prompt_done=true` 隔离询问横幅后通过，询问流程仍由 AppTest 覆盖。
 - 未执行项：macOS/Linux 真机交互与界面截图、三平台真实注册系统后台服务、跨机型毫秒级性能基准。
 - 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。GitHub Actions 验证（commit `ca34f89`）：`Build mobile shells`（run `51594512764`）Android shell 与 iOS shell（`macos-15-intel` 模拟器编译及 `fetch` 后台声明/ATS 校验）均 success；`Tests`（run `51594512670`，9/9 job）与 `Visual regression`（run `51594512660`）均 success。双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
-- 先学后做与 AI 双模式测试：`tests/test_learning_and_ai_practice.py` 73 passed、`tests/test_learning_ai_ui.py` 4 passed；关联学习卡片/清理/核心回归 87 passed；扩大回归（AppTest 冒烟/端到端/会话/知识点/表示/依赖度/文档/视觉工作流）155 passed；全量回归 **1101 passed, 6 skipped**。覆盖 13 个知识点全流程场景（高中/本科/研究生、3 档难度、4 类题型）与 156 个模板组合，本地生成/批改/提示/答疑总耗时断言 <2 秒。
+- 先学后做与 AI 双模式测试：`tests/test_learning_and_ai_practice.py` 73 passed、`tests/test_learning_ai_ui.py` 6 passed（新增会话重置提示隔离、恢复最近练习卷、返回列表/返回当前任务、学习档案行为概览）；关联学习卡片/清理/核心回归 87 passed；扩大回归（AppTest 冒烟/端到端/会话/知识点/表示/依赖度/文档/视觉工作流）155 passed；全量回归 **1103 passed, 6 skipped in 319.66s**。覆盖 13 个知识点全流程场景（高中/本科/研究生、3 档难度、4 类题型）与 156 个模板组合，本地生成/批改/提示/答疑总耗时断言 <2 秒。
+- 全量代码审查（2026-12-25）：工作区 793 个文件全部完成解析/导入/资源与敏感模式检查（0 语法错误、0 导入错误、0 裸 `except`、0 可变默认参数、0 危险调用/密钥命中）；Ruff 定向规则 `F401/F541/RUF059/PIE810/PLW1510/FURB162` 在 `mathcoach/`、`app.py`、`tests/`、`scripts/` 全部清零；`compileall` 通过；`tests/test_learning_ai_ui.py` 连续两次运行 6 passed；详细问题清单、修复、优化与新功能见 [全量代码审查与修复说明报告](docs/project-audit-report.md)。
 
 ## [0.12.0] - 2026-12-10
 

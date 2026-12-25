@@ -14,11 +14,13 @@ from ..ai_practice import (
     AIPaper,
     PaperGenerationError,
     PaperResult,
+    QuestionResult,
     ask_ai_question,
     build_ai_hint,
     build_question_enhancer,
     generate_paper,
     grade_paper,
+    load_paper,
     next_hint_level,
     record_paper_result,
     resolve_max_hint_level,
@@ -81,12 +83,11 @@ def _record_event(
 def _doubt_lines(
     study_store: StudyStoreProtocol, card: KnowledgeCard, exercise: Exercise | None = None
 ) -> list[str]:
-    if exercise is not None:
-        doubts = doubts_for_exercise(study_store, card, exercise)
-    else:
-        doubts = []
-    if not doubts:
-        doubts = []
+    doubts = (
+        doubts_for_exercise(study_store, card, exercise)
+        if exercise is not None
+        else []
+    )
     lines = [
         f"{section_title(item.section)}{('：' + item.note) if item.note else ''}"
         for item in doubts
@@ -100,6 +101,88 @@ def _doubt_lines(
 def _choice_label(card: KnowledgeCard) -> str:
     stage = _STAGE_LABELS.get(card.stage.value, card.stage.value)
     return f"{stage} · {card.course} · {card.name}"
+
+
+def _restore_results(
+    paper: AIPaper, study_store: StudyStoreProtocol
+) -> PaperResult | None:
+    """从持久化的作答记录重建整卷批改结果；未作答或记录不全时返回 None。"""
+    # 同一题可能多次提交：列表按时间倒序，只取每题最新一次记录
+    attempts = {}
+    for record in study_store.list_paper_attempts(paper.id):
+        attempts.setdefault(record.exercise_id, record)
+    if not attempts:
+        return None
+    results: list[QuestionResult] = []
+    for question in paper.questions:
+        attempt = attempts.get(question.exercise_id)
+        if attempt is None:
+            return None
+        if attempt.error_type == "需人工核对":
+            correct: bool | None = None
+        else:
+            correct = attempt.correct
+        results.append(
+            QuestionResult(
+                question=question,
+                user_answer=attempt.user_answer,
+                correct=correct,
+                error_analysis="" if correct is True else attempt.explanation,
+                max_hint_level=attempt.max_hint_level,
+            )
+        )
+    created_at = max(item.created_at for item in attempts.values())
+    return PaperResult(
+        paper_id=paper.id, results=tuple(results), created_at=created_at
+    )
+
+
+def _restore_paper(study_store: StudyStoreProtocol, paper_id: str) -> bool:
+    """恢复历史练习卷；若已有作答记录，同时恢复上次批改结果。"""
+    paper = load_paper(study_store, paper_id)
+    if paper is None:
+        return False
+    st.session_state["_ai_paper"] = paper
+    st.session_state["_ai_paper_started"] = time.time()
+    st.session_state["_ai_paper_results"] = _restore_results(paper, study_store)
+    st.session_state["_ai_grading_summary"] = None
+    st.session_state["_ai_hint_levels"] = {}
+    st.session_state["_ai_hints"] = {}
+    st.session_state["_ai_qa"] = {}
+    return True
+
+
+def _render_recent_papers(
+    study_store: StudyStoreProtocol,
+    *,
+    current_paper_id: str | None = None,
+) -> None:
+    """列出最近保存的练习卷，支持一键恢复继续作答或回看批改结果。"""
+    records = [
+        record
+        for record in study_store.list_papers(limit=6)
+        if record.id != current_paper_id
+    ]
+    if not records:
+        return
+    with st.expander(f"最近练习卷（{len(records)}）", expanded=False):
+        for record in records:
+            paper = load_paper(study_store, record.id)
+            created = record.created_at.astimezone().strftime("%m-%d %H:%M")
+            summary = (
+                f"**{paper.title}** · {created} · {len(paper.questions)} 题"
+                if paper is not None
+                else f"**{record.id[:8]}** · {created}"
+            )
+            st.markdown(summary)
+            if paper is not None and st.button(
+                "恢复此练习卷",
+                key=f"ai_restore_{record.id}",
+            ):
+                if _restore_paper(study_store, record.id):
+                    st.rerun()
+                else:
+                    st.error("练习卷恢复失败，请重新生成。")
 
 
 def render_ai_practice_page(
@@ -191,15 +274,18 @@ def render_ai_practice_page(
             st.rerun()
 
     paper: AIPaper | None = st.session_state.get("_ai_paper")
-    if paper is None:
-        return
-    _render_paper(
-        paper,
-        cards_by_id=cards_by_id,
-        provider=provider,
-        repository=repository,
-        consent=consent,
-        study_store=study_store,
+    if paper is not None:
+        _render_paper(
+            paper,
+            cards_by_id=cards_by_id,
+            provider=provider,
+            repository=repository,
+            consent=consent,
+            study_store=study_store,
+        )
+    _render_recent_papers(
+        study_store,
+        current_paper_id=paper.id if paper is not None else None,
     )
 
 
@@ -223,6 +309,8 @@ def _render_paper(
     stored_qa = dict(st.session_state.get("_ai_qa", {}))
 
     st.markdown(f"### {paper.title}")
+    if results is not None and st.session_state.get("_ai_grading_summary") is None:
+        st.caption("已从历史记录恢复此练习卷与上次批改结果。")
     selected_names = [
         cards_by_id[cid].name if cid in cards_by_id else cid
         for cid in paper.params.get("card_ids", [])
@@ -449,21 +537,27 @@ def render_session_ai_hint(
     provider: Provider,
     study_store: StudyStoreProtocol,
     doubt_lines: list[str] | None = None,
+    session_key: str = "",
 ) -> None:
-    """主陪练做题页的 AI 三阶提示与上下文答疑区块。"""
+    """主陪练做题页的 AI 三阶提示与上下文答疑区块。
+
+    ``session_key`` 用于按会话隔离提示层级、旧提示与提问记录，
+    避免重置会话或重新开始练习后沿用上一轮的提示状态。
+    """
     st.markdown("#### AI 提示与答疑")
     lines = doubt_lines or _doubt_lines(study_store, card, exercise)
     if lines:
         st.caption("你在学习时标记的存疑考点：" + "；".join(lines))
     max_level = resolve_max_hint_level(hint_ceiling)
-    level_key = f"_ai_session_level_{exercise.id}"
-    hint_key = f"_ai_session_hint_{exercise.id}"
-    qa_key = f"_ai_session_qa_{exercise.id}"
+    prefix = f"_ai_session_{session_key}_" if session_key else "_ai_session_"
+    level_key = f"{prefix}level_{exercise.id}"
+    hint_key = f"{prefix}hint_{exercise.id}"
+    qa_key = f"{prefix}qa_{exercise.id}"
     current = int(st.session_state.get(level_key, 0))
 
     if st.button(
         "获取AI提示",
-        key=f"ai_session_hint_btn_{exercise.id}",
+        key=f"{prefix}hint_btn_{exercise.id}",
         icon=ICON_HINT,
         **button_kwargs(PRIMARY),
     ):
@@ -502,10 +596,10 @@ def render_session_ai_hint(
 
     question_text = st.text_input(
         "向 AI 提问（结合当前知识点）",
-        key=f"_ai_session_question_{exercise.id}",
+        key=f"{prefix}question_{exercise.id}",
         placeholder="例如：第一步该怎么想？这个公式为什么这样用？",
     )
-    if st.button("向 AI 提问", key=f"_ai_session_ask_{exercise.id}"):
+    if st.button("向 AI 提问", key=f"{prefix}ask_{exercise.id}"):
         qa = ask_ai_question(
             card=card,
             exercise=exercise,

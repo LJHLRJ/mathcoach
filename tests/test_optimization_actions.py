@@ -18,7 +18,7 @@ from mathcoach.optimization.models import (
     StrategyParams,
 )
 from mathcoach.optimization.rollback import pending_runs, rollback_pending
-from mathcoach.optimization.settings import read_raw_values, save_optimization_settings
+from mathcoach.optimization.settings import read_raw_values
 
 
 @pytest.fixture()

@@ -4,7 +4,6 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from fractions import Fraction
-from typing import Any
 
 from ..domain.models import ExerciseKind, KnowledgeCard
 from .models import (
@@ -221,7 +220,7 @@ def _circle_question(card, ui_type, difficulty, rng):
             ),
             answer=answer,
             steps=(
-                f"圆的直径等于半径的 2 倍。",
+                "圆的直径等于半径的 2 倍。",
                 f"直径为 2×{r}={answer} 米。",
             ),
             distractors=_number_distractors(2 * r, rng),

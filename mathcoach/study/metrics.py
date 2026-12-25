@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from .store import STUDY_TABLES, StudyStoreProtocol
+
+from .store import StudyStoreProtocol
 
 _SECTION_TOTAL = 3
 

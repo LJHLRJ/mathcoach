@@ -8,8 +8,6 @@ from ..domain.models import Exercise, KnowledgeCard
 from ..study.store import DoubtMark, StudyStoreProtocol
 from .content import SECTION_KEYS, SECTION_TITLES
 
-_SECTION_INDEX = {key: index for index, key in enumerate(SECTION_KEYS)}
-
 
 @dataclass(frozen=True)
 class LearningProgress:

@@ -6,7 +6,6 @@ import random
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
-from pathlib import Path
 
 from ..domain.grade_index import GradeIndexError, load_grade_index
 from ..domain.models import Exercise, ExerciseKind, KnowledgeCard

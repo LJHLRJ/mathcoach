@@ -2,7 +2,7 @@
 
 日期：2026-12-25  
 适用版本：MathCoach 0.12.0 开发分支（Unreleased）  
-相关文档：[移动端后台优化](mobile/background-optimization.md) · [运行优化实现文档](optimization/implementation.md)
+相关文档：[移动端后台优化](mobile/background-optimization.md) · [运行优化实现文档](optimization/implementation.md) · [全量代码审查与修复说明](project-audit-report.md)
 
 ## 1. 功能概览
 
@@ -100,6 +100,7 @@
   - 错误题按现有 `MistakeEntry` 写入现有错题本/复习队列（受 `consent.mistake_book` 控制），归属原知识点；
   - 同步写入既有 `audit_log` 的 `ai_paper` 记录；
   - 游客模式（记忆与错题本均关闭）只写内存存储，不落盘。
+- 历史练习卷恢复：表单或当前练习卷下方“最近练习卷（N）”折叠区列出最近 6 份未打开的保存卷，点击“恢复此练习卷”即可继续作答；若已有作答记录，通过 `load_paper` + `ai_attempts` 重建 `PaperResult` 直接回看上次批改结果（含参考答案、分步解析与错题解析），同一题多次提交只取最新一次记录，回看不重复写入收据/错题。
 
 ## 5. AI 提示答疑
 
@@ -112,6 +113,7 @@
 - 答案屏蔽：对最终答案按词边界替换为“（最后一步请自己完成）”；选择题不展示正确选项；LLM 输出若包含答案则直接拒绝并回退本地。
 - 依赖度上限：复用现有 `hint_ceiling`；处于收紧状态时 AI 提示最高层级自动压到上限以内（如上限 2 时最多 L2）。
 - 记录：每次点击写入 `ai_tutor_events`（`kind="hint"`、层级、来源 local/LLM、延迟毫秒）。
+- 会话隔离：主陪练的提示层级、提示内容、答疑与提问输入框键按 `engine.state.started_at` 会话标识隔离（与既有分步状态 `_step_state_key` 一致），重置会话或新会话从 L1 重新开始，不残留上一轮提示。
 
 ### 5.2 自由提问（上下文答疑）
 
@@ -155,7 +157,7 @@
 | 测试文件 | 覆盖内容 | 结果 |
 |---|---|---|
 | `tests/test_learning_and_ai_practice.py` | 122 张卡片结构化内容；进度门禁与持久化；游客模式不落盘；13 个模板 × 4 题型 × 3 难度答案正确性与选项；参数校验；题库组卷回退；三阶提示逐级递进与答案屏蔽；LLM 泄露答案拒绝、超时降级；自由提问场景/注入/直接要答案处理；措辞增强校验；批改与收据/错题本/指标打通；13 个知识点全流程与延迟 | 73 passed |
-| `tests/test_learning_ai_ui.py` | 侧边栏新模式；三节解锁与禁用按钮；存疑标记与练习上下文联动；主流程三次 AI 提示与自由提问；AI 出题表单生成、提示、答疑、正确批改；选择题错误批改与错题本写入；移动端 CSS 媒体查询 | 4 passed |
+| `tests/test_learning_ai_ui.py` | 侧边栏新模式；三节解锁与禁用按钮；存疑标记与练习上下文联动；主流程三次 AI 提示与自由提问；重置会话后提示状态隔离；先学后做返回知识点列表与“返回当前任务”；学习档案行为数据概览；AI 出题表单生成、提示、答疑、正确批改；选择题错误批改与错题本写入；重新打开应用后恢复最近练习卷与已批改结果；移动端 CSS 媒体查询 | 6 passed |
 | 关联回归（`test_knowledge_tree_learning_cards.py`、`test_learning_data_cleanup.py`、`test_learning_and_ai_practice.py` 等） | 学习门禁更新后的知识点页、旁路库清理、既有知识点与清理流程 | 87 passed |
 | 扩大回归（AppTest 冒烟/端到端/会话持久化/知识点/表示/依赖度/文档/视觉工作流等） | 既有主流程、按钮顺序与文档约定 | 155 passed |
 
@@ -183,7 +185,7 @@
 
 ### 8.3 全量回归
 
-`MATHCOACH_CONTENT_STRICT=1 python -m pytest -q` 结果：**1101 passed, 6 skipped in 370.71s (0:06:10)**（Windows 11 x64 / Python 3.14.7 / pytest 9.2.0），无失败。
+`MATHCOACH_CONTENT_STRICT=1 python -m pytest -q` 结果：**1103 passed, 6 skipped in 319.66s (0:05:19)**（Windows 11 x64 / Python 3.14.7 / pytest 9.2.0），无失败。全量代码审查与修复明细见 [project-audit-report.md](project-audit-report.md)。
 
 ## 9. 已知限制与后续迭代
 

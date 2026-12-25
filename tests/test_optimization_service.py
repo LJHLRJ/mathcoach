@@ -356,6 +356,7 @@ def test_service_main_and_launcher_entry(temp_env: Path, capsys):
         errors="replace",
         env=env,
         timeout=90,
+        check=False,
     )
     assert completed.returncode == 0
     assert "跳过：优化器未启用" in completed.stdout

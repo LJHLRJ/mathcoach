@@ -11,10 +11,8 @@ from ..domain.judge import Judgement, evaluate
 from ..domain.models import (
     Consent,
     ErrorType,
-    Exercise,
     KnowledgeCard,
     MistakeEntry,
-    Receipt,
 )
 from ..domain.receipt import build_receipt
 from ..memory.repository import Repository

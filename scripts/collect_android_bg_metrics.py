@@ -105,8 +105,7 @@ def resolve_serial(
         stripped = line.strip()
         if (
             not stripped
-            or stripped.startswith("List of devices")
-            or stripped.startswith("*")
+            or stripped.startswith(("List of devices", "*"))
         ):
             continue
         parts = stripped.split()
@@ -230,8 +229,7 @@ def summarize_batterystats(
         lower = stripped.lower()
         if (
             stripped.startswith("Battery History")
-            or lower.startswith("time on battery")
-            or lower.startswith("estimated battery capacity")
+            or lower.startswith(("time on battery", "estimated battery capacity"))
         ):
             if stripped and stripped not in summary:
                 summary.append(stripped)

@@ -89,7 +89,7 @@ def parse_json_payload(raw: str, keys: tuple[str, ...]) -> str | None:
                 if isinstance(value, str) and value.strip():
                     return value.strip()
             return None
-    if text.startswith("{") or text.startswith("["):
+    if text.startswith(("{", "[")):
         return None
     return text
 

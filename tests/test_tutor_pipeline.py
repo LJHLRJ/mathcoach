@@ -3,7 +3,6 @@ from collections.abc import Mapping, Sequence
 
 from mathcoach.domain.models import Exercise, ExerciseKind
 from mathcoach.tutor import (
-    UNIT_TRIG_002,
     LessonPlan,
     TeachingUnit,
     run_teaching_chain,

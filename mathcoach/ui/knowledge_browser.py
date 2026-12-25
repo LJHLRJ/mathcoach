@@ -370,7 +370,5 @@ def render_knowledge_browser(
                 st.query_params.clear()
                 st.rerun()
         if st.button("返回当前任务", key="knowledge_back"):
-            if st.session_state.get("app_mode") == "先学后做":
-                st.session_state["_learn_session_active"] = True
             st.query_params.clear()
             st.rerun()

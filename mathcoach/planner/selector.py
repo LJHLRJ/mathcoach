@@ -17,12 +17,7 @@ from ..memory.repository import Repository
 from ..recall.similar import query_from_mistake, recall_similar
 from ..timeutil import end_of_local_day
 from ..tutor.catalog import EXERCISE_KC, KC_BY_ID
-from ..worksheet import (
-    Worksheet,
-    WorksheetItem,
-    WorksheetSource,
-    build_worksheet,
-)
+from ..worksheet import WorksheetSource, build_worksheet
 from .models import (
     REASON_LABELS,
     PlanItem,
