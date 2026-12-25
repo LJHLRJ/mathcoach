@@ -30,6 +30,9 @@
 - 年级/难度标注与按年级筛选入口：题目级 `grade`/`difficulty`、知识点 `grade_span`、难度分组与“先学习本年级知识点”。
 - 导出学习包：Markdown 学习包、独立收据/错题文件、Anki TSV（不生成 `.apkg`）。
 - 运行优化（后台）：首次启动询问一次授权，支持自库维护（先备份再压缩）、启动与判题预热、内存与进程自愈、可逆体验优化四类动作；策略参数可动态调整，执行前展示范围与预期效果并需手动确认，支持一键回滚；审计日志为追加式 JSONL 并带 SHA-256 哈希链；可选安装用户级后台服务（Windows 用户任务 / macOS LaunchAgent / Linux systemd user timer），不删除用户文件、不写系统级配置、不联网。详见 [docs/optimization/user-guide.md](docs/optimization/user-guide.md)。
+- 先学后做：按知识点组装「知识点讲解、基础概念说明、典型例题分步解析」三节结构化学习内容；三节全部浏览后解锁对应练习题集，未完成时练习入口禁用；学习过程中可随时标记存疑，存疑自动关联后续练习考点与 AI 提示上下文。
+- AI 出题模式：独立入口支持自定义知识点范围（全部 122 个）、难度、题目数量与题型（选择/填空/计算/应用题）；13 个代表知识点采用本地确定性模板实时生成新题（含参考答案与分步解析），其余知识点由现有题库按条件组卷并明确标注；生成专属练习卷，提交后自动批改、标注错题并给出针对性错题解析；错题同步现有错题本/收据体系。
+- AI 阶梯提示与答疑：主陪练与 AI 练习卷全流程提供醒目的“获取AI提示”按钮，按“思路方向 → 关键步骤 → 部分推导”三阶递进且不展示最终答案（受依赖度提示上限约束）；支持结合当前知识点/题目与存疑标记自由提问，无关请求拒答、注入拦截；默认本地确定性规则保证离线与 2 秒内响应，配置 API Key 时可选 LLM 增强并在 1.5 秒超时或校验失败时回退本地。
 - 安全层：注入守卫、数学伪装检测、写操作红线、脱敏与审计日志。
 
 ## 界面预览
@@ -104,6 +107,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 移动端后台运行优化（Android 可选 JobScheduler 轻量检查、iOS 可选 BGTaskScheduler 轻量检查、生命周期资源控制与 72 小时真机测试方案）见 [docs/mobile/background-optimization.md](docs/mobile/background-optimization.md)。
 
+先学后做与 AI 双模式（结构化学习门禁、存疑关联、AI 出题/批改、AI 三阶提示与上下文答疑、行为数据与 13 知识点场景测试）见 [docs/learning-ai-modes.md](docs/learning-ai-modes.md)。
+
 ## 目录
 
 ```text
@@ -125,6 +130,9 @@ mathcoach/
   safety/               注入守卫与写操作红线
   verify/               受限 AST 符号验证门
   optimization/         运行优化（后台）：策略、审计、自库维护、预热、自愈、回滚、用户级服务
+  learning/             先学后做：三节结构化内容、学习门禁与存疑关联
+  ai_practice/          AI 出题模板/组卷/批改与三阶提示答疑
+  study/                学习进度、存疑、AI 练习与提示事件统一存储与指标
   llm/                  Provider 与运行时提示词常量
 content/                知识卡片与 curriculum.yaml
 prompts/                提示词评审副本（运行时不读取）
@@ -235,6 +243,7 @@ python -m build
 | M23 | 依赖度防护、多解策略检验与本地步骤洞察 | 已完成（v0.11.0） | `mathcoach/domain/dependence.py`、`mathcoach/paths/`、`mathcoach/insights/` |
 | M24 | 每题草稿纸与全量回归 | 已完成（v0.12.0） | `mathcoach/scratchpad/`、`app.py` |
 | M25 | 安全合规的运行优化（后台） | 已完成（Unreleased） | `mathcoach/optimization/`、`mathcoach/ui/optimization.py`、`docs/optimization/` |
+| M26 | 先学后做与 AI 双模式（AI 出题 + AI 提示答疑） | 已完成（Unreleased） | `mathcoach/learning/`、`mathcoach/ai_practice/`、`mathcoach/study/`、`docs/learning-ai-modes.md` |
 
 当前发布：**v0.12.0**（2026-12-10），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 

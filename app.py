@@ -209,6 +209,10 @@ from mathcoach.ui.icons import (
     ICON_SUBMIT,
     ICON_UPDATE,
 )
+from mathcoach.ui.ai_practice_page import (
+    render_ai_practice_page,
+    render_session_ai_hint,
+)
 from mathcoach.ui.knowledge_browser import (
     learning_status_for,
     load_learning_cards_enabled,
@@ -239,6 +243,7 @@ from mathcoach.ui.settings import (
 from mathcoach.ui.optimization import render_optimizer_first_run_prompt
 from mathcoach.ui.snapshot import RepositorySnapshot
 from mathcoach.ui.sound import play_pending_feedback, queue_feedback
+from mathcoach.ui.study_runtime import get_study_store
 from mathcoach.ui.theme import inject_theme
 from mathcoach.ui.visuals.registry import (
     get_kc_visual,
@@ -268,6 +273,8 @@ MODE_VARIANTS = "错题变式"
 MODE_WORKSHEET = "可打印练习单"
 MODE_PLANNER = "智能练习册"
 MODE_EXPORT = "导出学习包"
+MODE_LEARN = "先学后做"
+MODE_AI = "AI 出题"
 MODES = (
     MODE_SESSION,
     MODE_GRADE,
@@ -281,6 +288,8 @@ MODES = (
     MODE_WORKSHEET,
     MODE_PLANNER,
     MODE_EXPORT,
+    MODE_LEARN,
+    MODE_AI,
 )
 
 st.set_page_config(page_title="数学陪练", page_icon="📘")
@@ -1561,7 +1570,9 @@ def _render_sidebar() -> None:
             st.session_state["app_mode"] = MODE_GRADE
 
         def _on_mode_change() -> None:
-            """离开按年级模式时清掉 grade 查询参数。"""
+            """离开按年级模式时清掉 grade 查询参数；切换功能时退出先学页临时会话。"""
+            if st.session_state.get("app_mode") != MODE_LEARN:
+                st.session_state.pop("_learn_session_active", None)
             if (
                 st.session_state.get("app_mode") != MODE_GRADE
                 and st.query_params.get("grade")
@@ -1671,6 +1682,21 @@ def _render_hint_actions() -> None:
         ):
             engine.request_hint("level5")
             st.rerun()
+
+
+def _render_ai_hint_section() -> None:
+    """渲染做题全流程的 AI 三阶提示与上下文答疑（放在既有控件之后）。"""
+    try:
+        store = get_study_store(st.session_state.consent)
+        render_session_ai_hint(
+            card=engine.card,
+            exercise=engine.current_exercise,
+            hint_ceiling=engine.hint_ceiling,
+            provider=st.session_state.provider,
+            study_store=store,
+        )
+    except Exception as exc:  # AI 提示失败不阻断原有做题流程
+        st.caption(f"AI 提示暂不可用：{type(exc).__name__}")
 
 
 def _render_knowledge_entry(card: KnowledgeCard) -> None:
@@ -2144,6 +2170,7 @@ def _render_session_body() -> None:
                 )
                 st.rerun()
         _render_hint_actions()
+        _render_ai_hint_section()
         return
 
     if view.phase is Phase.DIAGNOSE:
@@ -2281,6 +2308,7 @@ def _render_session_body() -> None:
             st.rerun()
         _render_scratchpad(engine)
         _render_hint_actions()
+        _render_ai_hint_section()
         return
 
     if view.phase is Phase.RECEIPT:
@@ -3593,6 +3621,25 @@ def _render_current_mode() -> None:
         _render_planner()
     elif mode == MODE_EXPORT:
         _render_export()
+    elif mode == MODE_LEARN:
+        if st.session_state.get("_learn_session_active"):
+            _render_session()
+            return
+        current_card = getattr(st.session_state.get("engine"), "card", None)
+        render_knowledge_browser(
+            cards=cards,
+            provider=provider,
+            repository=st.session_state.repository,
+            consent=st.session_state.consent,
+            focus_id=getattr(current_card, "id", None),
+        )
+    elif mode == MODE_AI:
+        render_ai_practice_page(
+            cards=cards,
+            provider=provider,
+            repository=st.session_state.repository,
+            consent=st.session_state.consent,
+        )
     else:
         _render_session()
 

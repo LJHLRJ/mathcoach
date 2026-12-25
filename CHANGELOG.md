@@ -18,6 +18,11 @@
 - 新增运行优化文档：[功能实现文档](docs/optimization/implementation.md)、[操作日志规范](docs/optimization/audit-log-spec.md)、[兼容性测试报告](docs/optimization/compatibility-test-report.md)、[用户操作指引](docs/optimization/user-guide.md)。
 - 移动端后台运行优化：Android 新增默认关闭的可选后台轻量检查（系统 `JobScheduler` 约 60 分钟访问 `/_stcore/health`，5 秒超时、最多读取 256 字节、失败不重试；仅保留 `INTERNET` 权限，无前台服务/唤醒锁/开机广播/精确闹钟），新增按厂商跳转的“后台设置指引”，并在 `onStop/onStart` 暂停/恢复 WebView 定时器与中断未完成加载；iOS 新增默认关闭的可选 `BGTaskScheduler` 任务 `com.mathcoach.mobile.refresh`（仅声明 `fetch` 后台模式，ephemeral 会话 8 秒超时、过期取消），切后台停止加载并暂停媒体、过滤取消误报、Web 内容进程终止后自动恢复。
 - 新增 [移动端后台优化文档](docs/mobile/background-optimization.md)：双平台后台规则与限制、问题点、优化实现、权限与审核合规、自动化验证结果、72 小时多机型真机测试方案/采集命令/报告模板与维护规范；同步更新 `mobile/README.md` 与 `tests/test_mobile_background.py` 静态契约测试。
+- 新增“先学后做”学习模块：`mathcoach/learning/` 从现有知识卡片与学习卡片组装「知识点讲解、基础概念说明、典型例题分步解析」三节结构化内容；三节全部浏览才解锁知识点页“开始练习此知识点”（未完成时禁用并提示进度）；支持逐节标记存疑/备注/已解决，存疑自动关联后续练习考点、AI 练习卷题目与 AI 提示/答疑上下文；侧边栏新增“先学后做”入口，知识点页同步展示学习进度与练习门禁。
+- 新增“AI 出题”模式：侧边栏独立入口，支持知识点范围（122 个多选）、难度（基础/进阶/挑战/混合）、题目数量（1–10）、题型（选择/填空/计算/应用题）；13 个跨学段代表知识点使用本地确定性参数化模板实时生成新题（含参考答案与分步解析），其余知识点从现有 366 题库按条件组卷并明确标注；练习卷提交后复用现有判题器批改，标注正确/错误/需人工核对并给出错因解析；正确题写入现有收据推进 BKT、错题写入现有错题本/复习队列，均受既有同意开关与游客模式约束。
+- 新增 AI 三阶提示与上下文答疑：主陪练 QUIZ/HINT 与 AI 练习卷每题提供醒目的“获取AI提示”按钮，按“思路方向 → 关键步骤 → 部分推导”逐级递进并屏蔽最终答案（选择题不暴露正确选项，受 `hint_ceiling` 约束）；支持结合当前知识点/题目与存疑标记自由提问，明显无关请求拒绝并拉回当前场景，注入输入由 `detect_injection` 拦截；默认本地确定性路径保证离线与 2 秒内响应，配置 API Key 时可选用 LLM 做受校验的题目措辞增强/提示答疑，1.5 秒超时或泄露答案自动回退本地。
+- 新增 `mathcoach/study/` 旁路库 `study-signals.sqlite3`（`MATHCOACH_STUDY_DB` 可覆盖，游客模式使用内存实现）保存学习进度、存疑、AI 练习卷、作答与提示/答疑事件；统一汇总学习时长、AI 练习正确率、AI 提示/提问频次与平均响应延迟；已纳入“清除全部学习数据”清理清单；`theme.py` 增加 `max-width: 768px` 小屏适配（列堆叠、触控按钮高度、输入字号与长文本换行）。
+- 新增 [先学后做与 AI 双模式实现文档](docs/learning-ai-modes.md)，覆盖模块职责、学习门禁、出题模板与题库混合、批改与数据打通、三阶提示与安全边界、数据模型、移动端适配、13 个知识点全流程测试与已知限制。
 
 ### 修复
 
@@ -50,6 +55,7 @@
 - 视觉回归首轮（run `51587848619`）因新增首启询问横幅导致三态截图与既有基线差异失败；`tests/test_visual_regression.py` 在启动应用前预置 `optimizer.first_prompt_done=true` 隔离询问横幅后通过，询问流程仍由 AppTest 覆盖。
 - 未执行项：macOS/Linux 真机交互与界面截图、三平台真实注册系统后台服务、跨机型毫秒级性能基准。
 - 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。GitHub Actions 验证（commit `ca34f89`）：`Build mobile shells`（run `51594512764`）Android shell 与 iOS shell（`macos-15-intel` 模拟器编译及 `fetch` 后台声明/ATS 校验）均 success；`Tests`（run `51594512670`，9/9 job）与 `Visual regression`（run `51594512660`）均 success。双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
+- 先学后做与 AI 双模式测试：`tests/test_learning_and_ai_practice.py` 73 passed、`tests/test_learning_ai_ui.py` 4 passed；关联学习卡片/清理/核心回归 87 passed；扩大回归（AppTest 冒烟/端到端/会话/知识点/表示/依赖度/文档/视觉工作流）155 passed；全量回归 **1101 passed, 6 skipped**。覆盖 13 个知识点全流程场景（高中/本科/研究生、3 档难度、4 类题型）与 156 个模板组合，本地生成/批改/提示/答疑总耗时断言 <2 秒。
 
 ## [0.12.0] - 2026-12-10
 

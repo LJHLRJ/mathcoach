@@ -1,0 +1,46 @@
+"""先学后做：结构化学习内容、学习进度与存疑考点关联。"""
+from .content import (
+    SECTION_KEYS,
+    SECTION_TITLES,
+    LearningSection,
+    StructuredLearning,
+    build_structured_learning,
+    parse_learning_card_sections,
+    structured_for_card,
+)
+from .progress import (
+    LearningProgress,
+    add_doubt,
+    doubt_context_text,
+    doubts_for_exercise,
+    gate_message,
+    is_unlocked,
+    learning_progress,
+    list_all_doubts,
+    list_open_doubts,
+    mark_section_viewed,
+    resolve_doubt,
+    section_title,
+)
+
+__all__ = [
+    "LearningProgress",
+    "LearningSection",
+    "SECTION_KEYS",
+    "SECTION_TITLES",
+    "StructuredLearning",
+    "add_doubt",
+    "build_structured_learning",
+    "doubt_context_text",
+    "doubts_for_exercise",
+    "gate_message",
+    "is_unlocked",
+    "learning_progress",
+    "list_all_doubts",
+    "list_open_doubts",
+    "mark_section_viewed",
+    "parse_learning_card_sections",
+    "resolve_doubt",
+    "section_title",
+    "structured_for_card",
+]

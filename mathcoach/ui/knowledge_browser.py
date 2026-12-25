@@ -22,6 +22,8 @@ from ..memory.settings_repo import SQLiteSettingsStore
 from ..session.engine import SessionEngine
 from .components import PRIMARY, button_kwargs
 from .icons import ICON_PLAY
+from .learning_page import render_learning_gate, render_structured_learning
+from .study_runtime import get_study_store
 from .visuals.registry import kc_visuals_for_exercises, render_kc_visual
 
 LEARNING_CARDS_ENABLED_KEY = "learning_cards_enabled"
@@ -323,16 +325,21 @@ def render_knowledge_browser(
             else:
                 st.caption("无")
 
-        if not load_learning_cards_enabled(consent):
-            st.info("学习卡片显示已关闭；可在“设置 → 外观”中开启。")
-        else:
+        if card is None:
             text = load_learning_card(node.id)
             if text:
                 st.markdown(_strip_leading_title(text))
             else:
                 st.info("该知识点的学习卡片尚未填充。")
 
+        study_store = get_study_store(consent)
         if card is not None:
+            learning_enabled = load_learning_cards_enabled(consent)
+            progress = render_structured_learning(
+                card,
+                study_store,
+                learning_cards_enabled=learning_enabled,
+            )
             kc_visuals = kc_visuals_for_exercises(
                 exercise.id for exercise in card.exercises
             )
@@ -341,25 +348,29 @@ def render_knowledge_browser(
                 for kc_id, kc_name in kc_visuals:
                     _render_kc_visual(kc_id, kc_name)
 
-        if card is not None:
             render_learning_status(
                 learning_status_for(repository, card.id, tree)
             )
-
-        if card is not None and st.button(
-            "开始练习此知识点",
-            key="knowledge_start_practice",
-            icon=ICON_PLAY,
-            **button_kwargs(PRIMARY),
-        ):
-            st.session_state.engine = SessionEngine(
-                card=card,
-                provider=provider,
-                repository=repository,
-                consent=consent,
-            )
-            st.query_params.clear()
-            st.rerun()
+            unlocked = render_learning_gate(card, progress)
+            if st.button(
+                "开始练习此知识点",
+                key="knowledge_start_practice",
+                icon=ICON_PLAY,
+                disabled=not unlocked,
+                **button_kwargs(PRIMARY),
+            ):
+                st.session_state.engine = SessionEngine(
+                    card=card,
+                    provider=provider,
+                    repository=repository,
+                    consent=consent,
+                )
+                if st.session_state.get("app_mode") == "先学后做":
+                    st.session_state["_learn_session_active"] = True
+                st.query_params.clear()
+                st.rerun()
         if st.button("返回当前任务", key="knowledge_back"):
+            if st.session_state.get("app_mode") == "先学后做":
+                st.session_state["_learn_session_active"] = True
             st.query_params.clear()
             st.rerun()

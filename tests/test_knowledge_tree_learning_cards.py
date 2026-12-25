@@ -123,6 +123,12 @@ def test_knowledge_browser_can_start_practice_for_focused_card(
     at.button[0].click().run()
 
     _click(at, "先学习此知识点")
+    locked = next(
+        button for button in at.button if button.label == "开始练习此知识点"
+    )
+    assert locked.disabled is True
+    for title in ("知识点讲解", "基础概念说明", "典型例题分步解析"):
+        _click(at, f"已读完：{title}")
     _click(at, "开始练习此知识点")
 
     assert not at.exception

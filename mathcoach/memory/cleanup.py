@@ -22,6 +22,7 @@ from ..steps.store import (
     STEP_RUNS_TABLE,
     step_db_path,
 )
+from ..study.store import STUDY_TABLES, study_db_path
 from ..tutor.dialog.store import DIALOG_TABLE, dialog_db_path
 from ..tutor.mastery_store import SHADOW_TABLE, shadow_db_path
 
@@ -62,6 +63,7 @@ def auxiliary_stores(
         "kc": shadow_db_path(),
         "representation": representation_db_path(),
         "scratch": scratch_db_path(),
+        "study": study_db_path(),
     }
     for key, value in (overrides or {}).items():
         if key not in paths:
@@ -82,6 +84,7 @@ def auxiliary_stores(
             (REPRESENTATION_TABLE,),
         ),
         AuxiliaryStore("scratch", paths["scratch"], (SCRATCH_TABLE,)),
+        AuxiliaryStore("study", paths["study"], STUDY_TABLES),
     )
 
 

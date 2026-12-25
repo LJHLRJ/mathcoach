@@ -23,6 +23,7 @@ EXPECTED_STORES = {
     "kc",
     "representation",
     "scratch",
+    "study",
 }
 
 
@@ -40,6 +41,7 @@ def _prepare_env(tmp_path, monkeypatch) -> Path:
     )
     scratch = tmp_path / "scratch.sqlite3"
     monkeypatch.setenv("MATHCOACH_SCRATCH_DB", str(scratch))
+    monkeypatch.setenv("MATHCOACH_STUDY_DB", str(tmp_path / "study.sqlite3"))
     return scratch
 
 
@@ -90,6 +92,13 @@ def test_auxiliary_inventory_covers_all_side_stores():
     assert "kc_mastery_shadow" in stores["kc"].tables
     assert "representation_events" in stores["representation"].tables
     assert "scratch_entries" in stores["scratch"].tables
+    assert {
+        "learning_sections",
+        "learning_doubts",
+        "ai_papers",
+        "ai_attempts",
+        "ai_tutor_events",
+    } <= set(stores["study"].tables)
 
 
 def test_clear_auxiliary_stores_removes_rows_in_every_table(tmp_path):

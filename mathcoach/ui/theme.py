@@ -52,6 +52,33 @@ button[kind="primaryFormSubmit"]:hover {
     transform: none !important;
   }
 }
+@media (max-width: 768px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-left: .75rem;
+    padding-right: .75rem;
+  }
+  [data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap !important;
+    gap: .75rem !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    flex: 1 1 100% !important;
+    min-width: 100% !important;
+    width: 100% !important;
+  }
+  [data-testid="stMarkdownContainer"] {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  button[kind="primary"],
+  button[kind="secondary"],
+  button[kind="primaryFormSubmit"] {
+    min-height: 2.75rem;
+  }
+  textarea, input {
+    font-size: 16px !important;
+  }
+}
 </style>
 """
 
