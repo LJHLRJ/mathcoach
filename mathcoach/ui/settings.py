@@ -9,12 +9,12 @@ from typing import Any
 
 import streamlit as st
 
-from ..config import content_strict, db_path
 from ..analytics.credentials import (
     analysis_secrets_path,
     load_analysis_credentials,
     save_analysis_credentials,
 )
+from ..config import content_strict, db_path
 from ..domain.fsrs import DEFAULT_PARAMS
 from ..domain.models import Consent
 from ..domain.settings import (

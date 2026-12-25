@@ -2,9 +2,9 @@
 from datetime import datetime, timedelta, timezone
 
 from mathcoach.domain.spaced_repetition import (
-    Bucket,
     MAX_INTERVAL_DAYS,
     MIN_EASE,
+    Bucket,
     Quality,
     bucket_for,
     quality_from_independence,

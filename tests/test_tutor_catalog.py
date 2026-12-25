@@ -9,8 +9,8 @@ from mathcoach.tutor import (
     EXERCISE_KC,
     KC_BY_ID,
     KC_F1,
-    KCCatalogError,
     UNIT_TRIG_002,
+    KCCatalogError,
     load_catalog,
 )
 

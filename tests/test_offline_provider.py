@@ -3,7 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from mathcoach.domain.models import Exercise, ExerciseKind
-from mathcoach.llm.base import ParsedAnswer, RenderTask, UNPARSED
+from mathcoach.llm.base import UNPARSED, ParsedAnswer, RenderTask
 from mathcoach.llm.offline_provider import OfflineProvider
 
 

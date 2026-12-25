@@ -57,3 +57,21 @@ content = ["*.yaml", "kc/*.yaml", "dialog/*.yaml", "steps/*.yaml", "learning_car
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+  "unit: 纯逻辑与轻量集成测试",
+  "apptest: 使用 Streamlit AppTest 的界面测试",
+  "perf: 延迟与性能预算测试",
+  "visual: 浏览器视觉回归测试",
+  "slow: 耗时较长的测试（AppTest 与视觉回归）",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["docs", "mobile", "static", "assets"]
+
+[tool.ruff.lint]
+# 以真实缺陷/维护风险为主：未使用导入、语法/错误类规则、导入排序、常见 PLW/PIE 反模式；
+# BLE001/UP017/PYI034/TRY004 等既有代码约定不纳入，避免噪声掩盖真实问题。
+select = ["F", "E4", "E7", "E9", "I", "PLW", "PIE"]

@@ -4,7 +4,12 @@ from __future__ import annotations
 import streamlit as st
 
 from ..domain.models import Consent
-from ..study import StudyMetrics, build_study_metrics, build_study_store, render_metrics_lines
+from ..study import (
+    StudyMetrics,
+    build_study_metrics,
+    build_study_store,
+    render_metrics_lines,
+)
 from ..study.store import StudyStoreProtocol
 
 STUDY_STORE_KEY = "_study_store"

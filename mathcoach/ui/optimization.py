@@ -9,11 +9,9 @@ import streamlit as st
 from ..domain.models import Consent
 from ..memory.repository import Repository
 from ..optimization import platform_service
-from ..optimization.audit import (
-    AuditLog,
-    export_csv as export_optimization_csv,
-    export_json as export_optimization_json,
-)
+from ..optimization.audit import AuditLog
+from ..optimization.audit import export_csv as export_optimization_csv
+from ..optimization.audit import export_json as export_optimization_json
 from ..optimization.engine import run_actions
 from ..optimization.experience import current_experience_values
 from ..optimization.models import (

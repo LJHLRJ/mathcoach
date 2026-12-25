@@ -9,9 +9,9 @@ from .experience import LIGHT_PROFILE, current_experience_values
 from .models import (
     ACTION_ORDER,
     ACTION_SPECS,
+    MEGABYTE,
     ActionId,
     ActionPreview,
-    MEGABYTE,
     OptimizationSettings,
 )
 from .strategy import current_utc

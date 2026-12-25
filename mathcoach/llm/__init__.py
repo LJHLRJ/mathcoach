@@ -2,7 +2,7 @@
 import os
 
 from ..domain.models import Exercise
-from .base import ParsedAnswer, Provider, RenderTask, UNPARSED
+from .base import UNPARSED, ParsedAnswer, Provider, RenderTask
 from .offline_provider import OfflineProvider
 from .openai_provider import OpenAICompatibleProvider
 

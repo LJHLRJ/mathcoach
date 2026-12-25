@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from ..domain.knowledge_tree import KnowledgeTree
 from ..domain.models import (
     ErrorType,
     Exercise,
@@ -16,7 +17,6 @@ from ..domain.models import (
     KnowledgeCard,
     MistakeEntry,
 )
-from ..domain.knowledge_tree import KnowledgeTree
 from ..tutor.catalog import EXERCISE_KC
 
 DEFAULT_LIMIT = 5

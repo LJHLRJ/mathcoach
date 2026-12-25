@@ -8,3 +8,4 @@ sympy>=1.12          # expr 题等价判定与符号验证门
 platformdirs>=4.0    # 跨平台用户数据目录（SQLite 默认位于仓库之外）
 # 开发/测试依赖
 pytest>=8.0          # 单元测试
+ruff==0.17.8         # 静态检查（锁定规则集行为，CI lint job 使用同一版本）

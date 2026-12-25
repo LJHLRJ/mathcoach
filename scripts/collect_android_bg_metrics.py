@@ -29,6 +29,11 @@ DEFAULT_JOB_ID = 3101
 DEFAULT_TIMEOUT = 60.0
 PREFS_RELATIVE_PATH = "shared_prefs/mathcoach_shell.xml"
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mathcoach.console import configure_utf8_stdio  # noqa: E402
+
 
 class CollectionError(Exception):
     """设备不可用或无法开始采集。"""
@@ -761,22 +766,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _configure_utf8_stdio() -> None:
-    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            try:
-                reconfigure(encoding="utf-8")
-            except (ValueError, OSError):
-                pass
-
-
 def main(
     argv: Sequence[str] | None = None,
     runner: Runner = run_command,
 ) -> int:
-    _configure_utf8_stdio()
+    configure_utf8_stdio()
     args = build_parser().parse_args(argv)
     try:
         record_path = collect(

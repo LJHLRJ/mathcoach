@@ -1,8 +1,8 @@
 """表示降级纯函数：单信号不降级，多信号降一级。"""
 from mathcoach.domain.representation import (
     HINT_REQUEST_THRESHOLD,
-    Representation,
     LoadSignals,
+    Representation,
     choose_representation,
 )
 

@@ -345,7 +345,7 @@ def configure_verdict_cache_limit(limit: int) -> dict[str, int]:
     Returns:
         含调整前后上限、条目数与裁剪条数的统计字典。
     """
-    global _VERDICT_CACHE_LIMIT
+    global _VERDICT_CACHE_LIMIT  # noqa: PLW0603 运行优化策略需要动态调整模块级缓存上限
     try:
         target = int(limit)
     except (TypeError, ValueError):

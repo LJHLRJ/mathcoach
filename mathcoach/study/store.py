@@ -617,7 +617,11 @@ class InMemoryStudyStore:
         moment = _now(when)
         with self._lock:
             previous = self._progress.get((card_id, section))
-            total = max(previous.duration_s if previous else 0, max(0, int(duration_s)))
+            total = max(
+                previous.duration_s if previous else 0,
+                0,
+                int(duration_s),
+            )
             record = SectionProgress(card_id, section, moment, total)
             self._progress[(card_id, section)] = record
         return record

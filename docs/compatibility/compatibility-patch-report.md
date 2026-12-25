@@ -38,7 +38,7 @@
 - **位置**：`scripts/serve_mobile.py`、`scripts/collect_android_bg_metrics.py`、`scripts/build_brand_icons.py`、`mathcoach/optimization/cli.py`、`mathcoach/optimization/service.py`、`mathcoach/launcher.py`。
 - **根因**：Python 在 Windows 非 UTF-8 代码页或管道重定向时按 locale 编码输出；这些入口直接 `print`/argparse 输出中文，触发 `UnicodeEncodeError: 'charmap' codec can't encode characters`。`scripts/launch_desktop.py` 与 `scripts/build_desktop.py` 已有 UTF-8 重配置，其余入口遗漏。
 - **影响**：`python -m mathcoach.optimization --help/status/preview`、后台服务计划任务日志、移动 HTTPS 启动提示、Android 采集与图标脚本在非 UTF-8 重定向下直接崩溃（退出码 1），计划任务失败且无有效输出。
-- **修复**：为上述入口补充与既有启动器一致的 `_configure_utf8_stdio()`（对 `sys.stdout/stderr` 的 `reconfigure(encoding="utf-8")` 做异常保护），在 `main()` 最前调用；不改动业务输出内容。
+- **修复**：将 UTF-8 标准流重配置统一抽取为 `mathcoach/console.py::configure_utf8_stdio()`（对 `sys.stdout/stderr` 的 `reconfigure(encoding="utf-8")` 做能力检测与异常保护），8 个包入口与脚本入口（含既有 `launch_desktop.py`、`build_desktop.py`）在 `main()` 最前统一复用；不改动业务输出内容。
 - **验证**：`tests/test_compatibility_patches.py::test_cli_help_output_works_under_non_utf8_locale`（4 个入口参数化，cp1252 + 重定向），全部退出码 0 且输出非空；修复前实测 4 个入口均失败。
 
 ### COMP-02 配置系统代理时桌面健康检查超时（Windows / macOS / Linux）

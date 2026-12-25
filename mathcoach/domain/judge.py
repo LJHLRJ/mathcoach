@@ -133,7 +133,7 @@ def parse_pairs(text: str) -> dict[str, str] | None:
             }
     pairs: dict[str, str] = {}
     for item in re.split(r"[,;]", raw):
-        item = item.strip()
+        item = item.strip()  # noqa: PLW2901 保持原配对解析循环结构不变
         if not item:
             continue
         for separator in ("->", "=>", "=", ":", "-"):

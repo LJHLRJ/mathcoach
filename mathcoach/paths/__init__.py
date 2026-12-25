@@ -3,7 +3,6 @@
 路径不是运行时生成的证明，而是由内容声明的可验证关键步骤；数学内容在
 加载期通过 verify 预检，运行时用现有步骤判定。
 """
-from .checker import check_checkpoint
 from .catalog import (
     DEFAULT_PATH_DIR,
     PATHS,
@@ -12,6 +11,7 @@ from .catalog import (
     default_verify,
     load_path_catalog,
 )
+from .checker import check_checkpoint
 from .models import PathCheckpoint, SolutionPath
 
 __all__ = [

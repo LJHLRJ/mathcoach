@@ -1,13 +1,13 @@
 """追问构建：元数据 -> verify 预检 -> LLM 问法 -> 可展示追问。"""
 from __future__ import annotations
 
+from ...verify.symbolic import SymbolicVerdict
 from .catalog import CATALOG, DialogCatalog, VerifyFn, default_verify
 from .models import FollowUp, FollowUpBuild, FollowUpSpec
 from .wording import (
     FollowUpClient,
     generate_follow_up_wording,
 )
-from ...verify.symbolic import SymbolicVerdict
 
 _VERIFIED: dict[tuple[str, int], SymbolicVerdict] = {}
 

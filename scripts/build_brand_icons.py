@@ -33,6 +33,11 @@ IOS: Path = BRAND / "ios" / "AppIcon.appiconset"
 WEB: Path = BRAND / "web"
 PACK: Path = BRAND / "pack"
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mathcoach.console import configure_utf8_stdio  # noqa: E402
+
 # 品牌色
 CREAM_TOP = (252, 243, 222)
 CREAM_BOTTOM = (238, 211, 160)
@@ -652,20 +657,9 @@ def write_zip() -> Path:
     return target
 
 
-def _configure_utf8_stdio() -> None:
-    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            try:
-                reconfigure(encoding="utf-8")
-            except (ValueError, OSError):
-                pass
-
-
 def main() -> int:
     """构建、校验并输出摘要。"""
-    _configure_utf8_stdio()
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="生成 MathCoach 全平台应用图标")
     parser.add_argument("--no-zip", action="store_true", help="不生成资源包 zip")
     args = parser.parse_args()

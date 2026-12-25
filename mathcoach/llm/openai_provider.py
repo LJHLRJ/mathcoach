@@ -5,7 +5,7 @@ from typing import Any
 from openai import OpenAI
 
 from ..domain.models import Exercise
-from .base import ParsedAnswer, RenderTask, UNPARSED
+from .base import UNPARSED, ParsedAnswer, RenderTask
 from .prompts import SYSTEM_PARSER, SYSTEM_TUTOR
 
 

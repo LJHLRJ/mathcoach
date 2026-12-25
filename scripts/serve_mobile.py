@@ -26,21 +26,14 @@ DEFAULT_HTTPS_PORT = 8443
 DEFAULT_UPSTREAM_PORT = 8501
 DEFAULT_BIND = "0.0.0.0"
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mathcoach.console import configure_utf8_stdio  # noqa: E402
 
 _HOST_CHARS = frozenset(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"
 )
-
-
-def _configure_utf8_stdio() -> None:
-    """统一标准输出为 UTF-8，避免非 UTF-8 控制台或重定向打印中文失败。"""
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            try:
-                reconfigure(encoding="utf-8")
-            except (ValueError, OSError):
-                pass
 
 
 def _candidate_lan_ips() -> list[str]:
@@ -507,7 +500,7 @@ def _serve(
 
 def main(argv: list[str] | None = None) -> int:
     """生成/加载证书、启动 Streamlit 与 HTTPS 代理。"""
-    _configure_utf8_stdio()
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="以 HTTPS 局域网模式启动 MathCoach，供移动壳访问"
     )

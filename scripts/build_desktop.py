@@ -14,6 +14,11 @@ DEFAULT_NAME: str = "MathCoach"
 MIN_PYTHON: tuple[int, int] = (3, 11)
 UNVERIFIED_PYTHON: tuple[int, int] = (3, 13)
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mathcoach.console import configure_utf8_stdio  # noqa: E402
+
 
 def _data_separator() -> str:
     """PyInstaller 的 --add-data 在 Windows 用分号，其他平台用冒号。"""
@@ -23,14 +28,6 @@ def _data_separator() -> str:
 def _missing(module: str) -> bool:
     """判断打包依赖是否缺失。"""
     return importlib.util.find_spec(module) is None
-
-
-def _configure_utf8_stdio() -> None:
-    """Windows 控制台默认 cp1252，打印中文会崩溃；统一改为 UTF-8。"""
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            reconfigure(encoding="utf-8")
 
 
 def _print_prerequisites() -> None:
@@ -93,7 +90,7 @@ def main() -> int:
     Returns:
         子进程退出码；参数或环境不满足时返回 2。
     """
-    _configure_utf8_stdio()
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="构建 MathCoach 桌面客户端")
     parser.add_argument("--name", default=DEFAULT_NAME, help="产物名称")
     parser.add_argument("--onefile", action="store_true", help="生成单文件产物（启动更慢）")

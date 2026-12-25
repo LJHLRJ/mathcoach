@@ -50,6 +50,10 @@
 - `mathcoach/verify/symbolic.py` 的判题结论 LRU 缓存上限改为可动态配置（`configure_verdict_cache_limit`，范围 16–8192，默认仍为 512），并新增缓存上限/条目数与 worker 存活查询，供自愈动作调整与裁剪；不改变既有判题结果。
 - 学习档案/仪表盘接入“学习行为数据概览”：在仪表盘与“学习档案”Tab 末尾以默认折叠的 expander 展示学习完成度、先学/AI/既有练习时长、存疑总数与未解决数、AI 练习卷与正确率、AI 提示/提问次数与平均响应延迟；统计异常仅提示不阻断既有仪表盘。
 - 兼容性元数据：Windows 安装器声明 `MinVersion=10.0`（仅 Windows 10/11）；`pyproject.toml` 补充 Python 3.13/3.14 classifiers；新增 [系统资产台账](docs/compatibility/asset-ledger.md)、[兼容性补丁与测试报告](docs/compatibility/compatibility-patch-report.md)、[部署操作指引](docs/compatibility/deployment-guide.md)。
+- 工程静态检查（OPT-01）：`pyproject.toml` 新增 `[tool.ruff]`（`target-version="py311"`、`line-length=100`、排除 `docs/mobile/static/assets`）与规则集 `F/E4/E7/E9/I/PLW/PIE`；`requirements.txt` 锁定 `ruff==0.17.8`；`.github/workflows/tests.yml` 新增 `Ruff lint` job，任意分支 push 与 PR 同步均自动执行 `python -m ruff check . --output-format=github`（问题直接注释到 PR 文件行），失败即阻断流水线，配合分支保护必需状态检查拦截不合规合并；清理 31 个文件的导入排序与 3 处规则告警（含 `study/store.py` 嵌套 `max` 等价展平），其余告警按既有约定用 `# noqa` 说明原因。
+- UTF-8 启动样板统一（OPT-11）：新增 `mathcoach/console.py::configure_utf8_stdio()`（对 `sys.stdout/stderr` 的 `reconfigure(encoding="utf-8")` 做能力检测与异常保护），替换 `mathcoach/launcher.py`、`optimization/cli.py`、`optimization/service.py` 与 `scripts/serve_mobile.py`、`collect_android_bg_metrics.py`、`build_brand_icons.py`、`build_desktop.py`、`launch_desktop.py` 共 8 处重复实现；独立脚本在导入前显式注入仓库根路径，`launch_desktop.py` 冻结环境保持跳过路径注入，行为与此前等价。
+- 测试分层与反馈提速（OPT-03）：`pyproject.toml` 注册 `unit/apptest/perf/visual/slow` markers 并启用 `--strict-markers`；`tests/conftest.py` 按测试文件自动追加 marker（AppTest/视觉标记 `slow`，性能预算文件标记 `perf`）；CI PR 仅运行 `pytest -q -m "not slow" --durations=15` 快速子集，main push / `workflow_dispatch` / 每日 20:00 UTC 定时任务运行全量；所有非 lint job 限 main/PR/定时执行，避免特性分支重复消耗。
+- 新增 [工程化配置回归测试](tests/test_engineering_config.py)，覆盖 Ruff 规则与版本锁定、CI lint 阻断与触发范围、pytest markers 与分层步骤、conftest 自动分类、`configure_utf8_stdio` 幂等与异常容忍、UTF-8 逻辑单一实现。
 
 ### 验证
 
@@ -74,6 +78,7 @@
 - GitHub Actions 验证（commit `55acbbb`）：`Tests` run `51781698021` 9/9 job success（pytest 矩阵、optimization-compat 三平台、wheel 冒烟）；`Visual regression` run `51781698199` success。
 - 兼容性补丁验证（2026-12-25，Windows 11 x64 / Python 3.14.7 / pytest 9.2.0）：新增 `tests/test_compatibility_patches.py` 19 passed；关联定向回归 97 passed、1 skipped；全量回归 **1122 passed, 6 skipped in 295.12s**；`compileall` 与 Ruff 定向规则通过；Android `gradlew.bat assembleDebug --offline` 退出码 0；`build_desktop.py --dry-run` 通过；性能抽样（冷导入约 2.86s、卡片加载 184ms、选择题判题 2.4µs、AI 出题 3 题 166ms、提示/答疑 0.32ms）无退化迹象。详细问题与未执行项见 [兼容性补丁与测试报告](docs/compatibility/compatibility-patch-report.md)。
 - GitHub Actions 验证（commit `f6b9c7a`）：`Tests` run `51786327420` 9/9 job success；`Visual regression` run `51786327397` success；`Build mobile shells` run `51786327437` success（Android 与 iOS 壳构建均通过）。
+- 批次 A 工程基线验证（2026-12-25，Windows 11 x64 / Python 3.14.7 / pytest 9.2.0）：`ruff check .` 0 错误且 `--output-format=github` 退出码 0，`compileall` 通过；新增 `tests/test_engineering_config.py` 7 passed，Ruff/workflow/文档/兼容性补丁关联测试 48 passed；PR 快速分层（`-m "not slow"`）909 passed、6 skipped、220 deselected，54.40s（墙钟 56.29s）；全量回归 **1129 passed, 6 skipped in 263.98s**（基线 1122 + 新增 7 项工程配置测试）。GitHub Actions 远端验证未触发（改动尚未提交推送），分支保护必需检查需在仓库设置中启用 `Ruff lint`。
 
 ## [0.12.0] - 2026-12-10
 

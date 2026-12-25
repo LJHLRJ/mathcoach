@@ -1,6 +1,6 @@
 """离线模板 Provider：确定性文案，不联网。"""
 from ..domain.models import Exercise
-from .base import ParsedAnswer, RenderTask, UNPARSED
+from .base import UNPARSED, ParsedAnswer, RenderTask
 
 
 class OfflineProvider:

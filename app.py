@@ -15,16 +15,6 @@ from mathcoach.analytics import (
     build_narrator,
 )
 from mathcoach.board import BOARD_FRAMES, BoardFrameSpec, render_frame
-from mathcoach.mastery import (
-    WEAK_KC_THRESHOLD,
-    RepairPlan,
-    build_kc_progress,
-    build_repair_plan,
-    observation_weight,
-    quality_for_correct,
-    reference_seconds_from_history,
-    weak_kc_recommendations,
-)
 from mathcoach.config import content_strict, resolve_content_root
 from mathcoach.content.loader import (
     ContentError,
@@ -56,12 +46,12 @@ from mathcoach.domain.grade_index import (
     load_grade_index,
     load_grade_spans,
 )
+from mathcoach.domain.judge import evaluate
 from mathcoach.domain.knowledge_tree import (
     KnowledgeTree,
     KnowledgeTreeError,
     load_knowledge_tree,
 )
-from mathcoach.domain.judge import evaluate
 from mathcoach.domain.learning_path import Recommendation, recommend
 from mathcoach.domain.models import (
     Consent,
@@ -91,6 +81,16 @@ from mathcoach.export.package import (
 )
 from mathcoach.insights import build_step_insights
 from mathcoach.llm import OfflineProvider, build_provider
+from mathcoach.mastery import (
+    WEAK_KC_THRESHOLD,
+    RepairPlan,
+    build_kc_progress,
+    build_repair_plan,
+    observation_weight,
+    quality_for_correct,
+    reference_seconds_from_history,
+    weak_kc_recommendations,
+)
 from mathcoach.memory.dashboard import build_dashboard
 from mathcoach.memory.path import build_learning_path
 from mathcoach.memory.report import build_mistake_stats, build_weekly_report
@@ -100,21 +100,17 @@ from mathcoach.memory.review_package import (
     build_review_package,
 )
 from mathcoach.memory.scheduler import ReviewPlan, build_plan
+from mathcoach.paths import PATHS, SolutionPath, check_checkpoint
+from mathcoach.planner import build_plan as build_worksheet_plan
 from mathcoach.planner import (
-    build_plan as build_worksheet_plan,
     plan_to_worksheet,
     render_plan_markdown,
 )
-from mathcoach.paths import PATHS, SolutionPath, check_checkpoint
 from mathcoach.recall import (
     RecallQuery,
     RecallStore,
     query_from_mistake,
     recall_similar,
-)
-from mathcoach.representation import (
-    RepresentationRecorder,
-    RepresentationStoreRecorder,
 )
 from mathcoach.report import (
     ExplainableReport,
@@ -124,14 +120,18 @@ from mathcoach.report import (
     render_narrative_markdown,
     render_report_markdown,
 )
-from mathcoach.scenario import SCENARIOS, render_scenario
-from mathcoach.scratchpad import ScratchStore, scratch_db_path
+from mathcoach.representation import (
+    RepresentationRecorder,
+    RepresentationStoreRecorder,
+)
 from mathcoach.safety.guards import REFUSAL_TEXT, Blocked
 from mathcoach.safety.redlines import (
     ConfirmationRequired,
     WriteBlocked,
     assert_write_allowed,
 )
+from mathcoach.scenario import SCENARIOS, render_scenario
+from mathcoach.scratchpad import ScratchStore, scratch_db_path
 from mathcoach.session.challenge import (
     build_challenge_state,
     save_challenge_result,
@@ -162,8 +162,8 @@ from mathcoach.steps import (
     StepStore,
     StepVerdict,
 )
-from mathcoach.steps.store import step_db_path
 from mathcoach.steps.presentation import build_step_reason, present_verdict
+from mathcoach.steps.store import step_db_path
 from mathcoach.timeutil import end_of_local_day, local_day, local_day_key
 from mathcoach.tutor.catalog import KC_BY_ID
 from mathcoach.tutor.dialog import (
@@ -173,9 +173,9 @@ from mathcoach.tutor.dialog import (
     dialog_db_path,
 )
 from mathcoach.tutor.mastery_store import KCMasteryStore, shadow_db_path
-from mathcoach.verify.symbolic import (
-    symbolic_worker_ready,
-    warm_symbolic_worker,
+from mathcoach.ui.ai_practice_page import (
+    render_ai_practice_page,
+    render_session_ai_hint,
 )
 from mathcoach.ui.components import (
     PRIMARY,
@@ -209,10 +209,6 @@ from mathcoach.ui.icons import (
     ICON_SUBMIT,
     ICON_UPDATE,
 )
-from mathcoach.ui.ai_practice_page import (
-    render_ai_practice_page,
-    render_session_ai_hint,
-)
 from mathcoach.ui.knowledge_browser import (
     learning_status_for,
     load_learning_cards_enabled,
@@ -234,13 +230,13 @@ from mathcoach.ui.onboarding import (
     render_onboarding,
     repository_has_history,
 )
+from mathcoach.ui.optimization import render_optimizer_first_run_prompt
 from mathcoach.ui.settings import (
     apply_runtime_settings,
     current_settings,
     inject_font_size_css,
     render_settings_page,
 )
-from mathcoach.ui.optimization import render_optimizer_first_run_prompt
 from mathcoach.ui.snapshot import RepositorySnapshot
 from mathcoach.ui.sound import play_pending_feedback, queue_feedback
 from mathcoach.ui.study_runtime import get_study_store, render_study_metrics
@@ -252,6 +248,10 @@ from mathcoach.ui.visuals.registry import (
     render_visual,
 )
 from mathcoach.update_check import UpdateCheckError, check_for_update
+from mathcoach.verify.symbolic import (
+    symbolic_worker_ready,
+    warm_symbolic_worker,
+)
 from mathcoach.voice import transcribe_and_normalize, voice_available
 from mathcoach.worksheet import (
     WorksheetSource,

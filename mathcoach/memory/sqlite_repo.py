@@ -15,8 +15,8 @@ from ..domain.fsrs import (
     Rating,
     initial_state,
     interval_from_retrievability,
-    review as fsrs_review,
 )
+from ..domain.fsrs import review as fsrs_review
 from ..domain.models import (
     AuditEntry,
     ChallengeResult,

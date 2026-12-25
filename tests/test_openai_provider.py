@@ -3,7 +3,7 @@ from typing import NoReturn
 
 from mathcoach.domain.models import Exercise, ExerciseKind
 from mathcoach.llm import FallbackProvider, build_provider
-from mathcoach.llm.base import ParsedAnswer, RenderTask, UNPARSED
+from mathcoach.llm.base import UNPARSED, ParsedAnswer, RenderTask
 from mathcoach.llm.offline_provider import OfflineProvider
 from mathcoach.llm.openai_provider import OpenAICompatibleProvider
 

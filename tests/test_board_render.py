@@ -2,10 +2,10 @@
 import pytest
 
 from mathcoach.board import (
+    CATALOG,
     BoardFrameSpec,
     build_frame_figure,
     frame_for,
-    CATALOG,
     render_frame,
 )
 

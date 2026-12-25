@@ -5,7 +5,7 @@ import pytest
 
 from mathcoach.content.loader import load_content
 from mathcoach.domain.models import Exercise, Phase
-from mathcoach.llm.base import ParsedAnswer, RenderTask, UNPARSED
+from mathcoach.llm.base import UNPARSED, ParsedAnswer, RenderTask
 from mathcoach.memory.repository import InMemoryRepository
 from mathcoach.safety.guards import Blocked
 from mathcoach.session.engine import SessionEngine

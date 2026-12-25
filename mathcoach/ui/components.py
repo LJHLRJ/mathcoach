@@ -13,8 +13,7 @@ from streamlit.errors import StreamlitAPIException
 
 try:
     from streamlit.errors import (
-        StreamlitInvalidLayoutContextError
-        as _InvalidFragmentRerunError,
+        StreamlitInvalidLayoutContextError as _InvalidFragmentRerunError,
     )
 except ImportError:  # Streamlit 1.59.0 在 scope 错误时抛 StreamlitAPIException
     _InvalidFragmentRerunError = None

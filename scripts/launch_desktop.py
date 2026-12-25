@@ -20,6 +20,13 @@ HEALTH_TIMEOUT_S: float = 40.0
 SERVER_FLAG: str = "--streamlit-server"
 SERVICE_FLAG: str = "--optimize-service"
 
+if not getattr(sys, "frozen", False):
+    _ROOT = Path(__file__).resolve().parents[1]
+    if str(_ROOT) not in sys.path:
+        sys.path.insert(0, str(_ROOT))
+
+from mathcoach.console import configure_utf8_stdio  # noqa: E402
+
 
 def bundle_root() -> Path:
     """资源根目录：PyInstaller 下为 sys._MEIPASS，源码下为仓库根目录。"""
@@ -125,10 +132,7 @@ def main() -> int:
     """
     _ensure_std_streams()
     # Windows 控制台默认 cp1252，错误提示里的中文需要 UTF-8 才能正常输出
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            reconfigure(encoding="utf-8")
+    configure_utf8_stdio()
 
     if SERVICE_FLAG in sys.argv:
         index = sys.argv.index(SERVICE_FLAG)

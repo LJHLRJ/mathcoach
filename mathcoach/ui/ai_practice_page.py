@@ -33,8 +33,8 @@ from ..study import TutorEvent
 from ..study.store import StudyStoreProtocol
 from .components import PRIMARY, button_kwargs
 from .icons import ICON_CHECK, ICON_HINT, ICON_PLAY, ICON_SUBMIT
-from .learning_page import render_doubt_banner
 from .layout import kpi_row, math_markdown
+from .learning_page import render_doubt_banner
 from .study_runtime import get_study_store, render_study_metrics
 
 _STAGE_LABELS = {"highschool": "高中", "undergraduate": "本科", "graduate": "研究生"}

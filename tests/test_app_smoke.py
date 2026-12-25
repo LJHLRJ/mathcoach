@@ -2,9 +2,9 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import mathcoach
 from streamlit.testing.v1 import AppTest
 
+import mathcoach
 from mathcoach.domain.models import (
     Consent,
     ErrorType,

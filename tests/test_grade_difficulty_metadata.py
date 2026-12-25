@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from mathcoach.content.loader import load_content
-from mathcoach.domain.models import KnowledgeCard
 from mathcoach.domain.grade_index import (
     DIFFICULTY_VALUES,
     GRADE_VALUES,
@@ -18,6 +17,7 @@ from mathcoach.domain.grade_index import (
     load_grade_spans,
     node_ids_for_grade,
 )
+from mathcoach.domain.models import KnowledgeCard
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT_ROOT = ROOT / "content"

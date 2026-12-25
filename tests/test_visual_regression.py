@@ -26,8 +26,8 @@ from mathcoach.memory.settings_repo import SQLiteSettingsStore
 try:
     import numpy as np
     from PIL import Image
-    from playwright.sync_api import Browser, Error as PlaywrightError, Locator, Page
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Browser, Locator, Page, sync_playwright
+    from playwright.sync_api import Error as PlaywrightError
 except ImportError as exc:
     if os.getenv("VISUAL_REQUIRE_BROWSER") == "1":
         raise

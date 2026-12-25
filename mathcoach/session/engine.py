@@ -36,12 +36,12 @@ from ..domain.representation import (
 )
 from ..domain.spaced_repetition import Quality
 from ..llm.base import Provider, RenderTask
-from ..memory.repository import InMemoryRepository, Repository
 from ..mastery import (
     observation_weight,
     quality_for_correct,
     reference_seconds_from_history,
 )
+from ..memory.repository import InMemoryRepository, Repository
 from ..representation import RepresentationEvent, RepresentationRecorder
 from ..safety.guards import REFUSAL_TEXT, detect_injection
 from ..safety.redlines import (
@@ -61,7 +61,6 @@ from ..tutor.dialog import (
     judge_follow_up,
 )
 from .state import FollowUpView, SessionView
-
 
 SESSION_SNAPSHOT_VERSION = 1
 

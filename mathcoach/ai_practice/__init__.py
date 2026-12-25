@@ -1,5 +1,10 @@
 """AI 双模式：AI 出题/练习卷批改与 AI 阶梯提示/答疑。"""
-from .grading import GradingSummary, build_error_analysis, grade_paper, record_paper_result
+from .grading import (
+    GradingSummary,
+    build_error_analysis,
+    grade_paper,
+    record_paper_result,
+)
 from .hint import (
     HINT_TITLES,
     MAX_AI_HINT_LEVEL,

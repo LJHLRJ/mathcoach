@@ -35,10 +35,10 @@ from .gate import (
     review_lesson,
 )
 from .generation import (
-    SCHEMAS,
     SCHEMA_IDENTITY,
     SCHEMA_QUADRANT,
     SCHEMA_TAN,
+    SCHEMAS,
     ProblemSchema,
     QuestionClient,
     QuestionNarrator,
@@ -56,10 +56,10 @@ from .lesson import (
     build_template_lesson,
 )
 from .mastery_store import (
-    KCMasteryStore,
     SHADOW_DB_ENV,
     SHADOW_DB_NAME,
     SHADOW_TABLE,
+    KCMasteryStore,
     shadow_db_path,
 )
 from .models import (

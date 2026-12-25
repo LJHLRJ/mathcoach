@@ -1,18 +1,42 @@
 name: Tests
 
 on:
+  # 任意分支提交都执行静态检查；耗时任务由各 job 的 if 限制在 main / PR / 定时
   push:
-    branches:
-      - main
   pull_request:
   workflow_dispatch:
+  schedule:
+    # 每日定时执行全量回归，覆盖非 PR 场景
+    - cron: "0 20 * * *"
 
 permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Ruff lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Ruff
+        run: python -m pip install "ruff==0.17.8"
+
+      - name: Run Ruff
+        run: python -m ruff check . --output-format=github
+
   pytest:
     name: pytest (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -43,13 +67,21 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Run tests
+      - name: Run tests (PR fast subset)
+        if: github.event_name == 'pull_request'
         env:
           MATHCOACH_CONTENT_STRICT: "1"
-        run: python -m pytest -q
+        run: python -m pytest -q -m "not slow" --durations=15
+
+      - name: Run tests (full)
+        if: github.event_name != 'pull_request'
+        env:
+          MATHCOACH_CONTENT_STRICT: "1"
+        run: python -m pytest -q --durations=15
 
   wheel:
     name: Wheel install smoke
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -83,6 +115,7 @@ jobs:
 
   optimization-compat:
     name: Optimization compatibility (${{ matrix.os }}, Python 3.12)
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:

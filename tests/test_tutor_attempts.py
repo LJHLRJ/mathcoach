@@ -5,8 +5,8 @@ from mathcoach.domain.bkt import initial_mastery, update_mastery
 from mathcoach.domain.spaced_repetition import Quality
 from mathcoach.tutor import (
     KC_F1_ID,
-    KCMasteryStore,
     MAX_IMMEDIATE_DROP,
+    KCMasteryStore,
     TeachingAttempt,
     apply_attempt,
     shadow_db_path,
