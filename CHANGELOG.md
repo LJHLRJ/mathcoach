@@ -63,6 +63,7 @@
 - 移动端后台优化验证：Android `assembleDebug assembleRelease` 本机构建通过（1m 4s），`aapt2` 确认 APK 仅 `INTERNET` 权限且包含非导出 `BackgroundRefreshJobService`（`BIND_JOB_SERVICE`、`usesCleartextTraffic=false`）；`tests/test_mobile_background.py` 6 passed，关联文档/工作流回归 18 passed。GitHub Actions 验证（commit `ca34f89`）：`Build mobile shells`（run `51594512764`）Android shell 与 iOS shell（`macos-15-intel` 模拟器编译及 `fetch` 后台声明/ATS 校验）均 success；`Tests`（run `51594512670`，9/9 job）与 `Visual regression`（run `51594512660`）均 success。双端 72 小时真机测试未执行（无真机环境，未编造耗电/留存率数据）。
 - 先学后做与 AI 双模式测试：`tests/test_learning_and_ai_practice.py` 73 passed、`tests/test_learning_ai_ui.py` 6 passed（新增会话重置提示隔离、恢复最近练习卷、返回列表/返回当前任务、学习档案行为概览）；关联学习卡片/清理/核心回归 87 passed；扩大回归（AppTest 冒烟/端到端/会话/知识点/表示/依赖度/文档/视觉工作流）155 passed；全量回归 **1103 passed, 6 skipped in 319.66s**。覆盖 13 个知识点全流程场景（高中/本科/研究生、3 档难度、4 类题型）与 156 个模板组合，本地生成/批改/提示/答疑总耗时断言 <2 秒。
 - 全量代码审查（2026-12-25）：工作区 793 个文件全部完成解析/导入/资源与敏感模式检查（0 语法错误、0 导入错误、0 裸 `except`、0 可变默认参数、0 危险调用/密钥命中）；Ruff 定向规则 `F401/F541/RUF059/PIE810/PLW1510/FURB162` 在 `mathcoach/`、`app.py`、`tests/`、`scripts/` 全部清零；`compileall` 通过；`tests/test_learning_ai_ui.py` 连续两次运行 6 passed；详细问题清单、修复、优化与新功能见 [全量代码审查与修复说明报告](docs/project-audit-report.md)。
+- GitHub Actions 验证（commit `55acbbb`）：`Tests` run `51781698021` 9/9 job success（pytest 矩阵、optimization-compat 三平台、wheel 冒烟）；`Visual regression` run `51781698199` success。
 
 ## [0.12.0] - 2026-12-10
 

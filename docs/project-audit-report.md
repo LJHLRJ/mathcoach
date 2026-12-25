@@ -188,10 +188,13 @@
   - 修复前基线：**1101 passed, 6 skipped in 370.71s**
   - 本次：`MATHCOACH_CONTENT_STRICT=1 python -m pytest -q` → **1103 passed, 6 skipped in 319.66s**，无失败（新增 2 个 AppTest 用例，原有功能无回归）。
 
-### 6.3 未执行项与说明
+### 6.3 GitHub Actions 验证与未执行项
 
-- 本次未创建 Git 提交、未触发 GitHub Actions（用户未要求提交推送）；如需可提交后观察 `Tests` 与 `Visual regression` 工作流。
-- 当前环境未运行浏览器视觉回归截图；新增行为概览为仪表盘/学习档案末尾的折叠 expander，视觉回归脚本只截取首屏、答题与收据三态，不受影响。
+- 提交并推送：commit `55acbbb`（`feat: 新增 AI 练习卷恢复并完成全量代码审查修复`）。
+- GitHub Actions 验证（commit `55acbbb`）：
+  - `Tests` run `51781698021`：**9/9 job success**（Ubuntu Python 3.11–3.14 pytest、Windows Python 3.12 pytest、Optimization compatibility 三平台、Wheel install smoke）。
+  - `Visual regression` run `51781698199`：**Screenshot regression success**。
+- 说明：新增行为概览为仪表盘/学习档案末尾的折叠 expander，视觉回归三态截图（首屏/答题/收据）不受影响；当前 Windows 本机未单独运行 Playwright 截图，已由 CI Visual regression 覆盖。
 - 真机与跨平台手工验收不在本次范围；`docs/mobile/background-optimization.md` 中 72 小时真机测试仍为待执行项。
 
 ## 7. 风险与回退
