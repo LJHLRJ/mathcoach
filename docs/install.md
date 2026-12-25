@@ -21,7 +21,7 @@
 | macOS | `MathCoach-macos.zip` | 便携版，解压后打开 |
 | Linux | 无桌面安装包 | 从源码运行，见文末 |
 
-macOS 产物未签名、未公证；Release 未分别说明 Intel / Apple Silicon 架构，构建架构以 GitHub Actions Runner 为准（待确认）。
+macOS 产物未签名、未公证；v0.13.0 的 macOS 资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
 
 ## Windows 安装器
 
@@ -139,14 +139,14 @@ open /Applications/MathCoach.app
 
 ## SHA256 校验
 
-仓库不提供独立的 `SHA256SUMS` 文件。下表列出 v0.13.0 资产的大小与 SHA256，取值自 GitHub Release 资产 API 的 `sha256` digest；Release 资产由 `release-desktop` 工作流构建上传，完成后回填实际值，请以 GitHub Release 页面与 Release Notes 为准。
+仓库不提供独立的 `SHA256SUMS` 文件。下表列出 v0.13.0 资产的大小与 SHA256，取值自 GitHub Release 资产 API 的 `sha256` digest（`release-desktop` 工作流构建上传完成后的最终值）；如后续资产重传，请以 GitHub Release 页面与 Release Notes 为准。
 
 | 文件 | 大小（字节） | SHA256 |
 |---|---|---|
-| `MathCoachSetup-0.13.0.exe` | 待 Release 构建完成后回填 | 待回填 |
-| `MathCoach-windows.zip` | 待 Release 构建完成后回填 | 待回填 |
-| `MathCoach-0.13.0.dmg` | 待 Release 构建完成后回填 | 待回填 |
-| `MathCoach-macos.zip` | 待 Release 构建完成后回填 | 待回填 |
+| `MathCoachSetup-0.13.0.exe` | 88339591 | `765917cdf14f54a3c61b26186ffb3bd6ad101537266b54dd8a2174cd87039071` |
+| `MathCoach-windows.zip` | 117220899 | `6d0a6bee267623e55682fdac115b819f84b4f4724b326ee9ca676903f1ae399d` |
+| `MathCoach-0.13.0.dmg` | 147355832 | `609a70ca50b4a501236ad4e0f7304d5fa535423534dd63fd41006c6cbdc7aa54` |
+| `MathCoach-macos.zip` | 120834992 | `262ddf3c9fe2c5989c6dcfd5fb3f38551423a2fa8113d3b3c74d2f9104fc9e80` |
 
 macOS / Linux：
 

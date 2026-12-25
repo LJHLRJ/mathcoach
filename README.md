@@ -94,7 +94,7 @@ flowchart LR
 - 当前仅提供稳定版，没有预览通道；变更记录见 GitHub Releases。
 - 首次启动无需登录，也不要求配置 AI；未配置 Key 时使用离线模板。
 - 应用“设置”Tab 中的“关于与更新”可检查新版本并打开下载页；启动时不自动联网，点击“检查更新”才请求 GitHub，不自动下载或安装。
-- macOS 产物未签名、未公证；Release 未分别说明 Intel / Apple Silicon 架构，构建架构以 GitHub Actions Runner 为准（待确认）。
+- macOS 产物未签名、未公证；v0.13.0 的 macOS 资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
 - Linux 未提供桌面安装包，请按下方“从源码安装”章节运行。
 
 Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能弹出 SmartScreen 提示，点击“更多信息”→“仍要运行”；macOS 可能提示“无法验证开发者”或“已损坏”，前者可在“系统设置 → 隐私与安全性”中允许，后者需执行 `xattr -cr /Applications/MathCoach.app`。这是未签名应用的正常行为，不影响功能。
