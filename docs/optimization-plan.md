@@ -159,7 +159,7 @@ MathCoach 已具备较完整的本地优先数学学习闭环、内容驱动架�
 ## 6. 建议的立即可执行首批任务（下一步授权后）
 
 1. **批次 A（工程基线，已完成）**：OPT-01 Ruff 配置与 CI lint + OPT-03 测试 markers/分层 + OPT-11 抽取 UTF-8 启动样板（纯整理、风险最低）；实施与验证记录见第 7 节。
-2. **批次 B（数据与性能）**：OPT-12 定向仓储查询 + OPT-17 学习指标 SQL 聚合下推 + 基准对比测试。
+2. **批次 B（数据与性能，已完成）**：OPT-12 定向仓储查询 + OPT-17 学习指标 SQL 聚合下推 + 基准对比测试；实施与验证记录见第 8 节。
 3. **批次 C（安全与数据保障）**：NF-01 一键备份与恢复（含 manifest/SHA256/版本校验）+ OPT-23 密钥文件权限加固。
 4. **批次 D（核心体验）**：NF-02 模拟考试模式或 NF-03 知识检索（二选一先做，复用现有能力，独立 AppTest 闭环）。
 
@@ -177,3 +177,15 @@ MathCoach 已具备较完整的本地优先数学学习闭环、内容驱动架�
 - 合并拦截的强制生效需在 GitHub 仓库分支保护规则中把 `Tests / Ruff lint` 设为 required status check（属于仓库线上设置，当前未修改）。
 - 批次 A 改动已提交（`ba3ca7f`）并推送；GitHub Actions 验证：`Tests` run `51791887938` 10/10 job success（含 `Ruff lint`、Ubuntu 3.11–3.14 与 Windows 3.12 的 pytest 全量矩阵、wheel 冒烟、optimization-compat 三平台），`Visual regression` run `51791887968` success。
 - OPT-03 后续如需继续压缩，可针对全量最慢 AppTest 复用 fixture/合并启动，作为独立迭代推进；当前快分层已满足目标且未删减任何既有用例。
+
+## 8. 批次 B 实施记录（2026-12-25）
+
+| 任务 | 状态 | 实施内容 | 验证结果 |
+|---|---|---|---|
+| OPT-12 仓储定向聚合查询 | 已完成 | `Repository`/`InMemoryRepository`/`SQLiteRepository` 新增 `card_practice_counts(card_id)`、`practice_counts_by_card()`、`receipt_totals()`；SQLite 增加 `idx_receipts_card_id`、`idx_mistakes_card_state`（旧库打开自动补齐）；新增 `card_practice_counts_for`/`practice_counts_by_card_for`/`receipt_totals_for` 兼容回退，`learning_status_for` 与 `app._mastery_rows` 改用定向接口；主库 schema 仍为 v5，无表结构变更 | SQL 与内存实现相对旧全量过滤逐项一致；旧仓储/页面快照回退一致；`learning_status_for` 行为不变；1 万收据 + 1 万错题旧全量 160.9ms → 定向 1.6ms，单卡 0.05ms |
+| OPT-17 学习指标 SQL 聚合下推 | 已完成 | `StudyStoreProtocol` 增加 `study_metrics_aggregate()` 返回 `StudyAggregate`；SQLite `StudyStore` 用 `COUNT/SUM` 聚合 5 张表并保持旧窗口上限（10000 练习卷 / 100000 作答 / 100000 事件）与损坏 JSON 跳过语义；`InMemoryStudyStore` 等价实现；`build_study_metrics` 优先聚合、对旧存储兼容回退，既有收据改走 `receipt_totals()`；学习库新增 `paper_id`/`exercise_id`/`created_at` 等索引 | SQL、内存与旧全量列举结果逐项一致（含损坏练习卷、窗口截断）；10 万作答 + 10 万事件旧列举约 786–814ms → SQL 聚合约 27–29ms（降约 96%，<50ms） |
+| 基准与等价回归测试 | 已完成 | 新增 `tests/test_data_performance.py` 7 项，覆盖双后端等价、兼容回退、知识点状态、10k/100k 基准与窗口语义 | 7 passed；PR 快速分层 916 passed、6 skipped、220 deselected，59.34s（墙钟 61.39s）；全量 **1136 passed, 6 skipped in 270.93s**；Ruff 0 错误，`compileall` 通过 |
+
+补充说明：
+- 批次 B 改动尚未提交与推送（未获提交/推送授权）；远端 GitHub Actions 验证需授权后触发。
+- 本轮未修改既有测试、未改变判题/调度/安全核心行为，未新增运行时依赖；索引均为 `CREATE INDEX IF NOT EXISTS`，旧库打开时自动补齐。

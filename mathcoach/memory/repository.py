@@ -1,7 +1,7 @@
 """记忆仓储契约与内存实现；游客模式使用 InMemoryRepository。"""
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
@@ -24,6 +24,23 @@ from ..domain.spaced_repetition import Quality, quality_from_outcome
 from .scheduler import next_review
 
 DEFAULT_CONSENT = Consent(memory=True, mistake_book=True)
+
+
+@dataclass(frozen=True)
+class CardPracticeCounts:
+    """单个知识点的练习计数聚合。"""
+
+    receipt_count: int = 0
+    mistake_count: int = 0
+    pending_review: int = 0
+
+
+@dataclass(frozen=True)
+class ReceiptTotals:
+    """全部收据的数量与有效用时汇总。"""
+
+    count: int = 0
+    duration_s: int = 0
 
 
 class Repository(Protocol):
@@ -75,6 +92,18 @@ class Repository(Protocol):
         self, limit: int | None = 50, include_mastered: bool = True
     ) -> list[MistakeEntry]:
         """按创建时间倒序返回错题。"""
+        ...
+
+    def card_practice_counts(self, card_id: str) -> CardPracticeCounts:
+        """按知识点聚合收据数、错题数与待复习错题数。"""
+        ...
+
+    def practice_counts_by_card(self) -> dict[str, CardPracticeCounts]:
+        """按知识点分组返回收据数、错题数与待复习错题数。"""
+        ...
+
+    def receipt_totals(self) -> ReceiptTotals:
+        """汇总全部收据数量与有效用时（秒）。"""
         ...
 
     def record_review(
@@ -269,6 +298,57 @@ class InMemoryRepository:
         entries.sort(key=lambda entry: entry.created_at, reverse=True)
         return entries if limit is None else entries[:limit]
 
+    def card_practice_counts(self, card_id: str) -> CardPracticeCounts:
+        """按知识点聚合收据数、错题数与待复习错题数。"""
+        receipt_count = sum(
+            1 for receipt in self._receipts if receipt.card_id == card_id
+        )
+        mistakes = [
+            entry
+            for entry in self._mistakes.values()
+            if entry.card_id == card_id
+        ]
+        pending = sum(
+            1
+            for entry in mistakes
+            if entry.review_state is not ReviewState.MASTERED
+        )
+        return CardPracticeCounts(
+            receipt_count=receipt_count,
+            mistake_count=len(mistakes),
+            pending_review=pending,
+        )
+
+    def practice_counts_by_card(self) -> dict[str, CardPracticeCounts]:
+        """按知识点分组返回收据数、错题数与待复习错题数。"""
+        receipts: dict[str, int] = {}
+        for receipt in self._receipts:
+            receipts[receipt.card_id] = receipts.get(receipt.card_id, 0) + 1
+        mistakes: dict[str, list[int]] = {}
+        for entry in self._mistakes.values():
+            stats = mistakes.setdefault(entry.card_id, [0, 0])
+            stats[0] += 1
+            if entry.review_state is not ReviewState.MASTERED:
+                stats[1] += 1
+        return {
+            card_id: CardPracticeCounts(
+                receipt_count=receipts.get(card_id, 0),
+                mistake_count=mistakes.get(card_id, [0, 0])[0],
+                pending_review=mistakes.get(card_id, [0, 0])[1],
+            )
+            for card_id in sorted(set(receipts) | set(mistakes))
+        }
+
+    def receipt_totals(self) -> ReceiptTotals:
+        """汇总全部收据数量与有效用时（秒）。"""
+        return ReceiptTotals(
+            count=len(self._receipts),
+            duration_s=sum(
+                max(0, int(receipt.duration_s))
+                for receipt in self._receipts
+            ),
+        )
+
     def get_mastery(self, card_id: str) -> float | None:
         """读取掌握概率。"""
         return self._mastery.get(card_id)
@@ -406,6 +486,72 @@ class InMemoryRepository:
     def close(self) -> None:
         """内存实现无需关闭。"""
         return None
+
+
+def card_practice_counts_for(
+    repository: Repository, card_id: str
+) -> CardPracticeCounts:
+    """读取单卡练习计数；未实现定向查询的仓储退回全量过滤。"""
+    method = getattr(repository, "card_practice_counts", None)
+    if callable(method):
+        return method(card_id)
+    receipt_count = sum(
+        1
+        for receipt in repository.list_receipts(limit=None)
+        if receipt.card_id == card_id
+    )
+    mistakes = [
+        entry
+        for entry in repository.list_mistakes(limit=None)
+        if entry.card_id == card_id
+    ]
+    pending = sum(
+        1
+        for entry in mistakes
+        if entry.review_state is not ReviewState.MASTERED
+    )
+    return CardPracticeCounts(receipt_count, len(mistakes), pending)
+
+
+def practice_counts_by_card_for(
+    repository: Repository,
+) -> dict[str, CardPracticeCounts]:
+    """读取全部知识点练习计数；未实现定向查询的仓储退回全量聚合。"""
+    method = getattr(repository, "practice_counts_by_card", None)
+    if callable(method):
+        return method()
+    receipts: dict[str, int] = {}
+    for receipt in repository.list_receipts(limit=None):
+        receipts[receipt.card_id] = receipts.get(receipt.card_id, 0) + 1
+    mistakes: dict[str, list[int]] = {}
+    for entry in repository.list_mistakes(limit=None):
+        stats = mistakes.setdefault(entry.card_id, [0, 0])
+        stats[0] += 1
+        if entry.review_state is not ReviewState.MASTERED:
+            stats[1] += 1
+    return {
+        card_id: CardPracticeCounts(
+            receipt_count=receipts.get(card_id, 0),
+            mistake_count=mistakes.get(card_id, [0, 0])[0],
+            pending_review=mistakes.get(card_id, [0, 0])[1],
+        )
+        for card_id in sorted(set(receipts) | set(mistakes))
+    }
+
+
+def receipt_totals_for(repository: Repository) -> ReceiptTotals:
+    """读取收据总数与有效用时；未实现定向查询的仓储退回全量聚合。"""
+    method = getattr(repository, "receipt_totals", None)
+    if callable(method):
+        return method()
+    receipts = repository.list_receipts(limit=None)
+    return ReceiptTotals(
+        count=len(receipts),
+        duration_s=sum(
+            max(0, int(getattr(receipt, "duration_s", 0)))
+            for receipt in receipts
+        ),
+    )
 
 
 def build_repository(

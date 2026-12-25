@@ -3,9 +3,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .store import StudyStoreProtocol
-
-_SECTION_TOTAL = 3
+from ..memory.repository import ReceiptTotals, receipt_totals_for
+from .store import (
+    STUDY_METRICS_ATTEMPT_LIMIT,
+    STUDY_METRICS_EVENT_LIMIT,
+    STUDY_METRICS_PAPER_LIMIT,
+    StudyAggregate,
+    StudyStoreProtocol,
+    aggregate_study_records,
+)
 
 
 @dataclass(frozen=True)
@@ -37,65 +43,64 @@ class StudyMetrics:
         )
 
 
+def _aggregate_from_lists(store: StudyStoreProtocol) -> StudyAggregate:
+    """兼容未提供聚合接口的存储实现：退回全量列举后汇总。"""
+    return aggregate_study_records(
+        progress=store.list_progress(),
+        doubts=store.list_doubts(include_resolved=True),
+        papers_created=len(
+            store.list_papers(limit=STUDY_METRICS_PAPER_LIMIT)
+        ),
+        attempts=store.list_paper_attempts(
+            limit=STUDY_METRICS_ATTEMPT_LIMIT
+        ),
+        events=store.list_tutor_events(limit=STUDY_METRICS_EVENT_LIMIT),
+    )
+
+
 def build_study_metrics(
     store: StudyStoreProtocol,
     repository: object | None = None,
 ) -> StudyMetrics:
     """汇总学习完成度、AI 练习正确率与 AI 提示使用情况。
 
+    优先使用存储的聚合查询；未实现该接口时退回全量列举汇总。
     ``repository`` 可选，用于叠加既有收据数量与用时；传入任何异常都不抛出。
     """
-    progress = store.list_progress()
-    by_card: dict[str, set[str]] = {}
-    learning_duration = 0
-    for item in progress:
-        by_card.setdefault(item.card_id, set()).add(item.section)
-        learning_duration += max(0, int(item.duration_s))
-    completed = sum(
-        1 for sections in by_card.values() if len(sections) >= _SECTION_TOTAL
-    )
-    doubts = store.list_doubts(include_resolved=True)
-    doubts_open = sum(1 for doubt in doubts if doubt.resolved_at is None)
-    papers = store.list_papers(limit=10000)
-    attempts = store.list_paper_attempts(limit=100000)
-    ai_correct = sum(1 for item in attempts if item.correct)
-    ai_duration = sum(max(0, int(item.duration_s)) for item in attempts)
-    tutor_events = store.list_tutor_events(limit=100000)
-    hints = [event for event in tutor_events if event.kind == "hint"]
-    questions = [event for event in tutor_events if event.kind == "question"]
-    latencies = [event.latency_ms for event in tutor_events]
-    avg_latency = (
-        sum(latencies) / len(latencies) if latencies else None
+    aggregate_method = getattr(store, "study_metrics_aggregate", None)
+    aggregate = (
+        aggregate_method()
+        if callable(aggregate_method)
+        else _aggregate_from_lists(store)
     )
 
-    practice_receipts = 0
-    practice_duration = 0
+    practice_totals = ReceiptTotals()
     if repository is not None:
         try:
-            receipts = repository.list_receipts(limit=None)
+            practice_totals = receipt_totals_for(repository)
         except Exception:
-            receipts = []
-        practice_receipts = len(receipts)
-        practice_duration = sum(
-            max(0, int(getattr(item, "duration_s", 0))) for item in receipts
-        )
+            practice_totals = ReceiptTotals()
 
     return StudyMetrics(
-        learning_cards_completed=completed,
-        learning_sections_viewed=len(progress),
-        learning_duration_s=learning_duration,
-        doubts_total=len(doubts),
-        doubts_open=doubts_open,
-        ai_papers_created=len(papers),
-        ai_questions_attempted=len(attempts),
-        ai_correct=ai_correct,
-        ai_accuracy=(ai_correct / len(attempts)) if attempts else None,
-        ai_duration_s=ai_duration,
-        ai_hint_count=len(hints),
-        ai_question_count=len(questions),
-        ai_avg_latency_ms=avg_latency,
-        practice_receipts=practice_receipts,
-        practice_duration_s=practice_duration,
+        learning_cards_completed=aggregate.learning_cards_completed,
+        learning_sections_viewed=aggregate.learning_sections_viewed,
+        learning_duration_s=aggregate.learning_duration_s,
+        doubts_total=aggregate.doubts_total,
+        doubts_open=aggregate.doubts_open,
+        ai_papers_created=aggregate.ai_papers_created,
+        ai_questions_attempted=aggregate.ai_questions_attempted,
+        ai_correct=aggregate.ai_correct,
+        ai_accuracy=(
+            aggregate.ai_correct / aggregate.ai_questions_attempted
+            if aggregate.ai_questions_attempted
+            else None
+        ),
+        ai_duration_s=aggregate.ai_duration_s,
+        ai_hint_count=aggregate.ai_hint_count,
+        ai_question_count=aggregate.ai_question_count,
+        ai_avg_latency_ms=aggregate.ai_avg_latency_ms,
+        practice_receipts=practice_totals.count,
+        practice_duration_s=practice_totals.duration_s,
     )
 
 

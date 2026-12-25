@@ -38,7 +38,11 @@ from ..domain.spaced_repetition import (
     quality_from_outcome,
     update_schedule,
 )
-from .repository import DEFAULT_CONSENT
+from .repository import (
+    DEFAULT_CONSENT,
+    CardPracticeCounts,
+    ReceiptTotals,
+)
 from .scheduler import fsrs_params, next_review, scheduler_mode
 
 SCHEMA_VERSION = 5
@@ -114,6 +118,14 @@ _SCHEMA = (
     """
     CREATE INDEX IF NOT EXISTS idx_review_due
     ON review_queue(completed, due_at)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_receipts_card_id
+    ON receipts(card_id)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_mistakes_card_state
+    ON mistakes(card_id, review_state)
     """,
     """
     CREATE TABLE IF NOT EXISTS audit_log (
@@ -641,6 +653,88 @@ class SQLiteRepository:
         with self._lock:
             rows = self._connection.execute(query, tuple(params)).fetchall()
         return [self._to_mistake(row) for row in rows]
+
+    def card_practice_counts(self, card_id: str) -> CardPracticeCounts:
+        """按知识点聚合收据数、错题数与待复习错题数。"""
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT
+                    (SELECT COUNT(*) FROM receipts WHERE card_id = ?)
+                        AS receipt_count,
+                    (SELECT COUNT(*) FROM mistakes WHERE card_id = ?)
+                        AS mistake_count,
+                    (SELECT COUNT(*) FROM mistakes
+                     WHERE card_id = ? AND review_state != ?)
+                        AS pending_review
+                """,
+                (
+                    card_id,
+                    card_id,
+                    card_id,
+                    ReviewState.MASTERED.value,
+                ),
+            ).fetchone()
+        if row is None:
+            return CardPracticeCounts()
+        return CardPracticeCounts(
+            receipt_count=int(row["receipt_count"]),
+            mistake_count=int(row["mistake_count"]),
+            pending_review=int(row["pending_review"]),
+        )
+
+    def practice_counts_by_card(self) -> dict[str, CardPracticeCounts]:
+        """按知识点分组返回收据数、错题数与待复习错题数。"""
+        with self._lock:
+            receipts = self._connection.execute(
+                "SELECT card_id, COUNT(*) AS total FROM receipts "
+                "GROUP BY card_id"
+            ).fetchall()
+            mistakes = self._connection.execute(
+                """
+                SELECT card_id, COUNT(*) AS total,
+                       SUM(CASE WHEN review_state != ? THEN 1 ELSE 0 END)
+                           AS pending
+                FROM mistakes
+                GROUP BY card_id
+                """,
+                (ReviewState.MASTERED.value,),
+            ).fetchall()
+        receipt_counts = {
+            row["card_id"]: int(row["total"]) for row in receipts
+        }
+        mistake_counts = {
+            row["card_id"]: (int(row["total"]), int(row["pending"] or 0))
+            for row in mistakes
+        }
+        return {
+            card_id: CardPracticeCounts(
+                receipt_count=receipt_counts.get(card_id, 0),
+                mistake_count=mistake_counts.get(card_id, (0, 0))[0],
+                pending_review=mistake_counts.get(card_id, (0, 0))[1],
+            )
+            for card_id in sorted(set(receipt_counts) | set(mistake_counts))
+        }
+
+    def receipt_totals(self) -> ReceiptTotals:
+        """汇总全部收据数量与有效用时（秒）。"""
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT COUNT(*) AS total,
+                       COALESCE(
+                           SUM(CASE WHEN duration_s > 0 THEN duration_s ELSE 0 END),
+                           0
+                       ) AS duration
+                FROM receipts
+                """
+            ).fetchone()
+        if row is None:
+            return ReceiptTotals()
+        return ReceiptTotals(
+            count=int(row["total"]),
+            duration_s=int(row["duration"]),
+        )
 
     def record_review(
         self, exercise_id: str, independent: bool | Quality, now: datetime

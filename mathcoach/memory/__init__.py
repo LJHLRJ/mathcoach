@@ -5,7 +5,9 @@ from .recheck import RecheckResult, recheck_decision
 from .report import ErrorTrend, WeeklyReport, build_error_trend, build_weekly_report
 from .repository import (
     DEFAULT_CONSENT,
+    CardPracticeCounts,
     InMemoryRepository,
+    ReceiptTotals,
     Repository,
     build_repository,
     load_consent,
@@ -20,6 +22,7 @@ from .scheduler import ReviewPlan, build_plan, next_review
 
 __all__ = [
     "DEFAULT_CONSENT",
+    "CardPracticeCounts",
     "CardProgress",
     "CourseProgress",
     "DashboardSummary",
@@ -28,6 +31,7 @@ __all__ = [
     "LearningPath",
     "REVIEW_PACKAGE_LIMIT_S",
     "REVIEW_PACKAGE_SIZE",
+    "ReceiptTotals",
     "RecheckResult",
     "Repository",
     "ReviewPackage",

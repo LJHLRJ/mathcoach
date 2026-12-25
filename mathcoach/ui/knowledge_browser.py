@@ -15,9 +15,9 @@ from ..domain.knowledge_tree import (
     load_knowledge_tree,
     load_learning_card,
 )
-from ..domain.models import Consent, KnowledgeCard, ReviewState
+from ..domain.models import Consent, KnowledgeCard
 from ..llm import Provider
-from ..memory.repository import Repository
+from ..memory.repository import Repository, card_practice_counts_for
 from ..memory.settings_repo import SQLiteSettingsStore
 from ..session.engine import SessionEngine
 from .components import PRIMARY, button_kwargs
@@ -100,21 +100,7 @@ def learning_status_for(
     repository: Repository, card_id: str, tree: KnowledgeTree
 ) -> LearningStatus:
     """汇总指定知识点的收据、错题、待复习与先修，生成闭环状态。"""
-    receipts = [
-        receipt
-        for receipt in repository.list_receipts(limit=None)
-        if receipt.card_id == card_id
-    ]
-    mistakes = [
-        mistake
-        for mistake in repository.list_mistakes(limit=None)
-        if mistake.card_id == card_id
-    ]
-    pending = sum(
-        1
-        for mistake in mistakes
-        if mistake.review_state is not ReviewState.MASTERED
-    )
+    counts = card_practice_counts_for(repository, card_id)
     prerequisites = tuple(
         node.name
         for node_id in tree.prerequisite_chain(card_id, max_depth=2)
@@ -122,9 +108,9 @@ def learning_status_for(
     )
     return summarize_learning(
         mastery=repository.get_mastery(card_id),
-        receipt_count=len(receipts),
-        mistake_count=len(mistakes),
-        pending_review=pending,
+        receipt_count=counts.receipt_count,
+        mistake_count=counts.mistake_count,
+        pending_review=counts.pending_review,
         prerequisites=prerequisites,
     )
 

@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Iterable, Protocol
 
 from ..config import db_path
 from ..domain.models import Consent
@@ -31,6 +31,9 @@ STUDY_TABLES = (
 )
 
 _SECTION_KEYS = ("explain", "concept", "example")
+STUDY_METRICS_PAPER_LIMIT = 10000
+STUDY_METRICS_ATTEMPT_LIMIT = 100000
+STUDY_METRICS_EVENT_LIMIT = 100000
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {LEARNING_SECTIONS_TABLE} (
@@ -80,6 +83,24 @@ CREATE TABLE IF NOT EXISTS {AI_TUTOR_EVENTS_TABLE} (
     latency_ms INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_learning_doubts_card_id
+ON {LEARNING_DOUBTS_TABLE}(card_id);
+CREATE INDEX IF NOT EXISTS idx_ai_papers_created_at
+ON {AI_PAPERS_TABLE}(created_at);
+CREATE INDEX IF NOT EXISTS idx_ai_attempts_paper_id
+ON {AI_ATTEMPTS_TABLE}(paper_id);
+CREATE INDEX IF NOT EXISTS idx_ai_attempts_exercise_id
+ON {AI_ATTEMPTS_TABLE}(exercise_id);
+CREATE INDEX IF NOT EXISTS idx_ai_attempts_created_at
+ON {AI_ATTEMPTS_TABLE}(created_at);
+CREATE INDEX IF NOT EXISTS idx_ai_tutor_events_card_id
+ON {AI_TUTOR_EVENTS_TABLE}(card_id);
+CREATE INDEX IF NOT EXISTS idx_ai_tutor_events_paper_id
+ON {AI_TUTOR_EVENTS_TABLE}(paper_id);
+CREATE INDEX IF NOT EXISTS idx_ai_tutor_events_exercise_id
+ON {AI_TUTOR_EVENTS_TABLE}(exercise_id);
+CREATE INDEX IF NOT EXISTS idx_ai_tutor_events_created_at
+ON {AI_TUTOR_EVENTS_TABLE}(created_at);
 """
 
 
@@ -178,6 +199,98 @@ class TutorEvent:
     created_at: datetime
 
 
+@dataclass(frozen=True)
+class StudyAggregate:
+    """学习行为指标聚合结果，供行为概览直接组装展示指标。
+
+    Attributes:
+        ai_latency_sum_ms: 提示/提问事件延迟总和（毫秒）。
+        ai_latency_event_count: 计入平均延迟的事件数。
+    """
+
+    learning_cards_completed: int = 0
+    learning_sections_viewed: int = 0
+    learning_duration_s: int = 0
+    doubts_total: int = 0
+    doubts_open: int = 0
+    ai_papers_created: int = 0
+    ai_questions_attempted: int = 0
+    ai_correct: int = 0
+    ai_duration_s: int = 0
+    ai_hint_count: int = 0
+    ai_question_count: int = 0
+    ai_latency_sum_ms: int = 0
+    ai_latency_event_count: int = 0
+
+    @property
+    def ai_avg_latency_ms(self) -> float | None:
+        """事件平均延迟（毫秒）；没有事件时为 None。"""
+        if self.ai_latency_event_count == 0:
+            return None
+        return self.ai_latency_sum_ms / self.ai_latency_event_count
+
+
+def aggregate_study_records(
+    *,
+    progress: Iterable[SectionProgress],
+    doubts: Iterable[DoubtMark],
+    papers_created: int,
+    attempts: Iterable[AIPaperAttemptRecord],
+    events: Iterable[TutorEvent],
+) -> StudyAggregate:
+    """汇总已读取的记录；供内存实现与兼容回退共用。"""
+    cards: dict[str, set[str]] = {}
+    sections_viewed = 0
+    learning_duration = 0
+    for item in progress:
+        cards.setdefault(item.card_id, set()).add(item.section)
+        sections_viewed += 1
+        learning_duration += max(0, int(item.duration_s))
+    completed = sum(
+        1 for sections in cards.values() if len(sections) >= len(_SECTION_KEYS)
+    )
+    doubts_total = 0
+    doubts_open = 0
+    for doubt in doubts:
+        doubts_total += 1
+        if doubt.resolved_at is None:
+            doubts_open += 1
+    attempts_total = 0
+    correct = 0
+    attempt_duration = 0
+    for attempt in attempts:
+        attempts_total += 1
+        if attempt.correct:
+            correct += 1
+        attempt_duration += max(0, int(attempt.duration_s))
+    hints = 0
+    questions = 0
+    latency_sum = 0
+    event_count = 0
+    for event in events:
+        event_count += 1
+        if event.kind == "hint":
+            hints += 1
+        if event.kind == "question":
+            questions += 1
+        latency_sum += event.latency_ms
+    return StudyAggregate(
+        learning_cards_completed=completed,
+        learning_sections_viewed=sections_viewed,
+        learning_duration_s=learning_duration,
+        doubts_total=doubts_total,
+        doubts_open=doubts_open,
+        ai_papers_created=papers_created,
+        ai_questions_attempted=attempts_total,
+        ai_correct=correct,
+        ai_duration_s=attempt_duration,
+        ai_hint_count=hints,
+        ai_question_count=questions,
+        ai_latency_sum_ms=latency_sum,
+        ai_latency_event_count=event_count,
+    )
+
+
 class StudyStoreProtocol(Protocol):
     """学习与 AI 事件存储的最小接口，SQLite 与内存实现共用。"""
 
@@ -235,6 +348,8 @@ class StudyStoreProtocol(Protocol):
         kind: str | None = None,
         limit: int = 200,
     ) -> list[TutorEvent]: ...
+
+    def study_metrics_aggregate(self) -> StudyAggregate: ...
 
     def close(self) -> None: ...
 
@@ -585,6 +700,179 @@ class StudyStore:
             for row in rows
         ]
 
+    def study_metrics_aggregate(self) -> StudyAggregate:
+        """用 SQL 聚合学习行为指标，语义与全量列举后汇总一致。"""
+        with self._lock:
+            connection = self._connection
+            progress = connection.execute(
+                f"""
+                SELECT COUNT(*) AS sections_viewed,
+                       COALESCE(
+                           SUM(CASE WHEN duration_s > 0 THEN duration_s ELSE 0 END),
+                           0
+                       ) AS duration
+                FROM {LEARNING_SECTIONS_TABLE}
+                """
+            ).fetchone()
+            completed = connection.execute(
+                f"""
+                SELECT COUNT(*) AS total FROM (
+                    SELECT card_id
+                    FROM {LEARNING_SECTIONS_TABLE}
+                    GROUP BY card_id
+                    HAVING COUNT(DISTINCT section) >= ?
+                )
+                """,
+                (len(_SECTION_KEYS),),
+            ).fetchone()
+            doubts = connection.execute(
+                f"""
+                SELECT COUNT(*) AS total,
+                       COALESCE(
+                           SUM(CASE WHEN resolved_at IS NULL
+                                         OR resolved_at = '' THEN 1 ELSE 0 END),
+                           0
+                       ) AS open
+                FROM {LEARNING_DOUBTS_TABLE}
+                """
+            ).fetchone()
+            papers_created = self._count_valid_papers(connection)
+            attempts = self._attempt_aggregate(connection)
+            events = self._event_aggregate(connection)
+        return StudyAggregate(
+            learning_cards_completed=int(completed["total"]) if completed else 0,
+            learning_sections_viewed=(
+                int(progress["sections_viewed"]) if progress else 0
+            ),
+            learning_duration_s=int(progress["duration"]) if progress else 0,
+            doubts_total=int(doubts["total"]) if doubts else 0,
+            doubts_open=int(doubts["open"]) if doubts else 0,
+            ai_papers_created=papers_created,
+            ai_questions_attempted=attempts[0],
+            ai_correct=attempts[1],
+            ai_duration_s=attempts[2],
+            ai_hint_count=events[0],
+            ai_question_count=events[1],
+            ai_latency_sum_ms=events[2],
+            ai_latency_event_count=events[3],
+        )
+
+    @staticmethod
+    def _count_valid_papers(connection: sqlite3.Connection) -> int:
+        """统计最新窗口内可解析的练习卷数量，与 list_papers 一致。"""
+        try:
+            row = connection.execute(
+                f"""
+                SELECT COUNT(*) AS total FROM (
+                    SELECT payload
+                    FROM {AI_PAPERS_TABLE}
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                )
+                WHERE json_valid(payload)
+                """,
+                (STUDY_METRICS_PAPER_LIMIT,),
+            ).fetchone()
+        except sqlite3.OperationalError:
+            rows = connection.execute(
+                f"""
+                SELECT payload
+                FROM {AI_PAPERS_TABLE}
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (STUDY_METRICS_PAPER_LIMIT,),
+            ).fetchall()
+            total = 0
+            for row in rows:
+                try:
+                    json.loads(row["payload"])
+                except json.JSONDecodeError:
+                    continue
+                total += 1
+            return total
+        return int(row["total"]) if row else 0
+
+    @staticmethod
+    def _attempt_aggregate(
+        connection: sqlite3.Connection,
+    ) -> tuple[int, int, int]:
+        """聚合作答数、正确数与有效用时；超过窗口上限时只计最新窗口。"""
+        total_row = connection.execute(
+            f"SELECT COUNT(*) AS total FROM {AI_ATTEMPTS_TABLE}"
+        ).fetchone()
+        total = int(total_row["total"]) if total_row else 0
+        columns = """
+            COALESCE(SUM(CASE WHEN correct != 0 THEN 1 ELSE 0 END), 0)
+                AS correct,
+            COALESCE(SUM(CASE WHEN duration_s > 0 THEN duration_s ELSE 0 END), 0)
+                AS duration
+        """
+        if total <= STUDY_METRICS_ATTEMPT_LIMIT:
+            row = connection.execute(
+                f"SELECT {columns} FROM {AI_ATTEMPTS_TABLE}"
+            ).fetchone()
+            count = total
+        else:
+            row = connection.execute(
+                f"""
+                SELECT {columns} FROM (
+                    SELECT correct, duration_s
+                    FROM {AI_ATTEMPTS_TABLE}
+                    ORDER BY created_at DESC, rowid DESC
+                    LIMIT ?
+                )
+                """,
+                (STUDY_METRICS_ATTEMPT_LIMIT,),
+            ).fetchone()
+            count = STUDY_METRICS_ATTEMPT_LIMIT
+        if row is None:
+            return count, 0, 0
+        return count, int(row["correct"]), int(row["duration"])
+
+    @staticmethod
+    def _event_aggregate(
+        connection: sqlite3.Connection,
+    ) -> tuple[int, int, int, int]:
+        """聚合提示/提问次数与延迟；超过窗口上限时只计最新窗口。"""
+        total_row = connection.execute(
+            f"SELECT COUNT(*) AS total FROM {AI_TUTOR_EVENTS_TABLE}"
+        ).fetchone()
+        total = int(total_row["total"]) if total_row else 0
+        columns = """
+            COALESCE(SUM(CASE WHEN kind = 'hint' THEN 1 ELSE 0 END), 0)
+                AS hints,
+            COALESCE(SUM(CASE WHEN kind = 'question' THEN 1 ELSE 0 END), 0)
+                AS questions,
+            COALESCE(SUM(latency_ms), 0) AS latency_sum
+        """
+        if total <= STUDY_METRICS_EVENT_LIMIT:
+            row = connection.execute(
+                f"SELECT {columns} FROM {AI_TUTOR_EVENTS_TABLE}"
+            ).fetchone()
+            count = total
+        else:
+            row = connection.execute(
+                f"""
+                SELECT {columns} FROM (
+                    SELECT kind, latency_ms
+                    FROM {AI_TUTOR_EVENTS_TABLE}
+                    ORDER BY created_at DESC, rowid DESC
+                    LIMIT ?
+                )
+                """,
+                (STUDY_METRICS_EVENT_LIMIT,),
+            ).fetchone()
+            count = STUDY_METRICS_EVENT_LIMIT
+        if row is None:
+            return 0, 0, 0, count
+        return (
+            int(row["hints"]),
+            int(row["questions"]),
+            int(row["latency_sum"]),
+            count,
+        )
+
     def close(self) -> None:
         self._connection.close()
 
@@ -733,6 +1021,18 @@ class InMemoryStudyStore:
             and (kind is None or event.kind == kind)
         ]
         return items[: max(1, int(limit))]
+
+    def study_metrics_aggregate(self) -> StudyAggregate:
+        """按与 SQLite 实现一致的语义汇总内存记录。"""
+        return aggregate_study_records(
+            progress=self._progress.values(),
+            doubts=self._doubts,
+            papers_created=min(
+                len(self._papers), STUDY_METRICS_PAPER_LIMIT
+            ),
+            attempts=self._attempts[-STUDY_METRICS_ATTEMPT_LIMIT:],
+            events=self._tutor_events[-STUDY_METRICS_EVENT_LIMIT:],
+        )
 
     def close(self) -> None:
         return None

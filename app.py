@@ -94,7 +94,11 @@ from mathcoach.mastery import (
 from mathcoach.memory.dashboard import build_dashboard
 from mathcoach.memory.path import build_learning_path
 from mathcoach.memory.report import build_mistake_stats, build_weekly_report
-from mathcoach.memory.repository import Repository, build_repository
+from mathcoach.memory.repository import (
+    Repository,
+    build_repository,
+    practice_counts_by_card_for,
+)
 from mathcoach.memory.review_package import (
     REVIEW_PACKAGE_LIMIT_S,
     build_review_package,
@@ -2419,26 +2423,20 @@ def _load_kc_mastery() -> tuple[dict[str, float], dict[str, int]]:
 
 def _mastery_rows(repository: Repository) -> list[tuple[str, str]]:
     """把 BKT 概率整理成现有仪表盘上的掌握度列表。"""
-    receipts = repository.list_receipts(limit=None)
-    mistakes = repository.list_mistakes(limit=None)
-    card_ids = sorted(
-        {receipt.card_id for receipt in receipts}
-        | {mistake.card_id for mistake in mistakes}
-    )
+    counts_by_card = practice_counts_by_card_for(repository)
     rows: list[tuple[str, str]] = []
-    for card_id in card_ids:
+    for card_id in sorted(counts_by_card):
+        counts = counts_by_card[card_id]
         probability = repository.get_mastery(card_id)
         if probability is None:
             probability = initial_mastery()
-        receipt_count = sum(1 for receipt in receipts if receipt.card_id == card_id)
-        wrong_count = sum(1 for mistake in mistakes if mistake.card_id == card_id)
         rows.append(
             (
                 card_id,
                 basis_for_mastery(
-                    receipt_count,
-                    wrong_count,
-                    receipt_count + wrong_count,
+                    counts.receipt_count,
+                    counts.mistake_count,
+                    counts.receipt_count + counts.mistake_count,
                     probability,
                 ),
             )
