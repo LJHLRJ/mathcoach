@@ -1,14 +1,21 @@
-"""首次启动初始化：零配置建库与可操作错误提示。"""
+"""首次启动初始化：零配置建库与可操作错误提示。
+
+边界：
+- 本模块只处理首次启动的授权、设置与仓储初始化，不渲染界面；
+- 设置读取与仓储构建按使用点延迟导入，导入本模块不加载设置页与界面组件。
+"""
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from ..config import db_path
-from ..domain.models import Consent
-from ..domain.settings import AppSettings
-from ..memory.repository import Repository, build_repository, load_consent
-from .settings import current_settings, load_settings
+
+if TYPE_CHECKING:
+    from ..domain.models import Consent
+    from ..domain.settings import AppSettings
+    from ..memory.repository import Repository
 
 
 class FirstRunError(RuntimeError):
@@ -40,8 +47,33 @@ def _database_error(exc: BaseException, path: Path) -> str:
     )
 
 
+def load_settings(path: str) -> dict[str, Any]:
+    """读取设置表；延迟导入以保持首次启动链轻量。"""
+    from .settings_runtime import load_settings as _load_settings
+
+    return _load_settings(path)
+
+
+def current_settings(consent: Consent) -> AppSettings:
+    """读取当前生效设置；延迟导入以保持首次启动链轻量。"""
+    from .settings_runtime import current_settings as _current_settings
+
+    return _current_settings(consent)
+
+
+def build_repository(
+    consent: Consent, path: Path | None = None
+) -> Repository:
+    """按授权构建仓储；延迟导入以保持首次启动链轻量。"""
+    from ..memory.repository import build_repository as _build_repository
+
+    return _build_repository(consent, path)
+
+
 def initialize_consent(path: Path | None = None) -> Consent:
     """读取已保存的授权；数据库不可用时抛出 FirstRunError。"""
+    from ..memory.repository import load_consent
+
     target = path or db_path()
     try:
         return load_consent(target)
@@ -53,6 +85,8 @@ def initialize_settings(
     consent: Consent, path: Path | None = None
 ) -> AppSettings:
     """读取设置并确保 settings 表存在；失败时抛出 FirstRunError。"""
+    from ..domain.settings import AppSettings
+
     target = path or db_path()
     try:
         if not (consent.memory or consent.mistake_book):

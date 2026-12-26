@@ -2,8 +2,6 @@
 import os
 from typing import Any
 
-from openai import OpenAI
-
 from ..domain.models import Exercise
 from .base import UNPARSED, ParsedAnswer, RenderTask
 from .prompts import SYSTEM_PARSER, SYSTEM_TUTOR
@@ -28,12 +26,17 @@ class OpenAICompatibleProvider:
             client: 测试注入的客户端，传入后不再自建。
         """
         self.model = model or os.getenv("MODEL", "gpt-4o-mini")
-        self._client = client or OpenAI(
-            api_key=api_key,
-            base_url=base_url or os.getenv("OPENAI_BASE_URL") or None,
-            timeout=30.0,      # 单次请求硬超时
-            max_retries=1,     # 只重试一次，失败即交给降级层
-        )
+        if not client:
+            # 延迟导入：仅实际创建客户端时才加载 openai SDK，避免拖慢启动
+            from openai import OpenAI
+
+            client = OpenAI(
+                api_key=api_key,
+                base_url=base_url or os.getenv("OPENAI_BASE_URL") or None,
+                timeout=30.0,      # 单次请求硬超时
+                max_retries=1,     # 只重试一次，失败即交给降级层
+            )
+        self._client = client
 
     def render(self, task: RenderTask) -> str:
         """用教学提示词润色讲解文本，返回去掉首尾空白的回复。"""

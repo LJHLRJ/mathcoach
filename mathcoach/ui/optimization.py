@@ -2,34 +2,16 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import streamlit as st
 
 from ..domain.models import Consent
 from ..memory.repository import Repository
-from ..optimization import platform_service
-from ..optimization.audit import AuditLog
-from ..optimization.audit import export_csv as export_optimization_csv
-from ..optimization.audit import export_json as export_optimization_json
-from ..optimization.engine import run_actions
-from ..optimization.experience import current_experience_values
-from ..optimization.models import (
-    ACTION_ORDER,
-    ACTION_SPECS,
-    ActionId,
-    OptimizationSettings,
-    StrategyParams,
-    normalize_action_ids,
-)
-from ..optimization.preview import build_previews
-from ..optimization.rollback import pending_runs, rollback_pending
-from ..optimization.settings import (
-    load_optimization_settings,
-    save_optimization_settings,
-)
-from ..optimization.strategy import authorized_actions, current_utc
 from .components import PRIMARY, SECONDARY, button_kwargs
+
+if TYPE_CHECKING:
+    from ..optimization.audit import AuditLog
 
 _NOTICE_KEY = "optimizer_ui_notice"
 _LAST_RUN_KEY = "optimizer_last_run"
@@ -43,6 +25,8 @@ _EXPERIENCE_KEYS = (
 
 def _action_title(action_id: str) -> str:
     """把动作 id 转为标题；未知 id 原样返回。"""
+    from ..optimization.models import ACTION_SPECS, ActionId
+
     try:
         return ACTION_SPECS[ActionId(action_id)].title
     except ValueError:
@@ -51,6 +35,8 @@ def _action_title(action_id: str) -> str:
 
 def _sync_experience_session_state() -> None:
     """优化或回滚后同步当前会话中的体验设置缓存。"""
+    from ..optimization.experience import current_experience_values
+
     try:
         values = current_experience_values()
     except Exception:
@@ -96,6 +82,17 @@ def _record_ui_audit(
 
 def render_optimizer_first_run_prompt(repository: Repository) -> None:
     """首次启动时询问一次是否启用本机优化；回答后不再出现。"""
+    from ..optimization.models import (
+        ACTION_ORDER,
+        ACTION_SPECS,
+        ActionId,
+        OptimizationSettings,
+    )
+    from ..optimization.settings import (
+        load_optimization_settings,
+        save_optimization_settings,
+    )
+
     settings = load_optimization_settings()
     if settings.first_prompt_done:
         return
@@ -143,6 +140,8 @@ def render_optimizer_first_run_prompt(repository: Repository) -> None:
             ):
                 chosen = ("off", False, frozenset(), "暂不启用")
         if chosen is not None:
+            from ..optimization.audit import AuditLog
+
             decision, enabled, actions, label = chosen
             updated = OptimizationSettings(
                 first_prompt_done=True,
@@ -180,6 +179,27 @@ def render_optimization_section(
     consent: Consent,
 ) -> None:
     """渲染设置页“运行优化（后台）”区块。"""
+    from ..optimization import platform_service
+    from ..optimization.audit import AuditLog
+    from ..optimization.audit import export_csv as export_optimization_csv
+    from ..optimization.audit import export_json as export_optimization_json
+    from ..optimization.engine import run_actions
+    from ..optimization.models import (
+        ACTION_ORDER,
+        ACTION_SPECS,
+        ActionId,
+        OptimizationSettings,
+        StrategyParams,
+        normalize_action_ids,
+    )
+    from ..optimization.preview import build_previews
+    from ..optimization.rollback import pending_runs, rollback_pending
+    from ..optimization.settings import (
+        load_optimization_settings,
+        save_optimization_settings,
+    )
+    from ..optimization.strategy import authorized_actions, current_utc
+
     _ = consent
     st.markdown("### 运行优化（后台）")
     notice = st.session_state.pop(_NOTICE_KEY, None)

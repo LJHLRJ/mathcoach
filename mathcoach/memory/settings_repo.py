@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 import threading
 from collections.abc import Mapping
@@ -198,39 +197,37 @@ def secrets_path() -> Path:
 
 def load_ai_credentials(path: Path | str | None = None) -> tuple[str, str]:
     """读取本地 AI 凭据；不存在或损坏时返回空字符串。"""
+    from ..security.secret_files import load_secret_mapping
+
     target = Path(path) if path is not None else secrets_path()
-    if not target.is_file():
-        return "", ""
-    try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        return "", ""
-    if not isinstance(data, dict):
+    data = load_secret_mapping(target)
+    if not data:
         return "", ""
     return str(data.get("api_key") or ""), str(data.get("base_url") or "")
 
 
 def save_ai_credentials(
-    api_key: str, base_url: str, path: Path | str | None = None
+    api_key: str,
+    base_url: str,
+    path: Path | str | None = None,
+    *,
+    warnings: list[str] | None = None,
 ) -> Path:
     """把 AI 凭据写入本地非跟踪文件；空值表示删除该文件。"""
+    from ..security.secret_files import (
+        remove_secret_file,
+        write_secret_mapping,
+    )
+
     target = Path(path) if path is not None else secrets_path()
     key = api_key.strip()
     base = base_url.strip()
     if not key and not base:
-        target.unlink(missing_ok=True)
+        remove_secret_file(target)
         return target
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(target.parent, 0o700)
-    except OSError:
-        pass
-    target.write_text(
-        json.dumps({"api_key": key, "base_url": base}, ensure_ascii=False),
-        encoding="utf-8",
+    result = write_secret_mapping(
+        {"api_key": key, "base_url": base}, target
     )
-    try:
-        os.chmod(target, 0o600)
-    except OSError:
-        pass
+    if warnings is not None and result.warning:
+        warnings.append(result.warning)
     return target

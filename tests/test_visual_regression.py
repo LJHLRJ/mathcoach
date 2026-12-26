@@ -1,8 +1,7 @@
-"""三状态截图级视觉回归：首屏、QUIZ、收据。
+"""截图级视觉回归：首屏、QUIZ、收据与 390px 移动端关键状态。
 
-本地更新基线（需要 Chrome 或已开启 CDP 的 Chrome）：
-    UPDATE_VISUAL_BASELINES=1 VISUAL_BROWSER_CDP=http://127.0.0.1:9222 \
-        python -m pytest tests/test_visual_regression.py -v
+本地更新基线（优先系统 Chrome，缺失时回退 Playwright Chromium 或系统 Edge）：
+    UPDATE_VISUAL_BASELINES=1 python -m pytest tests/test_visual_regression.py -v
 
 CI 使用 ubuntu runner 预装的 Google Chrome（channel=chrome），
 依赖与浏览器由 .github/workflows/visual-regression.yml 保证。
@@ -12,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import socket
+import sqlite3
 import subprocess
 import sys
 import time
@@ -38,6 +38,7 @@ APP_PATH = ROOT / "app.py"
 BASELINE_DIR = ROOT / "tests" / "visual" / "baselines"
 ARTIFACT_DIR = ROOT / "tests" / "visual" / "artifacts"
 VIEWPORT = {"width": 1440, "height": 900}
+MOBILE_VIEWPORT = {"width": 390, "height": 844}
 CHANNEL = os.getenv("VISUAL_BROWSER_CHANNEL", "chrome")
 CDP_URL = os.getenv("VISUAL_BROWSER_CDP")
 STRICT = os.getenv("VISUAL_REQUIRE_BROWSER") == "1"
@@ -67,6 +68,14 @@ html, body, [data-testid="stMain"], [data-testid="stSidebar"] {
   animation: none !important;
 }
 """
+MOBILE_HIDE_CSS = (
+    HIDE_CSS
+    + """
+[data-testid="stExpandSidebarButton"] {
+  visibility: visible !important;
+}
+"""
+)
 
 
 def _free_port() -> int:
@@ -95,11 +104,38 @@ def _wait_healthy(url: str, process: subprocess.Popen, log_path: Path) -> None:
 
 
 @pytest.fixture(scope="module")
-def app_url(tmp_path_factory: pytest.TempPathFactory) -> Generator[str, None, None]:
+def visual_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """视觉回归专用数据库路径；每个测试模块独立。"""
+    return tmp_path_factory.mktemp("visual-db") / "visual.sqlite3"
+
+
+def _reset_visual_state(db_path: Path) -> None:
+    """清理上一次截图遗留的会话快照与最近使用，保证起始状态一致。"""
+    if not db_path.exists():
+        return
+    connection = sqlite3.connect(str(db_path), timeout=5)
+    try:
+        with connection:
+            for statement in (
+                "DELETE FROM active_session",
+                "DELETE FROM settings WHERE key = 'recent_usage'",
+            ):
+                try:
+                    connection.execute(statement)
+                except sqlite3.OperationalError:
+                    continue
+    finally:
+        connection.close()
+
+
+@pytest.fixture(scope="module")
+def app_url(
+    tmp_path_factory: pytest.TempPathFactory, visual_db: Path
+) -> Generator[str, None, None]:
     """启动 Streamlit 子进程并提供地址。"""
     port = _free_port()
     log_path = tmp_path_factory.mktemp("visual") / "streamlit.log"
-    db_path = tmp_path_factory.mktemp("visual-db") / "visual.sqlite3"
+    db_path = visual_db
     # 预置首次启动询问已完成：三态截图只验证核心学习界面，
     # 避免首启优化询问横幅引入无关视觉差异（询问流程由 AppTest 覆盖）。
     settings_store = SQLiteSettingsStore(db_path)
@@ -148,6 +184,38 @@ def app_url(tmp_path_factory: pytest.TempPathFactory) -> Generator[str, None, No
             process.wait(timeout=5)
 
 
+def _launch_browser(playwright) -> Browser:
+    """启动本地浏览器；Chrome 缺失时回退 Playwright Chromium 或系统 Edge。"""
+    candidates: list[str | None] = [CHANNEL]
+    if CHANNEL == "chrome":
+        candidates.extend([None, "msedge"])
+    last_error: PlaywrightError | None = None
+    labels: list[str] = []
+    for channel in candidates:
+        label = channel or "chromium"
+        labels.append(label)
+        try:
+            if channel is None:
+                return playwright.chromium.launch(headless=True)
+            return playwright.chromium.launch(channel=channel, headless=True)
+        except PlaywrightError as exc:
+            last_error = exc
+            message = str(exc)
+            if os.getenv("VISUAL_REQUIRE_BROWSER") == "1":
+                raise
+            lowered = message.lower()
+            if (
+                "not found" not in lowered
+                and "doesn't exist" not in lowered
+                and "executable" not in lowered
+            ):
+                raise
+    message = str(last_error) if last_error is not None else "未知原因"
+    pytest.skip(
+        f"未找到可用浏览器（{','.join(labels)}）：{message}"
+    )
+
+
 @pytest.fixture(scope="module")
 def browser() -> Generator[Browser, None, None]:
     """连接或启动 Playwright 浏览器。"""
@@ -156,17 +224,7 @@ def browser() -> Generator[Browser, None, None]:
             browser = playwright.chromium.connect_over_cdp(CDP_URL)
             remote = True
         else:
-            try:
-                browser = playwright.chromium.launch(
-                    channel=CHANNEL, headless=True
-                )
-            except PlaywrightError as exc:
-                message = str(exc)
-                if os.getenv("VISUAL_REQUIRE_BROWSER") == "1":
-                    raise
-                if "not found" in message.lower() or "doesn't exist" in message:
-                    pytest.skip(f"未找到可用 Chrome（channel={CHANNEL}）：{message}")
-                raise
+            browser = _launch_browser(playwright)
             remote = False
         try:
             yield browser
@@ -176,8 +234,11 @@ def browser() -> Generator[Browser, None, None]:
 
 
 @pytest.fixture()
-def page(browser: Browser, app_url: str) -> Generator[Page, None, None]:
+def page(
+    browser: Browser, app_url: str, visual_db: Path
+) -> Generator[Page, None, None]:
     """打开页面并注入隐藏滚动条样式。"""
+    _reset_visual_state(visual_db)
     context = browser.new_context(
         viewport=VIEWPORT,
         device_scale_factor=1,
@@ -249,6 +310,23 @@ def _compare(name: str, actual_path: Path) -> str | None:
     )
 
 
+def _assert_viewport_fits(page: Page) -> None:
+    """断言 390px 视口下文档与主容器均无横向溢出。"""
+    metrics = page.evaluate(
+        """() => {
+          const main = document.querySelector('[data-testid="stMain"]');
+          return {
+            docScroll: document.documentElement.scrollWidth,
+            docClient: document.documentElement.clientWidth,
+            mainScroll: main ? main.scrollWidth : 0,
+            mainClient: main ? main.clientWidth : 0,
+          };
+        }"""
+    )
+    assert metrics["docScroll"] <= metrics["docClient"] + 1
+    assert metrics["mainScroll"] <= metrics["mainClient"] + 1
+
+
 def test_visual_states_first_screen_quiz_receipt(page):
     """三状态截图与基线比对。"""
     update = os.getenv("UPDATE_VISUAL_BASELINES") == "1"
@@ -280,6 +358,80 @@ def test_visual_states_first_screen_quiz_receipt(page):
             Image.open(actual_path).save(BASELINE_DIR / f"{name}.png")
         return
 
+    failures = [
+        failure
+        for name, path in screenshots
+        if (failure := _compare(name, path)) is not None
+    ]
+    assert not failures, "\n".join(failures)
+
+
+def test_visual_mobile_390_first_screen_sidebar_and_exam(
+    browser: Browser, app_url: str, visual_db: Path
+):
+    """390px 窄屏：首屏、侧栏分组与模拟考试配置截图与基线比对。"""
+    update = os.getenv("UPDATE_VISUAL_BASELINES") == "1"
+    _reset_visual_state(visual_db)
+    context = browser.new_context(
+        viewport=MOBILE_VIEWPORT,
+        device_scale_factor=1,
+        locale="zh-CN",
+        color_scheme="light",
+        reduced_motion="reduce",
+    )
+    page = context.new_page()
+    page.set_default_timeout(30000)
+    screenshots: list[tuple[str, Path]] = []
+    try:
+        page.goto(app_url, wait_until="load", timeout=60000)
+        page.add_style_tag(content=MOBILE_HIDE_CSS)
+        page.get_by_text("目标确认 · 度量空间").wait_for()
+        page.mouse.move(4, 4)
+        _assert_viewport_fits(page)
+        screenshots.append(
+            ("first_screen_390", _capture(page, "first_screen_390"))
+        )
+
+        toggle = page.locator(
+            '[data-testid="stExpandSidebarButton"]:visible'
+        ).first
+        toggle.wait_for()
+        toggle.click()
+        page.get_by_text("功能分组").wait_for()
+        page.wait_for_timeout(300)
+        _assert_viewport_fits(page)
+        screenshots.append(("sidebar_390", _capture(page, "sidebar_390")))
+
+        sidebar = page.locator('[data-testid="stSidebar"]')
+        selectboxes = sidebar.locator('[data-testid="stSelectbox"]')
+        assert selectboxes.count() >= 2
+        selectboxes.nth(1).click()
+        page.get_by_role("option", name="模拟考试").click()
+        page.get_by_role(
+            "button", name=re.compile("开始模拟考试")
+        ).wait_for()
+        collapse = page.locator(
+            '[data-testid="stSidebarCollapseButton"]:visible'
+        )
+        if collapse.count() == 0:
+            collapse = sidebar.locator(
+                'button[kind="headerNoPadding"]:visible'
+            )
+        if collapse.count():
+            collapse.first.click()
+            page.wait_for_timeout(400)
+        _assert_viewport_fits(page)
+        screenshots.append(
+            ("exam_config_390", _capture(page, "exam_config_390"))
+        )
+    finally:
+        context.close()
+
+    if update:
+        BASELINE_DIR.mkdir(parents=True, exist_ok=True)
+        for name, actual_path in screenshots:
+            Image.open(actual_path).save(BASELINE_DIR / f"{name}.png")
+        return
     failures = [
         failure
         for name, path in screenshots

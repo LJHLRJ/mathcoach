@@ -2,23 +2,28 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-import plotly.graph_objects as go
-
-from ..ui.visuals.tangent import build_tangent_figure
-from ..ui.visuals.vector_sum import build_vector_sum_figure
 from .models import ScenarioSpec
+
+if TYPE_CHECKING:
+    import plotly.graph_objects as go
 
 
 def build_scenario_figure(
     spec: ScenarioSpec, values: Mapping[str, float]
 ) -> go.Figure:
     """按情境配置与当前参数构造 Plotly 图。"""
+    # 延迟导入：仅真正渲染情境图时才加载 Plotly 与图形构建器，避免拖慢启动
     if spec.figure == "tangent_slope":
+        from ..ui.visuals.tangent import build_tangent_figure
+
         return build_tangent_figure(
             lambda x: x**2, x0=float(values["x0"])
         )
     if spec.figure == "vector_sum":
+        from ..ui.visuals.vector_sum import build_vector_sum_figure
+
         return build_vector_sum_figure(
             float(values["ax"]),
             float(values["ay"]),

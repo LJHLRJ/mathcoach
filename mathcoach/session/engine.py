@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from ..domain.diagnosis import diagnose
@@ -50,19 +51,69 @@ from ..safety.redlines import (
     assert_write_allowed,
     sanitize_text,
 )
-from ..tutor.dialog import (
+from ..tutor.dialog.models import (
     DialogEvent,
     DialogEventKind,
     DialogOutcome,
-    FollowUpClient,
-    FollowUpSpec,
-    VerifyFn,
-    build_follow_up,
-    judge_follow_up,
 )
 from .state import FollowUpView, SessionView
 
+if TYPE_CHECKING:
+    from ..tutor.dialog.builder import FollowUpBuild
+    from ..tutor.dialog.catalog import DialogCatalog, VerifyFn
+    from ..tutor.dialog.models import FollowUpSpec
+    from ..tutor.dialog.wording import FollowUpClient
+
 SESSION_SNAPSHOT_VERSION = 1
+
+
+def build_follow_up(
+    exercise_id: str,
+    level: int,
+    *,
+    client: FollowUpClient | None,
+    supplement: bool = False,
+    catalog: DialogCatalog | None = None,
+    verify_fn: VerifyFn | None = None,
+) -> FollowUpBuild:
+    """延迟加载追问构建器，避免导入会话引擎时解析追问目录。
+
+    Args:
+        exercise_id: 当前题目 ID。
+        level: 追问层级。
+        client: 追问问法改写客户端；可为 None。
+        supplement: 是否为补充追问。
+        catalog: 追问目录；None 时按需加载默认目录。
+        verify_fn: 表达式复核函数；None 时使用默认实现。
+
+    Returns:
+        追问构建结果，失败时带降级原因。
+    """
+    from ..tutor.dialog.builder import build_follow_up as _build
+
+    return _build(
+        exercise_id,
+        level,
+        client=client,
+        supplement=supplement,
+        catalog=catalog,
+        verify_fn=verify_fn,
+    )
+
+
+def judge_follow_up(spec: FollowUpSpec, answer: str) -> DialogOutcome:
+    """延迟加载追问判定器，避免导入会话引擎时加载判定模块。
+
+    Args:
+        spec: 追问元数据。
+        answer: 学生回答文本。
+
+    Returns:
+        命中/部分命中/未命中三档判定。
+    """
+    from ..tutor.dialog.judge import judge_follow_up as _judge
+
+    return _judge(spec, answer)
 
 
 def _iso(value: datetime | None) -> str | None:

@@ -26,12 +26,15 @@
 - 提示阶梯 L1–L6、连错 2 次错因诊断、连错 3 次收尾、独立/半独立收据；诊断后可去复习先修卡、看学习卡片或练同类题，收据页支持 L6 复述质量记录。
 - SQLite 本地记忆：收据、错题本、复习队列；游客模式只存内存。
 - 学习仪表盘、每日挑战、挑战赛、学习路径、周报、错因趋势、智能复习包、错题变式。
-- 知识点树与学习卡片：122 个知识点、122 张学习卡片、366 道题绑定、答题前“先学习”入口、解析与错因定位、掌握度/待复习学习闭环。
+- 侧栏分组与最近使用（OPT-18）：侧栏功能按「学习 / 复习 / 工具」三组折叠展示，当前分组默认展开，其余可点击展开或收起，同时保留“功能”下拉框快速切换；新增“最近使用”区域自动记录最近访问的功能项与知识点条目，按访问时间倒序最多展示 8 条，点击可直接跳转，支持一键清空；持久模式写入设置表，游客仅保存于当前会话。
+- 知识点树与学习卡片：122 个知识点、122 张学习卡片、366 道题绑定、答题前“先学习”入口、解析与错因定位、掌握度/待复习学习闭环；知识点浏览支持名称/课程/关键词搜索、学段与学习状态筛选、收藏与最近查看快捷入口（持久模式写入设置表，游客仅会话内保存）；各学段默认折叠，仅在展开对应学段时才渲染该学段下的课程与知识点按钮。
 - 年级/难度标注与按年级筛选入口：题目级 `grade`/`difficulty`、知识点 `grade_span`、难度分组与“先学习本年级知识点”。
 - 导出学习包：Markdown 学习包、独立收据/错题文件、Anki TSV（不生成 `.apkg`）。
+- 学习数据备份与恢复：设置页“备份与恢复”区块与 CLI（`python -m mathcoach.backup`）支持主库与 7 个旁路 SQLite 库的在线快照；清单记录 schema 版本、生成时间与逐库 SHA-256；可选口令加密（scrypt + AES-256-GCM）；恢复前校验完整性、版本兼容与口令，并自动备份当前数据；游客模式禁用；不打包 API 密钥。
 - 运行优化（后台）：首次启动询问一次授权，支持自库维护（先备份再压缩）、启动与判题预热、内存与进程自愈、可逆体验优化四类动作；策略参数可动态调整，执行前展示范围与预期效果并需手动确认，支持一键回滚；审计日志为追加式 JSONL 并带 SHA-256 哈希链；可选安装用户级后台服务（Windows 用户任务 / macOS LaunchAgent / Linux systemd user timer），不删除用户文件、不写系统级配置、不联网。详见 [docs/optimization/user-guide.md](docs/optimization/user-guide.md)。
 - 先学后做：按知识点组装「知识点讲解、基础概念说明、典型例题分步解析」三节结构化学习内容；三节全部浏览后解锁对应练习题集，未完成时练习入口禁用；学习过程中可随时标记存疑，存疑自动关联后续练习考点与 AI 提示上下文。
 - AI 出题模式：独立入口支持自定义知识点范围（全部 122 个）、难度、题目数量与题型（选择/填空/计算/应用题）；13 个代表知识点采用本地确定性模板实时生成新题（含参考答案与分步解析），其余知识点由现有题库按条件组卷并明确标注；生成专属练习卷，提交后自动批改、标注错题并给出针对性错题解析；错题同步现有错题本/收据体系。
+- 模拟考试模式（NF-02）：按学段范围与知识点配置题量（5/10/15/20 题）与限时（10/20/30/45/60 分钟）自动组卷，作答期间不显示提示与即时对错；交卷或超时自动批改，报告展示正确率、用时、薄弱知识点与可展开的错题解析；作答记录写入学习库，收据与错题按“记录学习收据/记录错题本”开关同步，BKT 仅随既有收据与错题规则更新；刷新或重进后恢复进度与计时，支持再考一次与放弃考试，游客模式仅保存在会话内存。
 - AI 阶梯提示与答疑：主陪练与 AI 练习卷全流程提供醒目的“获取AI提示”按钮，按“思路方向 → 关键步骤 → 部分推导”三阶递进且不展示最终答案（受依赖度提示上限约束）；支持结合当前知识点/题目与存疑标记自由提问，无关请求拒答、注入拦截；默认本地确定性规则保证离线与 2 秒内响应，配置 API Key 时可选 LLM 增强并在 1.5 秒超时或校验失败时回退本地。
 - 安全层：注入守卫、数学伪装检测、写操作红线、脱敏与审计日志。
 
@@ -41,7 +44,7 @@
 |---|---|---|
 | ![首屏](tests/visual/baselines/first_screen.png) | ![小测](tests/visual/baselines/quiz.png) | ![收据](tests/visual/baselines/receipt.png) |
 
-截图与视觉回归基线一致，位于 `tests/visual/baselines/`。
+截图与视觉回归基线一致，位于 `tests/visual/baselines/`；桌面端覆盖首屏/小测/收据，390px 移动端覆盖首屏、侧栏分组与模拟考试配置（`first_screen_390.png`、`sidebar_390.png`、`exam_config_390.png`）。本地刷新基线：`UPDATE_VISUAL_BASELINES=1 python -m pytest tests/test_visual_regression.py -v`（优先系统 Chrome，缺失时回退 Playwright Chromium 或系统 Edge）。
 
 ## 架构与数据流
 
@@ -134,6 +137,7 @@ mathcoach/
   optimization/         运行优化（后台）：策略、审计、自库维护、预热、自愈、回滚、用户级服务
   learning/             先学后做：三节结构化内容、学习门禁与存疑关联
   ai_practice/          AI 出题模板/组卷/批改与三阶提示答疑
+  exam/                 模拟考试：范围筛选、组卷、计时、交卷报告与快照
   study/                学习进度、存疑、AI 练习与提示事件统一存储与指标
   llm/                  Provider 与运行时提示词常量
 content/                知识卡片与 curriculum.yaml
@@ -185,7 +189,7 @@ MATHCOACH_CONTENT_STRICT=1 python -m pytest -q
 
 `MATHCOACH_CONTENT_STRICT=1` 会强制校验 `curriculum.yaml` 与卡片双向一致、每道 `expr` 题通过 AST 白名单。
 
-视觉回归测试：通过 `.github/workflows/visual-regression.yml` 在 CI 中运行，基线图位于 `tests/visual/baselines/`。
+视觉回归测试：通过 `.github/workflows/visual-regression.yml` 在 CI 中运行，基线图位于 `tests/visual/baselines/`；本地按 `requirements-visual.txt` 安装 `playwright` 后可直接运行 `python -m pytest tests/test_visual_regression.py tests/test_visual_workflow.py -v`，无需额外配置浏览器路径。
 
 ## 打包（仅记录命令，不在仓库内自动执行）
 
@@ -204,6 +208,9 @@ python -m build
 - 导出目录必须在仓库之外；导出前展示摘要并要求输入完整确认语句「我确认执行此操作」。
 - `audit_log` 只记录操作类型、时间与结果，不含 Token 与学习内容。
 - 运行优化日志与自库备份位于数据目录下 `optimization/`（`audit.jsonl`、`backups/`、`state/`）；日志只记录操作元数据，不含题目、作答与草稿内容；优化器不联网、不自动删除任何文件或备份。
+- 学习数据备份位于数据目录下 `backups/`（扩展名 `.mcbak`，已加入 `.gitignore`），只包含主库与 7 个登记旁路学习库，不包含 API 密钥、secrets 文件或内容资产；备份与恢复目标必须在仓库目录之外，恢复前默认自动生成 `-pre-restore` 备份。
+- 备份 CLI：`python -m mathcoach.backup backup [--output 文件] [--encrypt]`、`verify 备份文件`、`restore 备份文件 --confirm`；加密口令只从环境变量 `MATHCOACH_BACKUP_PASSPHRASE` 读取，不出现在命令行参数中；口令加密依赖 `cryptography`（已列入 `requirements.txt`），缺少时明文备份不受影响。
+- 本地凭据加固：教学 AI 与分析 AI 密钥分别写入 `~/.mathcoach/secrets.local` 与 `~/.mathcoach/analysis-secrets.local`；POSIX 目录 0700/文件 0600，Windows 使用 `icacls` 仅保留当前账户访问；写入采用旧值 `.bak` 备份 + 原子替换，清空凭据同时删除备份；设置 `MATHCOACH_SECRETS_ENCRYPTION=dpapi` 时在 Windows 使用 DPAPI 版本化信封（`dpapi-v1`）加密存储，不可用时明文回退并给出提示。
 
 ## 提示词
 
@@ -246,6 +253,7 @@ python -m build
 | M24 | 每题草稿纸与全量回归 | 已完成（v0.12.0） | `mathcoach/scratchpad/`、`app.py` |
 | M25 | 安全合规的运行优化（后台） | 已完成（v0.13.0） | `mathcoach/optimization/`、`mathcoach/ui/optimization.py`、`docs/optimization/` |
 | M26 | 先学后做与 AI 双模式（AI 出题 + AI 提示答疑） | 已完成（v0.13.0） | `mathcoach/learning/`、`mathcoach/ai_practice/`、`mathcoach/study/`、`docs/learning-ai-modes.md` |
+| M27 | 模拟考试模式与侧栏分组、学段折叠懒渲染、最近使用（NF-02 / OPT-18） | 已完成（Unreleased） | `mathcoach/exam/`、`mathcoach/ui/exam_page.py`、`mathcoach/ui/navigation.py`、`mathcoach/ui/recent_usage.py`、`mathcoach/ui/knowledge_browser.py` |
 
 当前发布：**v0.13.0**（2026-12-25），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.13.0 Release Notes](docs/releases/v0.13.0.md)。
 
