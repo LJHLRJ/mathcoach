@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     import sympy
 
-ALLOWED_FUNCTIONS = frozenset(
+ALLOWED_FUNCTIONS: frozenset[str] = frozenset(
     {
         "sin",
         "cos",
@@ -56,15 +56,15 @@ _BIN_OPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)
 _UNARY_OPS = (ast.UAdd, ast.USub)
 # 单次化简等待上限；worker 冷启动不计入，正常内容化简实测均在毫秒级。
 # 上限只用于拦截病态输入，避免学生提交后长时间无反馈。
-DEFAULT_TIMEOUT_S = 8.0
+DEFAULT_TIMEOUT_S: float = 8.0
 # worker 冷启动需要重新导入 sympy，慢机器/打包环境可能超过 10 秒；
 # 该等待只发生在预热或首次判题，不计入单次化简超时。
-WORKER_STARTUP_TIMEOUT_S = 30.0
+WORKER_STARTUP_TIMEOUT_S: float = 30.0
 # 启动失败后短暂冷却，避免每次判题都重新等待启动超时
-WORKER_FAILURE_COOLDOWN_S = 30.0
+WORKER_FAILURE_COOLDOWN_S: float = 30.0
 # 缓存键带版本号；判题语义变化时递增，避免旧进程/旧缓存复用错误结论
-VERDICT_CACHE_VERSION = 2
-VERDICT_CACHE_MAX = 512
+VERDICT_CACHE_VERSION: int = 2
+VERDICT_CACHE_MAX: int = 512
 
 
 class SymbolicVerdict(str, Enum):

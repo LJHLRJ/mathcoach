@@ -64,7 +64,7 @@ if TYPE_CHECKING:
     from ..tutor.dialog.models import FollowUpSpec
     from ..tutor.dialog.wording import FollowUpClient
 
-SESSION_SNAPSHOT_VERSION = 1
+SESSION_SNAPSHOT_VERSION: int = 1
 
 
 def build_follow_up(

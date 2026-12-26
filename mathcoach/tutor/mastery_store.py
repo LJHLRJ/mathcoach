@@ -13,9 +13,9 @@ from ..config import db_path
 from ..domain.bkt import BKTParams
 from .attempts import TeachingAttempt, apply_attempt
 
-SHADOW_DB_ENV = "MATHCOACH_KC_DB"
-SHADOW_DB_NAME = "kc-shadow.sqlite3"
-SHADOW_TABLE = "kc_mastery_shadow"
+SHADOW_DB_ENV: str = "MATHCOACH_KC_DB"
+SHADOW_DB_NAME: str = "kc-shadow.sqlite3"
+SHADOW_TABLE: str = "kc_mastery_shadow"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {SHADOW_TABLE} (
     kc_id TEXT PRIMARY KEY,

@@ -109,6 +109,6 @@ def test_latency_guards_are_wired() -> None:
     assert 'st.form(\n                "quiz_answer_form"' in source
     assert "rerun_fragment()" in source
     assert 'st.rerun(scope="fragment")' in components
-    assert 'WEEKLY_NARRATIVE_KEY = "weekly_report_narrative"' in source
+    assert 'WEEKLY_NARRATIVE_KEY: str = "weekly_report_narrative"' in source
     assert "RepositorySnapshot(st.session_state.repository)" in source
     assert "load_with_samples()" in source

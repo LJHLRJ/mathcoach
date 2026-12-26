@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import plotly.graph_objects as go
 
-DEFAULT_AX = 1.0
-DEFAULT_AY = 2.0
-DEFAULT_BX = 3.0
-DEFAULT_BY = 4.0
+DEFAULT_AX: float = 1.0
+DEFAULT_AY: float = 2.0
+DEFAULT_BX: float = 3.0
+DEFAULT_BY: float = 4.0
 
 
 def build_vector_sum_figure(

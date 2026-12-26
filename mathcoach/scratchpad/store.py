@@ -8,9 +8,9 @@ from pathlib import Path
 
 from ..config import db_path
 
-SCRATCH_DB_ENV = "MATHCOACH_SCRATCH_DB"
-SCRATCH_DB_NAME = "scratchpad.sqlite3"
-SCRATCH_TABLE = "scratch_entries"
+SCRATCH_DB_ENV: str = "MATHCOACH_SCRATCH_DB"
+SCRATCH_DB_NAME: str = "scratchpad.sqlite3"
+SCRATCH_TABLE: str = "scratch_entries"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {SCRATCH_TABLE} (
     exercise_id TEXT PRIMARY KEY,

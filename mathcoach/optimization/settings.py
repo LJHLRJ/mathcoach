@@ -20,10 +20,10 @@ from .models import (
     parse_bool,
 )
 
-KEY_ENABLED = "optimizer.enabled"
-KEY_FIRST_PROMPT_DONE = "optimizer.first_prompt_done"
-KEY_ACTIONS = "optimizer.actions"
-KEY_STRATEGY = "optimizer.strategy"
+KEY_ENABLED: str = "optimizer.enabled"
+KEY_FIRST_PROMPT_DONE: str = "optimizer.first_prompt_done"
+KEY_ACTIONS: str = "optimizer.actions"
+KEY_STRATEGY: str = "optimizer.strategy"
 
 DEFAULT_SERVICE_STATE: dict[str, Any] = {
     "installed": False,

@@ -8,8 +8,8 @@ from ..domain.learning_path import Recommendation
 from ..domain.models import KnowledgeCard
 from ..tutor.catalog import EXERCISE_KC, KC_BY_ID
 
-WEAK_KC_THRESHOLD = 0.6
-MAX_PROGRESS = 10
+WEAK_KC_THRESHOLD: float = 0.6
+MAX_PROGRESS: int = 10
 
 
 @dataclass(frozen=True)

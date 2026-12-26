@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 from ..domain.knowledge_tree import load_learning_card
 from ..domain.models import Exercise, KnowledgeCard
 
-SECTION_KEYS = ("explain", "concept", "example")
-SECTION_TITLES = {
+SECTION_KEYS: tuple[str, ...] = ("explain", "concept", "example")
+SECTION_TITLES: dict[str, str] = {
     "explain": "知识点讲解",
     "concept": "基础概念说明",
     "example": "典型例题分步解析",

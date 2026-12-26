@@ -125,15 +125,21 @@ def test_wrong_answer_shows_error_feedback(tmp_path, monkeypatch):
 def test_icon_constants_use_material_syntax():
     """图标常量使用 Material 语法。"""
     tree = ast.parse(ICONS_PATH.read_text(encoding="utf-8"))
-    constants = {
-        node.targets[0].id: node.value.value
-        for node in tree.body
-        if isinstance(node, ast.Assign)
-        and len(node.targets) == 1
-        and isinstance(node.targets[0], ast.Name)
-        and node.targets[0].id.startswith("ICON_")
-        and isinstance(node.value, ast.Constant)
-    }
+    constants = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        if (
+            len(targets) == 1
+            and isinstance(targets[0], ast.Name)
+            and targets[0].id.startswith("ICON_")
+            and isinstance(node.value, ast.Constant)
+        ):
+            constants[targets[0].id] = node.value.value
 
     assert constants
     for name, value in constants.items():

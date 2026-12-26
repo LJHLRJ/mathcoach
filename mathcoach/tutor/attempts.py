@@ -16,11 +16,11 @@ from ..domain.bkt import (
 )
 from ..domain.spaced_repetition import Quality
 
-PRETEST_WEIGHT = 0.0
-PRETEST_COUNTED_WEIGHT = 0.25
-IMMEDIATE_WEIGHT = 1.0
-DELAYED_WEIGHT = 1.0
-MAX_IMMEDIATE_DROP = 0.15
+PRETEST_WEIGHT: float = 0.0
+PRETEST_COUNTED_WEIGHT: float = 0.25
+IMMEDIATE_WEIGHT: float = 1.0
+DELAYED_WEIGHT: float = 1.0
+MAX_IMMEDIATE_DROP: float = 0.15
 
 
 @dataclass(frozen=True)

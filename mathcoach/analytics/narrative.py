@@ -10,8 +10,8 @@ from ..domain.models import ErrorType
 from .attribution import Attribution
 from .credentials import load_analysis_credentials
 
-ANALYSIS_PROMPT_VERSION = "analysis-1"
-REPORT_SCHEMA_VERSION = "analysis-report/1"
+ANALYSIS_PROMPT_VERSION: str = "analysis-1"
+REPORT_SCHEMA_VERSION: str = "analysis-report/1"
 
 ActionKind = Literal[
     "review_prerequisite",
@@ -21,7 +21,7 @@ ActionKind = Literal[
     "self_check",
 ]
 
-SYSTEM_ANALYST = (
+SYSTEM_ANALYST: str = (
     f"prompt_version={ANALYSIS_PROMPT_VERSION} 你是数学学习数据分析助手。"
     "只能使用输入的归因摘要，不得读取或推测原始作答文本；"
     "不得改变判分、错因枚举、BKT 或 FSRS 状态；"

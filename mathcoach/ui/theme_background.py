@@ -15,9 +15,9 @@ from ..config import db_path
 from ..domain.models import Consent
 from ..memory.settings_repo import SQLiteSettingsStore
 
-BACKGROUND_KEY = "background_theme"
-BACKGROUND_CACHE_KEY = "_background_theme_cache"
-BACKGROUND_OPTIONS = {
+BACKGROUND_KEY: str = "background_theme"
+BACKGROUND_CACHE_KEY: str = "_background_theme_cache"
+BACKGROUND_OPTIONS: dict[str, str] = {
     "none": "无背景",
     "paper": "纸张纹理",
     "dots": "点阵网格",

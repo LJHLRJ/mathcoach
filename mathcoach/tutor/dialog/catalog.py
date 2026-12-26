@@ -82,7 +82,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[3] / "content"
 
 
-DEFAULT_DIALOG_DIR = _content_root() / "dialog"
+DEFAULT_DIALOG_DIR: Path = _content_root() / "dialog"
 
 
 def default_verify(
@@ -188,5 +188,5 @@ def load_dialog_catalog(
     return DialogCatalog(specs=specs, errors=tuple(errors))
 
 
-CATALOG = load_dialog_catalog()
-SPECS = CATALOG.specs
+CATALOG: DialogCatalog = load_dialog_catalog()
+SPECS: Mapping[tuple[str, int], FollowUpSpec] = CATALOG.specs

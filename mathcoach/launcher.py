@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .console import configure_utf8_stdio
 
-SERVICE_FLAG = "--optimize-service"
+SERVICE_FLAG: str = "--optimize-service"
 
 
 def main() -> None:

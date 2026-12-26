@@ -11,11 +11,11 @@ from ..tutor.catalog import EXERCISE_KC, KC_BY_ID
 from ..tutor.kc_graph import KC_GRAPH, KCGraph
 from .kc_view import kc_card_ids
 
-DEFAULT_THRESHOLD = 0.5
-DEFAULT_MIN_SAMPLES = 2
-DEFAULT_CONFIDENCE = 0.7
-DEFAULT_LIMIT = 3
-MISTAKE_WINDOW_DAYS = 30
+DEFAULT_THRESHOLD: float = 0.5
+DEFAULT_MIN_SAMPLES: int = 2
+DEFAULT_CONFIDENCE: float = 0.7
+DEFAULT_LIMIT: int = 3
+MISTAKE_WINDOW_DAYS: int = 30
 
 
 @dataclass(frozen=True)

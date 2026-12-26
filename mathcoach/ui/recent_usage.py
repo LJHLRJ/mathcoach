@@ -12,14 +12,14 @@ from ..config import db_path
 from ..domain.models import Consent
 from ..memory.settings_repo import SQLiteSettingsStore
 
-RECENT_USAGE_KEY = "recent_usage"
-RECENT_USAGE_SESSION_KEY = "_recent_usage"
-MAX_RECENT_USAGE = 8
-MAX_ID_CHARS = 120
-MAX_LABEL_CHARS = 40
-KIND_MODE = "mode"
-KIND_KNOWLEDGE = "knowledge"
-ALLOWED_KINDS = (KIND_MODE, KIND_KNOWLEDGE)
+RECENT_USAGE_KEY: str = "recent_usage"
+RECENT_USAGE_SESSION_KEY: str = "_recent_usage"
+MAX_RECENT_USAGE: int = 8
+MAX_ID_CHARS: int = 120
+MAX_LABEL_CHARS: int = 40
+KIND_MODE: str = "mode"
+KIND_KNOWLEDGE: str = "knowledge"
+ALLOWED_KINDS: tuple[str, ...] = (KIND_MODE, KIND_KNOWLEDGE)
 
 
 @dataclass(frozen=True)

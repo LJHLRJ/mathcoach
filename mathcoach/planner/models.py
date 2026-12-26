@@ -19,7 +19,7 @@ class PlanReason(str, Enum):
     FALLBACK = "fallback"
 
 
-REASON_LABELS = {
+REASON_LABELS: dict[PlanReason, str] = {
     PlanReason.DUE_REVIEW: "到期复习",
     PlanReason.WEAK_KC: "薄弱知识点",
     PlanReason.REPEATED_ERROR: "重复错因",

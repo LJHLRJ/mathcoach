@@ -39,7 +39,7 @@ class ParsedAnswer(BaseModel):
 
 
 # 解析失败或离线模式的统一返回值
-UNPARSED = ParsedAnswer(normalized_value=None, confidence=0.0, reason="无法归一出答案")
+UNPARSED: ParsedAnswer = ParsedAnswer(normalized_value=None, confidence=0.0, reason="无法归一出答案")
 
 
 class Provider(Protocol):

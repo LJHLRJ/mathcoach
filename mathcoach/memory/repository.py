@@ -23,7 +23,7 @@ from ..domain.models import (
 from ..domain.spaced_repetition import Quality, quality_from_outcome
 from .scheduler import next_review
 
-DEFAULT_CONSENT = Consent(memory=True, mistake_book=True)
+DEFAULT_CONSENT: Consent = Consent(memory=True, mistake_book=True)
 
 
 @dataclass(frozen=True)

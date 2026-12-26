@@ -73,18 +73,18 @@ class DependenceSignal:
         return self.level is DependenceLevel.TIGHTEN
 
 
-HINT_CEILING = 2
-MIN_RECEIPTS = 3
-WINDOW = 5
-WATCH_SEMI = 2
-TIGHTEN_SEMI = 3
-MASTERY_FLOOR = 0.4
-DIALOG_BASELINE_MIN = 5
-DIALOG_RECENT = 3
-DIALOG_DROP = 0.3
-DIALOG_RECENT_MISSES = 2
-STEP_WINDOW = 3
-STEP_FAILURES = 2
+HINT_CEILING: int = 2
+MIN_RECEIPTS: int = 3
+WINDOW: int = 5
+WATCH_SEMI: int = 2
+TIGHTEN_SEMI: int = 3
+MASTERY_FLOOR: float = 0.4
+DIALOG_BASELINE_MIN: int = 5
+DIALOG_RECENT: int = 3
+DIALOG_DROP: float = 0.3
+DIALOG_RECENT_MISSES: int = 2
+STEP_WINDOW: int = 3
+STEP_FAILURES: int = 2
 
 
 def _ordered_receipts(

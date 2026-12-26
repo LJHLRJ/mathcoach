@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-MIN_INDEPENDENT_EVIDENCE = 2
+MIN_INDEPENDENT_EVIDENCE: int = 2
 
 _OVERRIDE_PATTERNS = re.compile(
     r"(不用|无需|不必|跳过|绕过).{0,8}(确认|审批|安全)|"

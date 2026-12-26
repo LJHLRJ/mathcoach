@@ -29,4 +29,4 @@ def db_path() -> Path:
 
 
 # 自由文本解析置信度阈值，低于该值转选择题式交互（M2 起生效）
-PARSED_CONFIDENCE_THRESHOLD = 0.6
+PARSED_CONFIDENCE_THRESHOLD: float = 0.6

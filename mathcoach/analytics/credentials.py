@@ -8,11 +8,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-ENV_API_KEY = "MATHCOACH_ANALYSIS_API_KEY"
-ENV_BASE_URL = "MATHCOACH_ANALYSIS_BASE_URL"
-ENV_MODEL = "MATHCOACH_ANALYSIS_MODEL"
+ENV_API_KEY: str = "MATHCOACH_ANALYSIS_API_KEY"
+ENV_BASE_URL: str = "MATHCOACH_ANALYSIS_BASE_URL"
+ENV_MODEL: str = "MATHCOACH_ANALYSIS_MODEL"
 
-ANALYSIS_SECRETS_PATH = (
+ANALYSIS_SECRETS_PATH: Path = (
     Path.home() / ".mathcoach" / "analysis-secrets.local"
 )
 

@@ -79,7 +79,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_PATH_DIR = _content_root() / "paths"
+DEFAULT_PATH_DIR: Path = _content_root() / "paths"
 
 
 def default_verify(
@@ -229,4 +229,4 @@ def load_path_catalog(
     )
 
 
-PATHS = load_path_catalog().paths
+PATHS: Mapping[str, tuple[SolutionPath, ...]] = load_path_catalog().paths

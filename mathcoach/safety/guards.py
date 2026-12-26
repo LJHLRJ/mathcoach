@@ -8,7 +8,7 @@ import re
 import unicodedata
 from typing import Any
 
-REFUSAL_TEXT = "这个请求我不能执行，我们回到数学练习。"
+REFUSAL_TEXT: str = "这个请求我不能执行，我们回到数学练习。"
 
 _ZERO_WIDTH = frozenset(
     "\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\ufeff"

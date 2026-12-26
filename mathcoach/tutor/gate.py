@@ -13,8 +13,8 @@ from .models import GateIssue, GateResult, LessonPlan, TeachingUnit
 
 VerifyFn = Callable[[str, str, frozenset[str]], SymbolicVerdict]
 
-MAX_SECTION_CHARS = 600
-MAX_SENTENCE_CHARS = 80
+MAX_SECTION_CHARS: int = 600
+MAX_SENTENCE_CHARS: int = 80
 _SENTENCE_SPLIT = re.compile(r"[。！？!?；;]")
 
 

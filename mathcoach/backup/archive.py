@@ -20,15 +20,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-BACKUP_FORMAT = "mathcoach-backup/1"
-ENCRYPTED_FORMAT = "mathcoach-backup-encrypted/1"
-ENCRYPTED_MAGIC = b"MATHCOACH-BACKUP-ENCRYPTED-V1\n"
-MANIFEST_NAME = "manifest.json"
-CIPHER_NAME = "aes-256-gcm"
-KDF_NAME = "scrypt"
-SCRYPT_N = 2**14
-SCRYPT_R = 8
-SCRYPT_P = 1
+BACKUP_FORMAT: str = "mathcoach-backup/1"
+ENCRYPTED_FORMAT: str = "mathcoach-backup-encrypted/1"
+ENCRYPTED_MAGIC: bytes = b"MATHCOACH-BACKUP-ENCRYPTED-V1\n"
+MANIFEST_NAME: str = "manifest.json"
+CIPHER_NAME: str = "aes-256-gcm"
+KDF_NAME: str = "scrypt"
+SCRYPT_N: int = 2**14
+SCRYPT_R: int = 8
+SCRYPT_P: int = 1
 _KEY_BYTES = 32
 _BACKUP_AAD = BACKUP_FORMAT.encode("utf-8")
 _STORE_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,31}$")

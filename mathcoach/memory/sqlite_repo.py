@@ -45,7 +45,7 @@ from .repository import (
 )
 from .scheduler import fsrs_params, next_review, scheduler_mode
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION: int = 5
 
 _SCHEMA = (
     """

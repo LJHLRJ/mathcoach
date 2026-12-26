@@ -15,9 +15,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .models import KnowledgeComponent, TeachingUnit
 
-KC_F1_ID = "kc-hs-trig-002-f1"
-KC_R1_ID = "kc-hs-trig-002-r1"
-KC_P1_ID = "kc-hs-trig-002-p1"
+KC_F1_ID: str = "kc-hs-trig-002-f1"
+KC_R1_ID: str = "kc-hs-trig-002-r1"
+KC_P1_ID: str = "kc-hs-trig-002-p1"
 
 
 class KCCatalogError(RuntimeError):
@@ -52,7 +52,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_KC_DIR = _content_root() / "kc"
+DEFAULT_KC_DIR: Path = _content_root() / "kc"
 
 
 def _read_yaml(path: Path) -> Any:
@@ -118,11 +118,11 @@ def load_catalog(directory: Path | None = None) -> KCCatalog:
     return KCCatalog(kcs=kcs, units=units, exercise_kc=exercise_kc)
 
 
-CATALOG = load_catalog()
-KC_BY_ID = CATALOG.kcs
-UNIT_TRIG_002 = CATALOG.units["unit-hs-trig-002"]
-EXERCISE_KC = CATALOG.exercise_kc
+CATALOG: KCCatalog = load_catalog()
+KC_BY_ID: Mapping[str, KnowledgeComponent] = CATALOG.kcs
+UNIT_TRIG_002: TeachingUnit = CATALOG.units["unit-hs-trig-002"]
+EXERCISE_KC: Mapping[str, tuple[str, ...]] = CATALOG.exercise_kc
 
-KC_F1 = KC_BY_ID[KC_F1_ID]
-KC_R1 = KC_BY_ID[KC_R1_ID]
-KC_P1 = KC_BY_ID[KC_P1_ID]
+KC_F1: KnowledgeComponent = KC_BY_ID[KC_F1_ID]
+KC_R1: KnowledgeComponent = KC_BY_ID[KC_R1_ID]
+KC_P1: KnowledgeComponent = KC_BY_ID[KC_P1_ID]

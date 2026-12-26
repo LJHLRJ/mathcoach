@@ -135,7 +135,7 @@ _TAN_SCENARIOS = tuple(
     for sin_num, sin_den, cos_num, cos_den in _TRIPLES
 )
 
-SCHEMA_IDENTITY = ProblemSchema(
+SCHEMA_IDENTITY: ProblemSchema = ProblemSchema(
     id="trig-square-identity/v1",
     kc_ids=("kc-hs-trig-002-f1",),
     kind=ExerciseKind.EXPR,
@@ -147,7 +147,7 @@ SCHEMA_IDENTITY = ProblemSchema(
     variables=("x",),
 )
 
-SCHEMA_QUADRANT = ProblemSchema(
+SCHEMA_QUADRANT: ProblemSchema = ProblemSchema(
     id="trig-quadrant-cos/v1",
     kc_ids=("kc-hs-trig-002-f1", "kc-hs-trig-002-p1"),
     kind=ExerciseKind.FILL,
@@ -164,7 +164,7 @@ SCHEMA_QUADRANT = ProblemSchema(
     validate=_valid_quadrant,
 )
 
-SCHEMA_TAN = ProblemSchema(
+SCHEMA_TAN: ProblemSchema = ProblemSchema(
     id="trig-quotient-tan/v1",
     kc_ids=("kc-hs-trig-002-r1",),
     kind=ExerciseKind.FILL,

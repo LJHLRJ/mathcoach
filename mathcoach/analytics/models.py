@@ -15,7 +15,7 @@ from ..domain.models import (
 )
 from .errors import ErrorCode
 
-ANALYSIS_SCHEMA_VERSION = "analysis-snapshot/1"
+ANALYSIS_SCHEMA_VERSION: str = "analysis-snapshot/1"
 
 
 class AnalysisRepository(Protocol):

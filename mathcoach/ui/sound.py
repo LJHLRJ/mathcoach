@@ -22,11 +22,11 @@ from ..config import db_path
 from ..domain.models import Consent
 from ..memory.settings_repo import SQLiteSettingsStore
 
-SOUND_ENABLED_KEY = "sound_enabled"
-FEEDBACK_ENABLED_KEY = "feedback_sounds_enabled"
-PENDING_KEY = "pending_feedback"
+SOUND_ENABLED_KEY: str = "sound_enabled"
+FEEDBACK_ENABLED_KEY: str = "feedback_sounds_enabled"
+PENDING_KEY: str = "pending_feedback"
 
-CUE_B64 = {
+CUE_B64: dict[str, str] = {
     "correct": (
         "SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD/+1DAAAAAAAAAAAAA"
         "AAAAAAAAAABJbmZvAAAADwAAACUAAB8EAA0NFBQUGhoaISEoKCgvLy81NTw8PENDQ0pKSlBQV1dX"

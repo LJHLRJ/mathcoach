@@ -33,7 +33,7 @@ from .archive import (
     read_backup_source,
 )
 
-BACKUP_EXTENSION = ".mcbak"
+BACKUP_EXTENSION: str = ".mcbak"
 _STORE_KEYS = (
     "main",
     "steps",

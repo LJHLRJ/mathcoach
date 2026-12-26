@@ -13,13 +13,13 @@ from typing import Any
 from ..safety.redlines import sanitize_text
 from .models import AuditEntry, MistakeEntry, Receipt, ReviewItem
 
-DEFAULT_DAILY_REVIEW_LIMIT = 0
-MAX_DAILY_REVIEW_LIMIT = 999
-DEFAULT_NEW_REVIEW_RATIO = 0
-SCHEDULER_MODES = frozenset({"fsrs", "sm2"})
-FONT_SIZES = frozenset({"small", "medium", "large"})
-THEME_MODES = frozenset({"light", "dark", "system"})
-SETTINGS_EXPORT_KEYS = frozenset({"ai_enabled", "daily_review_limit"})
+DEFAULT_DAILY_REVIEW_LIMIT: int = 0
+MAX_DAILY_REVIEW_LIMIT: int = 999
+DEFAULT_NEW_REVIEW_RATIO: int = 0
+SCHEDULER_MODES: frozenset[str] = frozenset({"fsrs", "sm2"})
+FONT_SIZES: frozenset[str] = frozenset({"small", "medium", "large"})
+THEME_MODES: frozenset[str] = frozenset({"light", "dark", "system"})
+SETTINGS_EXPORT_KEYS: frozenset[str] = frozenset({"ai_enabled", "daily_review_limit"})
 
 
 def _parse_bool(value: object) -> bool:
@@ -246,7 +246,7 @@ def export_json(
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
-RECEIPT_CSV_FIELDS = (
+RECEIPT_CSV_FIELDS: tuple[str, ...] = (
     "created_at",
     "card_id",
     "course",
@@ -257,7 +257,7 @@ RECEIPT_CSV_FIELDS = (
     "goal",
     "basis",
 )
-MISTAKE_CSV_FIELDS = (
+MISTAKE_CSV_FIELDS: tuple[str, ...] = (
     "created_at",
     "exercise_id",
     "card_id",
@@ -357,7 +357,7 @@ def export_markdown(
     return "\n".join(lines)
 
 
-AUDIT_CSV_FIELDS = ("id", "created_at", "op", "result")
+AUDIT_CSV_FIELDS: tuple[str, ...] = ("id", "created_at", "op", "result")
 
 
 def export_audit_csv(entries: Iterable[AuditEntry]) -> str:

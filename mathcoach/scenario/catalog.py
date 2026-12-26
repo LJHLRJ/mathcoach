@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,8 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .models import ScenarioCatalog, ScenarioParam, ScenarioSpec
 
-FIGURES = frozenset({"tangent_slope", "vector_sum"})
-FIGURE_PARAMS = {
+FIGURES: frozenset[str] = frozenset({"tangent_slope", "vector_sum"})
+FIGURE_PARAMS: dict[str, frozenset[str]] = {
     "tangent_slope": frozenset({"x0"}),
     "vector_sum": frozenset({"ax", "ay", "bx", "by"}),
 }
@@ -59,7 +60,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_SCENARIO_DIR = _content_root() / "scenario"
+DEFAULT_SCENARIO_DIR: Path = _content_root() / "scenario"
 
 
 def _read_yaml(path: Path) -> Any:
@@ -146,5 +147,5 @@ def load_scenario_catalog(
     return ScenarioCatalog(scenarios, tuple(errors))
 
 
-CATALOG = load_scenario_catalog()
-SCENARIOS = CATALOG.scenarios
+CATALOG: ScenarioCatalog = load_scenario_catalog()
+SCENARIOS: Mapping[str, ScenarioSpec] = CATALOG.scenarios

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .catalog import KC_BY_ID
 
-DEFAULT_GRAPH_FILE = "kc_prerequisites.yaml"
+DEFAULT_GRAPH_FILE: str = "kc_prerequisites.yaml"
 
 
 class KCGraphError(RuntimeError):
@@ -73,7 +73,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_GRAPH_PATH = _content_root() / DEFAULT_GRAPH_FILE
+DEFAULT_GRAPH_PATH: Path = _content_root() / DEFAULT_GRAPH_FILE
 
 
 def _read_yaml(path: Path) -> Any:
@@ -163,4 +163,4 @@ def load_kc_graph(path: Path | None = None) -> KCGraph:
     )
 
 
-KC_GRAPH = load_kc_graph()
+KC_GRAPH: KCGraph = load_kc_graph()

@@ -29,41 +29,41 @@ from ..config import db_path
 if TYPE_CHECKING:
     from ..domain.models import Consent
 
-SELF_CHECK_ENABLED_KEY = "security_self_check_enabled"
-SELF_CHECK_LAST_REPORT_KEY = "security_self_check_last_report"
-SELF_CHECK_LAST_RUN_KEY = "security_self_check_last_run"
-SELF_CHECK_SESSION_ENABLED_KEY = "_security_self_check_enabled"
-SELF_CHECK_SESSION_REPORT_KEY = "_security_self_check_report"
-SELF_CHECK_SESSION_LAST_RUN_KEY = "_security_self_check_last_run"
-SELF_CHECK_REPORT_VERSION = 1
-SELF_CHECK_BACKGROUND_INTERVAL_S = 24 * 60 * 60
-SELF_CHECK_MAX_FILES = 500
-SELF_CHECK_MAX_DEPTH = 2
-SELF_CHECK_MAX_SQLITE_BYTES = 64 * 1024 * 1024
+SELF_CHECK_ENABLED_KEY: str = "security_self_check_enabled"
+SELF_CHECK_LAST_REPORT_KEY: str = "security_self_check_last_report"
+SELF_CHECK_LAST_RUN_KEY: str = "security_self_check_last_run"
+SELF_CHECK_SESSION_ENABLED_KEY: str = "_security_self_check_enabled"
+SELF_CHECK_SESSION_REPORT_KEY: str = "_security_self_check_report"
+SELF_CHECK_SESSION_LAST_RUN_KEY: str = "_security_self_check_last_run"
+SELF_CHECK_REPORT_VERSION: int = 1
+SELF_CHECK_BACKGROUND_INTERVAL_S: int = 24 * 60 * 60
+SELF_CHECK_MAX_FILES: int = 500
+SELF_CHECK_MAX_DEPTH: int = 2
+SELF_CHECK_MAX_SQLITE_BYTES: int = 64 * 1024 * 1024
 
-RISK_LEVEL_HIGH = "high"
-RISK_LEVEL_MEDIUM = "medium"
-RISK_LEVEL_LOW = "low"
+RISK_LEVEL_HIGH: str = "high"
+RISK_LEVEL_MEDIUM: str = "medium"
+RISK_LEVEL_LOW: str = "low"
 RISK_LEVELS: tuple[str, ...] = (
     RISK_LEVEL_HIGH,
     RISK_LEVEL_MEDIUM,
     RISK_LEVEL_LOW,
 )
-RISK_LEVEL_LABELS = {
+RISK_LEVEL_LABELS: dict[str, str] = {
     RISK_LEVEL_HIGH: "高风险",
     RISK_LEVEL_MEDIUM: "中风险",
     RISK_LEVEL_LOW: "低风险",
 }
-RISK_LEVEL_ORDER = {
+RISK_LEVEL_ORDER: dict[str, int] = {
     RISK_LEVEL_HIGH: 0,
     RISK_LEVEL_MEDIUM: 1,
     RISK_LEVEL_LOW: 2,
 }
-REFERENCE_SUFFIX = "结果仅供参考"
-DISCLAIMER_TEXT = (
+REFERENCE_SUFFIX: str = "结果仅供参考"
+DISCLAIMER_TEXT: str = (
     "免责声明：本软件的风险检测结果仅作参考用途，不构成任何安全判定的最终依据。"
 )
-LOCAL_STORAGE_NOTICE = (
+LOCAL_STORAGE_NOTICE: str = (
     "所有扫描产生的检测数据与文件信息均仅保存在本机，不会上传至任何外部服务器。"
 )
 SUSPICIOUS_EXTENSIONS: frozenset[str] = frozenset(

@@ -10,13 +10,13 @@ from math import exp
 from typing import Mapping
 
 # FSRS 遗忘曲线常量：R(t, S) = (1 + FACTOR * t / S) ** DECAY
-FACTOR = 19 / 81
-DECAY = -0.5
-MIN_DIFFICULTY = 1.0
-MAX_DIFFICULTY = 10.0
-MIN_STABILITY = 0.1
-DEFAULT_DESIRED_RETENTION = 0.9
-DEFAULT_MAX_INTERVAL_DAYS = 365
+FACTOR: float = 19 / 81
+DECAY: float = -0.5
+MIN_DIFFICULTY: float = 1.0
+MAX_DIFFICULTY: float = 10.0
+MIN_STABILITY: float = 0.1
+DEFAULT_DESIRED_RETENTION: float = 0.9
+DEFAULT_MAX_INTERVAL_DAYS: int = 365
 
 # FSRS v4 默认的 17 个权重（w0..w16）
 DEFAULT_WEIGHTS: tuple[float, ...] = (
@@ -80,7 +80,7 @@ class FsrsParams:
             raise ValueError("max_interval_days 必须 >= 1")
 
 
-DEFAULT_PARAMS = FsrsParams()
+DEFAULT_PARAMS: FsrsParams = FsrsParams()
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:

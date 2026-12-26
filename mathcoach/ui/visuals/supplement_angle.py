@@ -6,9 +6,9 @@ import math
 import numpy as np
 import plotly.graph_objects as go
 
-DEFAULT_DEGREES = 30.0
-CIRCLE_POINTS = 180
-AXIS_LIMIT = 1.35
+DEFAULT_DEGREES: float = 30.0
+CIRCLE_POINTS: int = 180
+AXIS_LIMIT: float = 1.35
 _EPSILON = 1e-9
 
 

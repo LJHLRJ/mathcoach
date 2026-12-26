@@ -6,9 +6,9 @@ from typing import Sequence
 
 from ..steps.models import StepRun, StepVerdict
 
-DEFAULT_WINDOW = 3
-DEFAULT_MIN_RUNS = 3
-DEFAULT_MIN_FAILURES = 2
+DEFAULT_WINDOW: int = 3
+DEFAULT_MIN_RUNS: int = 3
+DEFAULT_MIN_FAILURES: int = 2
 
 
 @dataclass(frozen=True)

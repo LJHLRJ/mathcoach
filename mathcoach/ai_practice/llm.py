@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from .models import GeneratedQuestion
 
-DEFAULT_LLM_BUDGET_S = 1.5
+DEFAULT_LLM_BUDGET_S: float = 1.5
 _JSON_BLOCK = re.compile(r"\{.*\}", re.DOTALL)
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
 

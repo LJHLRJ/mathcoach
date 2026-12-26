@@ -9,12 +9,12 @@ import math
 import numpy as np
 import plotly.graph_objects as go
 
-DEFAULT_A = 3.0
-DEFAULT_B = 4.0
-DEFAULT_ANGLE_C = 90.0
-MIN_ANGLE_C = 1.0
-MAX_ANGLE_C = 179.0
-ARC_POINTS = 24
+DEFAULT_A: float = 3.0
+DEFAULT_B: float = 4.0
+DEFAULT_ANGLE_C: float = 90.0
+MIN_ANGLE_C: float = 1.0
+MAX_ANGLE_C: float = 179.0
+ARC_POINTS: int = 24
 _EPSILON = 1e-9
 
 

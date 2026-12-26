@@ -7,12 +7,12 @@ from .basis import basis_for_receipt
 from .hint_ladder import independence_for
 from .models import Exercise, KnowledgeCard, Receipt
 
-RESTATEMENT_COMPLETE = "完整"
-RESTATEMENT_PARTIAL = "部分"
-RESTATEMENT_SPARSE = "待补充"
+RESTATEMENT_COMPLETE: str = "完整"
+RESTATEMENT_PARTIAL: str = "部分"
+RESTATEMENT_SPARSE: str = "待补充"
 # 复述完整与部分的关键片段覆盖率门槛；片段总量少时容易波动，门槛取偏宽值
-RESTATEMENT_COMPLETE_MIN = 0.3
-RESTATEMENT_PARTIAL_MIN = 0.1
+RESTATEMENT_COMPLETE_MIN: float = 0.3
+RESTATEMENT_PARTIAL_MIN: float = 0.1
 
 _CJK_RUN = re.compile(r"[\u4e00-\u9fff]+")
 _ALNUM_RUN = re.compile(r"[a-z0-9]+")

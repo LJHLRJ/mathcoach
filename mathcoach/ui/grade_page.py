@@ -21,9 +21,9 @@ from ..memory.repository import Repository
 from ..memory.settings_repo import SQLiteSettingsStore
 from ..timeutil import end_of_local_day
 
-DEFAULT_GRADE_KEY = "default_grade"
+DEFAULT_GRADE_KEY: str = "default_grade"
 
-GRADE_LABELS = {
+GRADE_LABELS: dict[str, str] = {
     "all": "全部年级",
     "mixed": "mixed · 混合",
     "unclassified": "未分类",
@@ -35,7 +35,7 @@ for _index in range(1, 5):
 for _index in range(1, 4):
     GRADE_LABELS[f"m{_index}"] = f"m{_index} · 研究生 {_index} 年级"
 
-DIFFICULTY_LABELS = {
+DIFFICULTY_LABELS: dict[str, str] = {
     "all": "全部难度",
     "basic": "基础",
     "intermediate": "进阶",
@@ -43,9 +43,9 @@ DIFFICULTY_LABELS = {
     "challenge": "挑战",
     "unclassified": "未分类",
 }
-GRADE_OPTIONS = ("all",) + GRADE_VALUES + (UNCLASSIFIED,)
-DIFFICULTY_OPTIONS = ("all",) + DIFFICULTY_VALUES + (UNCLASSIFIED,)
-STAGE_ORDER = {"highschool": 0, "undergraduate": 1, "graduate": 2}
+GRADE_OPTIONS: tuple[str, ...] = ("all",) + GRADE_VALUES + (UNCLASSIFIED,)
+DIFFICULTY_OPTIONS: tuple[str, ...] = ("all",) + DIFFICULTY_VALUES + (UNCLASSIFIED,)
+STAGE_ORDER: dict[str, int] = {"highschool": 0, "undergraduate": 1, "graduate": 2}
 
 
 def grade_label(value: str) -> str:

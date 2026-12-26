@@ -7,8 +7,8 @@ from typing import Any
 
 from ..domain.models import Exercise, ExerciseKind
 
-UI_TYPES = ("选择", "填空", "计算", "应用题")
-DIFFICULTIES = ("基础", "进阶", "挑战")
+UI_TYPES: tuple[str, ...] = ("选择", "填空", "计算", "应用题")
+DIFFICULTIES: tuple[str, ...] = ("基础", "进阶", "挑战")
 KIND_FOR_UI: dict[str, ExerciseKind] = {
     "选择": ExerciseKind.CHOICE,
     "填空": ExerciseKind.FILL,

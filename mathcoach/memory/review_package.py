@@ -10,8 +10,8 @@ from ..timeutil import end_of_local_day
 from .repository import Repository
 from .scheduler import build_review_pack
 
-REVIEW_PACKAGE_SIZE = 5
-REVIEW_PACKAGE_LIMIT_S = 900
+REVIEW_PACKAGE_SIZE: int = 5
+REVIEW_PACKAGE_LIMIT_S: int = 900
 
 
 @dataclass(frozen=True)

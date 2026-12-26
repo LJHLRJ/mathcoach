@@ -12,7 +12,7 @@ from .models import ActionResult, OptimizationSettings, parse_bool
 from .rollback import record_changes
 from .settings import read_raw_values
 
-EXPERIENCE_PROFILE = "light"
+EXPERIENCE_PROFILE: str = "light"
 LIGHT_PROFILE: dict[str, Any] = {
     "dynamic_background_enabled": False,
     "celebrations_enabled": False,

@@ -200,23 +200,23 @@ if TYPE_CHECKING:
     from mathcoach.report import ExplainableReport
     from mathcoach.steps import StepAttempt, StepRecorder, StepSpec, StepVerdict
 
-CONTENT_ROOT = resolve_content_root(Path(__file__))
-MODE_SESSION = "陪练"
-MODE_GRADE = "按年级"
-MODE_DASHBOARD = "仪表盘"
-MODE_DAILY = "每日挑战"
-MODE_CHALLENGE = "挑战赛"
-MODE_PATH = "学习路径"
-MODE_WEEKLY = "周报"
-MODE_REVIEW = "智能复习包"
-MODE_VARIANTS = "错题变式"
-MODE_WORKSHEET = "可打印练习单"
-MODE_PLANNER = "智能练习册"
-MODE_EXPORT = "导出学习包"
-MODE_LEARN = "先学后做"
-MODE_AI = "AI 出题"
-MODE_EXAM = "模拟考试"
-MODES = (
+CONTENT_ROOT: Path = resolve_content_root(Path(__file__))
+MODE_SESSION: str = "陪练"
+MODE_GRADE: str = "按年级"
+MODE_DASHBOARD: str = "仪表盘"
+MODE_DAILY: str = "每日挑战"
+MODE_CHALLENGE: str = "挑战赛"
+MODE_PATH: str = "学习路径"
+MODE_WEEKLY: str = "周报"
+MODE_REVIEW: str = "智能复习包"
+MODE_VARIANTS: str = "错题变式"
+MODE_WORKSHEET: str = "可打印练习单"
+MODE_PLANNER: str = "智能练习册"
+MODE_EXPORT: str = "导出学习包"
+MODE_LEARN: str = "先学后做"
+MODE_AI: str = "AI 出题"
+MODE_EXAM: str = "模拟考试"
+MODES: tuple[str, ...] = (
     MODE_SESSION,
     MODE_GRADE,
     MODE_DASHBOARD,
@@ -380,7 +380,7 @@ def _representation_recorder() -> RepresentationRecorder | None:
     return RepresentationStoreRecorder()
 
 
-DEPENDENCE_SIGNAL_KEY = "dependence_signals"
+DEPENDENCE_SIGNAL_KEY: str = "dependence_signals"
 
 
 def _empty_dependence_signal(card_id: str) -> DependenceSignal:
@@ -460,7 +460,7 @@ def _cached_dependence_signal(card_id: str) -> DependenceSignal:
     return signal
 
 
-DEPENDENCE_REASON_LABELS = {
+DEPENDENCE_REASON_LABELS: dict[str, str] = {
     "semi_independent_streak": "最近几题提示用得较多",
     "semi_independent_density": "最近五题多数用到 L4/L5",
     "dialog_quality_drop": "最近追问命中率低于平时",
@@ -518,8 +518,8 @@ def _build_session_engine(card: KnowledgeCard) -> SessionEngine:
     )
 
 
-SESSION_SNAPSHOT_VERSION = 2
-SESSION_SNAPSHOT_TTL = timedelta(hours=24)
+SESSION_SNAPSHOT_VERSION: int = 2
+SESSION_SNAPSHOT_TTL: timedelta = timedelta(hours=24)
 
 
 def _session_repository() -> Repository | None:
@@ -902,7 +902,7 @@ def _render_step_insight(engine: SessionEngine, key: str) -> None:
         st.rerun()
 
 
-SCRATCH_MEMORY_PREFIX = "scratch_memory_"
+SCRATCH_MEMORY_PREFIX: str = "scratch_memory_"
 
 
 def _scratch_persistent() -> bool:
@@ -1352,7 +1352,7 @@ def _render_review_plan(repository: Repository) -> None:
             st.markdown(f"- {item.mistake.stem}（{item.mistake.error_type.value}）")
 
 
-STAGE_LABELS = {"highschool": "高中", "undergraduate": "本科", "graduate": "研究生"}
+STAGE_LABELS: dict[str, str] = {"highschool": "高中", "undergraduate": "本科", "graduate": "研究生"}
 
 
 def _render_card_selector() -> None:
@@ -2524,7 +2524,7 @@ def _render_session() -> None:
         _persist_active_session()
 
 
-KC_MASTERY_CACHE_KEY = "kc_mastery_snapshot"
+KC_MASTERY_CACHE_KEY: str = "kc_mastery_snapshot"
 
 
 def _invalidate_kc_mastery_cache() -> None:
@@ -3215,7 +3215,7 @@ def _render_learning_path() -> None:
                 )
 
 
-WEEKLY_NARRATIVE_KEY = "weekly_report_narrative"
+WEEKLY_NARRATIVE_KEY: str = "weekly_report_narrative"
 
 
 def _report_signature(report: ExplainableReport) -> tuple[object, ...]:

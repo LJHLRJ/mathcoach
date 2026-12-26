@@ -11,12 +11,12 @@ from ..safety.guards import REFUSAL_TEXT, detect_injection
 from .llm import DEFAULT_LLM_BUDGET_S, call_complete_with_budget, parse_json_payload
 from .models import AIHint, QAAnswer
 
-HINT_TITLES = {
+HINT_TITLES: dict[int, str] = {
     1: "思路方向提示",
     2: "关键步骤点拨",
     3: "部分推导过程",
 }
-MAX_AI_HINT_LEVEL = 3
+MAX_AI_HINT_LEVEL: int = 3
 
 _OFF_TOPIC = (
     "写诗",

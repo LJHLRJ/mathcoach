@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
 
-MIN_EASE = 1.3
-DEFAULT_EASE = 2.5
-DEFAULT_INTERVAL = 1
-MAX_INTERVAL_DAYS = 30
+MIN_EASE: float = 1.3
+DEFAULT_EASE: float = 2.5
+DEFAULT_INTERVAL: int = 1
+MAX_INTERVAL_DAYS: int = 30
 
 
 class Quality(int, Enum):

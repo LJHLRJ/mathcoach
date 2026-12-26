@@ -15,14 +15,14 @@ from ..config import db_path
 from ..domain.models import Consent
 from ..safety.redlines import sanitize_text
 
-STUDY_DB_ENV = "MATHCOACH_STUDY_DB"
-STUDY_DB_NAME = "study-signals.sqlite3"
-LEARNING_SECTIONS_TABLE = "learning_sections"
-LEARNING_DOUBTS_TABLE = "learning_doubts"
-AI_PAPERS_TABLE = "ai_papers"
-AI_ATTEMPTS_TABLE = "ai_attempts"
-AI_TUTOR_EVENTS_TABLE = "ai_tutor_events"
-STUDY_TABLES = (
+STUDY_DB_ENV: str = "MATHCOACH_STUDY_DB"
+STUDY_DB_NAME: str = "study-signals.sqlite3"
+LEARNING_SECTIONS_TABLE: str = "learning_sections"
+LEARNING_DOUBTS_TABLE: str = "learning_doubts"
+AI_PAPERS_TABLE: str = "ai_papers"
+AI_ATTEMPTS_TABLE: str = "ai_attempts"
+AI_TUTOR_EVENTS_TABLE: str = "ai_tutor_events"
+STUDY_TABLES: tuple[str, ...] = (
     LEARNING_SECTIONS_TABLE,
     LEARNING_DOUBTS_TABLE,
     AI_PAPERS_TABLE,
@@ -31,9 +31,9 @@ STUDY_TABLES = (
 )
 
 _SECTION_KEYS = ("explain", "concept", "example")
-STUDY_METRICS_PAPER_LIMIT = 10000
-STUDY_METRICS_ATTEMPT_LIMIT = 100000
-STUDY_METRICS_EVENT_LIMIT = 100000
+STUDY_METRICS_PAPER_LIMIT: int = 10000
+STUDY_METRICS_ATTEMPT_LIMIT: int = 100000
+STUDY_METRICS_EVENT_LIMIT: int = 100000
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {LEARNING_SECTIONS_TABLE} (

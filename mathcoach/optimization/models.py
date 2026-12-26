@@ -7,8 +7,8 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-SCHEMA_VERSION = 1
-MEGABYTE = 1024 * 1024
+SCHEMA_VERSION: int = 1
+MEGABYTE: int = 1024 * 1024
 
 
 class ActionId(str, Enum):
@@ -26,7 +26,7 @@ ACTION_ORDER: tuple[ActionId, ...] = (
     ActionId.SELF_HEAL,
     ActionId.EXPERIENCE,
 )
-ACTION_KEYS = frozenset(action.value for action in ACTION_ORDER)
+ACTION_KEYS: frozenset[str] = frozenset(action.value for action in ACTION_ORDER)
 
 
 @dataclass(frozen=True)

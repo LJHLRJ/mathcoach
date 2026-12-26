@@ -6,24 +6,24 @@ from dataclasses import dataclass
 from .knowledge_tree import KnowledgeTree
 from .models import ErrorType, Exercise, KnowledgeCard
 
-ERROR_REASONS = {
+ERROR_REASONS: dict[ErrorType, str] = {
     ErrorType.CONCEPT: "概念或前提还没理清",
     ErrorType.FORMULA: "公式结构或适用条件记混",
     ErrorType.CALCULATION: "数值或符号计算出现偏差",
     ErrorType.READING: "题干条件或选项读漏、看反",
     ErrorType.STEP_JUMP: "解题路径不完整或跳步",
 }
-ERROR_SUGGESTIONS = {
+ERROR_SUGGESTIONS: dict[ErrorType, str] = {
     ErrorType.CONCEPT: "先补齐先修概念，再回看当前知识点的定义与学习卡片。",
     ErrorType.FORMULA: "对照公式结构与适用条件，确认没有记混。",
     ErrorType.CALCULATION: "保留草稿逐步复算，重点检查代入与符号。",
     ErrorType.READING: "重读题干，标出已知条件和所求，再匹配当前知识点。",
     ErrorType.STEP_JUMP: "把解题步骤写全，按先修顺序逐步补齐。",
 }
-NO_PREREQUISITE_CONCEPT = (
+NO_PREREQUISITE_CONCEPT: str = (
     "回看当前知识点的定义与学习卡片，用自己的话复述关键条件。"
 )
-NO_PREREQUISITE_STEP = "把解题步骤写全，避免跳步。"
+NO_PREREQUISITE_STEP: str = "把解题步骤写全，避免跳步。"
 
 
 @dataclass(frozen=True)

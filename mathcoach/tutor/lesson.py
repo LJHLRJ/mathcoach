@@ -20,7 +20,7 @@ from .models import (
 )
 from .prompts import SYSTEM_LESSON, build_lesson_prompt
 
-LESSON_SCHEMA_VERSION = "lesson/1"
+LESSON_SCHEMA_VERSION: str = "lesson/1"
 
 
 class LessonClient(Protocol):

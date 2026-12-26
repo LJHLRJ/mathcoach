@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from ..tutor.catalog import KC_BY_ID
 from .models import StepSpec
 
-INPUT_KINDS = frozenset({"expr", "number", "sign", "order", "pair"})
+INPUT_KINDS: frozenset[str] = frozenset({"expr", "number", "sign", "order", "pair"})
 
 
 class StepCatalogError(RuntimeError):
@@ -70,7 +70,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_STEP_DIR = _content_root() / "steps"
+DEFAULT_STEP_DIR: Path = _content_root() / "steps"
 
 
 def _read_yaml(path: Path) -> Any:
@@ -163,5 +163,5 @@ def load_step_catalog(directory: Path | None = None) -> StepCatalog:
     return StepCatalog(specs=specs, errors=tuple(errors))
 
 
-CATALOG = load_step_catalog()
-STEP_SPECS = CATALOG.specs
+CATALOG: StepCatalog = load_step_catalog()
+STEP_SPECS: Mapping[str, tuple[StepSpec, ...]] = CATALOG.specs

@@ -5,10 +5,10 @@ from dataclasses import dataclass
 
 from ..domain.models import KnowledgeCard, MistakeEntry, Receipt, ReviewState, Stage
 
-STATUS_NOT_STARTED = "未开始"
-STATUS_LEARNING = "学习中"
-STATUS_REVIEW = "需复习"
-STATUS_DONE = "已完成"
+STATUS_NOT_STARTED: str = "未开始"
+STATUS_LEARNING: str = "学习中"
+STATUS_REVIEW: str = "需复习"
+STATUS_DONE: str = "已完成"
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,7 @@ from typing import Any, Protocol
 from ..config import db_path as default_db_path
 from ..domain.models import Consent
 
-SECRETS_PATH = Path.home() / ".mathcoach" / "secrets.local"
+SECRETS_PATH: Path = Path.home() / ".mathcoach" / "secrets.local"
 _SETTINGS_TABLE = """
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,

@@ -6,9 +6,9 @@ from collections.abc import Callable
 import numpy as np
 import plotly.graph_objects as go
 
-DEFAULT_X_RANGE = (-3.0, 3.0)
-DEFAULT_POINTS = 200
-DERIVATIVE_STEP = 1e-5
+DEFAULT_X_RANGE: tuple[float, float] = (-3.0, 3.0)
+DEFAULT_POINTS: int = 200
+DERIVATIVE_STEP: float = 1e-5
 
 
 def _numeric_derivative(func: Callable[[float], float], x0: float) -> float:

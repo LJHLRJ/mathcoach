@@ -14,9 +14,9 @@ from . import guard
 from .models import ActionResult
 from .strategy import current_utc
 
-ROLLBACK_STATE_VERSION = 1
+ROLLBACK_STATE_VERSION: int = 1
 # 只允许回滚这些应用内界面/动效设置，防止回滚写入任意配置
-ROLLBACK_KEYS = frozenset(
+ROLLBACK_KEYS: frozenset[str] = frozenset(
     {
         "dynamic_background_enabled",
         "celebrations_enabled",

@@ -38,7 +38,7 @@ from .components import (
 from .icons import ICON_INFO, ICON_PLAY
 from .layout import kpi_row
 
-SELF_CHECK_CSS = """
+SELF_CHECK_CSS: str = """
 <style>
 .mc-selfcheck-disclaimer {
   position: fixed;

@@ -18,27 +18,27 @@ try:
 except ImportError:  # Streamlit 1.59.0 在 scope 错误时抛 StreamlitAPIException
     _InvalidFragmentRerunError = None
 
-PRIMARY = "primary"
-SECONDARY = "secondary"
-DANGER = "danger"
+PRIMARY: str = "primary"
+SECONDARY: str = "secondary"
+DANGER: str = "danger"
 
-BUTTON_TYPES = {
+BUTTON_TYPES: dict[str, str] = {
     PRIMARY: "primary",
     SECONDARY: "secondary",
     DANGER: "secondary",
 }
-DANGER_KEY = "settings_clear_submit"
+DANGER_KEY: str = "settings_clear_submit"
 
-SKELETON_INLINE = 56
-SKELETON_CARD = 140
-SKELETON_PANEL = 220
-SKELETON_HEIGHTS = {
+SKELETON_INLINE: int = 56
+SKELETON_CARD: int = 140
+SKELETON_PANEL: int = 220
+SKELETON_HEIGHTS: dict[str, int] = {
     "inline": SKELETON_INLINE,
     "card": SKELETON_CARD,
     "panel": SKELETON_PANEL,
 }
 
-DANGER_CSS = f"""
+DANGER_CSS: str = f"""
 <style>
 .st-key-{DANGER_KEY} button {{
   color: #b42318;

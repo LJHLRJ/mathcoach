@@ -46,18 +46,18 @@ if TYPE_CHECKING:
     from ..llm import Provider
     from ..memory.repository import Repository
 
-EXPORT_PAYLOAD_KEY = "settings_export_payload"
-BACKUP_PAYLOAD_KEY = "settings_backup_payload"
-SCHEDULER_LABELS = {
+EXPORT_PAYLOAD_KEY: str = "settings_export_payload"
+BACKUP_PAYLOAD_KEY: str = "settings_backup_payload"
+SCHEDULER_LABELS: dict[str, str] = {
     "FSRS（当前默认）": "fsrs",
     "SM-2（兼容）": "sm2",
 }
-THEME_LABELS = {
+THEME_LABELS: dict[str, str] = {
     "浅色": "light",
     "深色": "dark",
     "跟随系统": "system",
 }
-RESOURCE_NOTICE = (
+RESOURCE_NOTICE: str = (
     "- 背景：Pattern Craft（MIT）\n"
     "- 动效背景：Radiant（MIT）\n"
     "- 庆祝动效：canvas-confetti（ISC）\n"
@@ -68,7 +68,7 @@ RESOURCE_NOTICE = (
     "handanim、bgvault、Quiz and Game Show Sound Effects、"
     "math-pattern-gen、tiks"
 )
-DISCLAIMER_TEXT = """## 免责声明
+DISCLAIMER_TEXT: str = """## 免责声明
 
 本项目集成的背景图案、音效与环境音来自第三方开源项目，其许可证以各项目仓库声明为准。我们已尽力核实许可证信息，但**不对第三方资源的版权状态作任何法律保证**，也不构成法律建议。
 

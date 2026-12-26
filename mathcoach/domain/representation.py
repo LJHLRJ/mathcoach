@@ -8,11 +8,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-CONSECUTIVE_WRONG_THRESHOLD = 2
-HINT_REQUEST_THRESHOLD = 1
-ELAPSED_RATIO_THRESHOLD = 1.5
-MISSING_STEPS_THRESHOLD = 2
-MIN_SIGNAL_KINDS = 2
+CONSECUTIVE_WRONG_THRESHOLD: int = 2
+HINT_REQUEST_THRESHOLD: int = 1
+ELAPSED_RATIO_THRESHOLD: float = 1.5
+MISSING_STEPS_THRESHOLD: int = 2
+MIN_SIGNAL_KINDS: int = 2
 
 
 class Representation(str, Enum):

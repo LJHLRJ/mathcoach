@@ -11,10 +11,10 @@ from ..config import db_path
 from ..safety.redlines import sanitize_text
 from .models import StepAttempt, StepRun, StepVerdict
 
-STEP_DB_ENV = "MATHCOACH_STEP_DB"
-STEP_DB_NAME = "step-signals.sqlite3"
-STEP_RUNS_TABLE = "step_runs"
-STEP_ATTEMPTS_TABLE = "step_attempts"
+STEP_DB_ENV: str = "MATHCOACH_STEP_DB"
+STEP_DB_NAME: str = "step-signals.sqlite3"
+STEP_RUNS_TABLE: str = "step_runs"
+STEP_ATTEMPTS_TABLE: str = "step_attempts"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {STEP_RUNS_TABLE} (
     id TEXT PRIMARY KEY,

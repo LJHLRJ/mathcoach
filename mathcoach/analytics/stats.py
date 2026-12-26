@@ -31,8 +31,8 @@ from .models import (
     MetricValue,
 )
 
-MINIMUM_SAMPLE = 5
-MASTERY_CHANGE_LIMIT = 5
+MINIMUM_SAMPLE: int = 5
+MASTERY_CHANGE_LIMIT: int = 5
 
 
 def _count(value: int, unit: str = "count") -> MetricValue:

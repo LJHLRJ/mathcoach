@@ -5,10 +5,10 @@
 """
 from .models import Independence
 
-START_LEVEL = 1          # 默认从 L1 起，不做零提示裸测
-MAX_REQUESTED_LEVEL = 4  # 学生要“步骤/答案”时最高到 L4
-MAX_LEVEL = 6            # L6 为复述/变式闭环
-INDEPENDENT_MAX_LEVEL = 3  # 用到 L4 及以上即记为半独立
+START_LEVEL: int = 1          # 默认从 L1 起，不做零提示裸测
+MAX_REQUESTED_LEVEL: int = 4  # 学生要“步骤/答案”时最高到 L4
+MAX_LEVEL: int = 6            # L6 为复述/变式闭环
+INDEPENDENT_MAX_LEVEL: int = 3  # 用到 L4 及以上即记为半独立
 
 
 def initial_level() -> int:

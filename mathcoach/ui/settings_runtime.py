@@ -18,8 +18,8 @@ if TYPE_CHECKING:
     from ..domain.models import Consent
     from ..domain.settings import AppSettings
 
-FONT_SIZE_LABELS = {"小": "small", "中": "medium", "大": "large"}
-FONT_SIZE_CSS = {
+FONT_SIZE_LABELS: dict[str, str] = {"小": "small", "中": "medium", "大": "large"}
+FONT_SIZE_CSS: dict[str, str] = {
     "small": "html{font-size:14px;}",
     "medium": "html{font-size:16px;}",
     "large": "html{font-size:18px;}",

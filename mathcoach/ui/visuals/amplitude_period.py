@@ -6,10 +6,10 @@ import math
 import numpy as np
 import plotly.graph_objects as go
 
-DEFAULT_AMPLITUDE = 2.0
-DEFAULT_OMEGA = 1.0
-SAMPLE_POINTS = 240
-MAX_X = 4.0 * math.pi
+DEFAULT_AMPLITUDE: float = 2.0
+DEFAULT_OMEGA: float = 1.0
+SAMPLE_POINTS: int = 240
+MAX_X: float = 4.0 * math.pi
 _EPSILON = 1e-9
 
 

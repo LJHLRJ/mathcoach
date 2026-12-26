@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -17,16 +17,16 @@ from ..tutor.catalog import KC_BY_ID
 from ..verify.symbolic import SymbolicVerdict, are_equivalent
 from .models import BoardCatalog, BoardFrameSpec
 
-FIGURES = frozenset({"wave", "cosine_rule"})
-FIGURE_PARAMS = {
+FIGURES: frozenset[str] = frozenset({"wave", "cosine_rule"})
+FIGURE_PARAMS: dict[str, frozenset[str]] = {
     "wave": frozenset({"amplitude", "omega"}),
     "cosine_rule": frozenset({"a", "b", "angle_c"}),
 }
-HIGHLIGHTS = {
+HIGHLIGHTS: dict[str, frozenset[str]] = {
     "wave": frozenset({"", "amplitude", "omega", "period"}),
     "cosine_rule": frozenset({"", "minus", "angle", "side_c"}),
 }
-DIALOG_LEVELS = frozenset({3, 4})
+DIALOG_LEVELS: frozenset[int] = frozenset({3, 4})
 VerifyFn = Callable[[str, str, frozenset[str]], SymbolicVerdict]
 
 
@@ -88,7 +88,7 @@ def _content_root() -> Path:
     return Path(__file__).resolve().parents[2] / "content"
 
 
-DEFAULT_BOARD_DIR = _content_root() / "board"
+DEFAULT_BOARD_DIR: Path = _content_root() / "board"
 
 
 def _read_yaml(path: Path) -> Any:
@@ -230,5 +230,5 @@ def load_board_catalog(
     return BoardCatalog(ordered, tuple(errors))
 
 
-CATALOG = load_board_catalog()
-BOARD_FRAMES = CATALOG.frames
+CATALOG: BoardCatalog = load_board_catalog()
+BOARD_FRAMES: Mapping[str, tuple[BoardFrameSpec, ...]] = CATALOG.frames

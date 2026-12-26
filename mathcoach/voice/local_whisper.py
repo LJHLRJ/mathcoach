@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .models import Transcription
 
-DEFAULT_MODEL = os.getenv("MATHCOACH_WHISPER_MODEL", "small")
+DEFAULT_MODEL: str = os.getenv("MATHCOACH_WHISPER_MODEL", "small")
 _MODEL_CACHE: dict[str, object] = {}
 
 

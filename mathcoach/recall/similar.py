@@ -19,9 +19,9 @@ from ..domain.models import (
 )
 from ..tutor.catalog import EXERCISE_KC
 
-DEFAULT_LIMIT = 5
-MAX_LIMIT = 5
-MIN_LIMIT = 3
+DEFAULT_LIMIT: int = 5
+MAX_LIMIT: int = 5
+MIN_LIMIT: int = 3
 _TRANSFER_SURFACE_MAX = 0.85
 _MIN_SURFACE = 0.2
 _CJK = re.compile(r"[\u4e00-\u9fff]+")

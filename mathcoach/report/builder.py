@@ -21,10 +21,10 @@ from .models import (
     ReportMetric,
 )
 
-WINDOW_DAYS = 7
-WEAK_THRESHOLD = 0.6
-MAX_CONCLUSIONS = 3
-MAX_EVIDENCE = 3
+WINDOW_DAYS: int = 7
+WEAK_THRESHOLD: float = 0.6
+MAX_CONCLUSIONS: int = 3
+MAX_EVIDENCE: int = 3
 
 
 def _anchor_from_mistake(entry: MistakeEntry) -> EvidenceAnchor:

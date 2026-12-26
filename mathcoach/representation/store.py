@@ -14,9 +14,9 @@ from ..config import db_path
 from ..domain.representation import Representation
 from .models import RepresentationEvent, RepresentationRecorder
 
-REPRESENTATION_DB_ENV = "MATHCOACH_REPRESENTATION_DB"
-REPRESENTATION_DB_NAME = "representation-signals.sqlite3"
-REPRESENTATION_TABLE = "representation_events"
+REPRESENTATION_DB_ENV: str = "MATHCOACH_REPRESENTATION_DB"
+REPRESENTATION_DB_NAME: str = "representation-signals.sqlite3"
+REPRESENTATION_TABLE: str = "representation_events"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {REPRESENTATION_TABLE} (
     id TEXT PRIMARY KEY,

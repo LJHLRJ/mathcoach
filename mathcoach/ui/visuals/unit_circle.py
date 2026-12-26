@@ -6,10 +6,10 @@ import math
 import numpy as np
 import plotly.graph_objects as go
 
-DEFAULT_DEGREES = 40.0
-CIRCLE_POINTS = 180
-AXIS_LIMIT = 1.3
-ARC_RADIUS = 0.28
+DEFAULT_DEGREES: float = 40.0
+CIRCLE_POINTS: int = 180
+AXIS_LIMIT: float = 1.3
+ARC_RADIUS: float = 0.28
 _EPSILON = 1e-9
 
 

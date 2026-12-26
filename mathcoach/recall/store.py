@@ -14,9 +14,9 @@ from uuid import uuid4
 from ..config import db_path
 from .similar import SimilarCandidate
 
-RECALL_DB_ENV = "MATHCOACH_RECALL_DB"
-RECALL_DB_NAME = "recall-signals.sqlite3"
-RECALL_TABLE = "recall_events"
+RECALL_DB_ENV: str = "MATHCOACH_RECALL_DB"
+RECALL_DB_NAME: str = "recall-signals.sqlite3"
+RECALL_TABLE: str = "recall_events"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {RECALL_TABLE} (
     id TEXT PRIMARY KEY,

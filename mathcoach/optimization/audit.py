@@ -16,10 +16,10 @@ from typing import Any
 from ..safety.redlines import sanitize_text
 from . import guard
 
-AUDIT_SCHEMA_VERSION = 1
-AUDIT_FILENAME = "audit.jsonl"
-MAX_TEXT_LENGTH = 240
-MAX_VALUE_LENGTH = 120
+AUDIT_SCHEMA_VERSION: int = 1
+AUDIT_FILENAME: str = "audit.jsonl"
+MAX_TEXT_LENGTH: int = 240
+MAX_VALUE_LENGTH: int = 120
 _GENESIS_HASH = "0" * 64
 
 EXPORT_FIELDS: tuple[str, ...] = (

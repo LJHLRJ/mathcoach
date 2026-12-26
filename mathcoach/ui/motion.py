@@ -19,14 +19,14 @@ from ..config import db_path
 from ..domain.models import Consent
 from ..memory.settings_repo import SQLiteSettingsStore
 
-DYNAMIC_BACKGROUND_KEY = "dynamic_background_enabled"
-DYNAMIC_BACKGROUND_CACHE_KEY = "_dynamic_background_cache"
-CELEBRATIONS_KEY = "celebrations_enabled"
-REDUCE_MOTION_KEY = "reduce_motion"
-CELEBRATION_CACHE_KEY = "_celebration_settings_cache"
-PENDING_CELEBRATION_KEY = "pending_celebration"
+DYNAMIC_BACKGROUND_KEY: str = "dynamic_background_enabled"
+DYNAMIC_BACKGROUND_CACHE_KEY: str = "_dynamic_background_cache"
+CELEBRATIONS_KEY: str = "celebrations_enabled"
+REDUCE_MOTION_KEY: str = "reduce_motion"
+CELEBRATION_CACHE_KEY: str = "_celebration_settings_cache"
+PENDING_CELEBRATION_KEY: str = "pending_celebration"
 
-CELEBRATION_IFRAME = (
+CELEBRATION_IFRAME: str = (
     '<iframe title="motion-confetti" '
     'src="/app/static/overlay/confetti.html" '
     'sandbox="allow-scripts" '
@@ -35,7 +35,7 @@ CELEBRATION_IFRAME = (
     'border:0;z-index:9999;pointer-events:none;"></iframe>'
 )
 
-MICRO_INTERACTIONS_CSS = """
+MICRO_INTERACTIONS_CSS: str = """
 <style>
 [data-testid="stMarkdown"]:has(style) {
   display: none !important;
@@ -82,7 +82,7 @@ canvas { opacity: 0.25 !important; }
 </script>
 """
 
-SHADER_HTML = {
+SHADER_HTML: dict[str, str] = {
     "dashboard": r'''<!DOCTYPE html>
 <html lang="en">
 <head>

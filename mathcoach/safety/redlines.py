@@ -11,7 +11,7 @@ from typing import Any
 
 from ..domain.models import Consent
 
-FULL_CONFIRMATION = "我确认执行此操作"
+FULL_CONFIRMATION: str = "我确认执行此操作"
 
 # 授权范围内的常规写入：consent 已开启时自动执行。
 ROUTINE_OPS: dict[str, str | None] = {
@@ -24,10 +24,10 @@ ROUTINE_OPS: dict[str, str | None] = {
     "consent": None,
 }
 # 导出、GitHub、打包等必须逐次确认。
-CONFIRMATION_OPS = frozenset(
+CONFIRMATION_OPS: frozenset[str] = frozenset(
     {"export", "batch_export", "github_draft", "github_write", "package", "download", "task_file"}
 )
-FORBIDDEN_DESTINATIONS = frozenset({"repo", "workspace", "git", "pages", "repository"})
+FORBIDDEN_DESTINATIONS: frozenset[str] = frozenset({"repo", "workspace", "git", "pages", "repository"})
 
 _SENSITIVE_KEYS = frozenset(
     {"token", "api_key", "apikey", "password", "secret", "authorization"}

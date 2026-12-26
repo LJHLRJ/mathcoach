@@ -19,14 +19,14 @@ from ..safety.redlines import (
     sanitize_text,
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-EXPORT_FILENAMES = (
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
+EXPORT_FILENAMES: tuple[str, ...] = (
     "learning_package.md",
     "receipts.md",
     "mistakes.md",
     "anki.tsv",
 )
-STAGE_LABELS = {"highschool": "高中", "undergraduate": "本科", "graduate": "研究生"}
+STAGE_LABELS: dict[str, str] = {"highschool": "高中", "undergraduate": "本科", "graduate": "研究生"}
 _EXPORT = "export"
 
 

@@ -8,20 +8,20 @@ from typing import Any
 
 import yaml
 
-DEFAULT_CONTENT_ROOT = Path(__file__).resolve().parents[2] / "content"
-DEFAULT_TREE_PATH = DEFAULT_CONTENT_ROOT / "knowledge_tree.yaml"
-STAGE_DIRS = ("highschool", "undergraduate", "graduate")
+DEFAULT_CONTENT_ROOT: Path = Path(__file__).resolve().parents[2] / "content"
+DEFAULT_TREE_PATH: Path = DEFAULT_CONTENT_ROOT / "knowledge_tree.yaml"
+STAGE_DIRS: tuple[str, ...] = ("highschool", "undergraduate", "graduate")
 
-K12_GRADES = tuple(f"g{index}" for index in range(1, 13))
-UNDERGRADUATE_GRADES = tuple(f"u{index}" for index in range(1, 5))
-GRADUATE_GRADES = tuple(f"m{index}" for index in range(1, 4))
-GRADE_VALUES = K12_GRADES + UNDERGRADUATE_GRADES + GRADUATE_GRADES + (
+K12_GRADES: tuple[str, ...] = tuple(f"g{index}" for index in range(1, 13))
+UNDERGRADUATE_GRADES: tuple[str, ...] = tuple(f"u{index}" for index in range(1, 5))
+GRADUATE_GRADES: tuple[str, ...] = tuple(f"m{index}" for index in range(1, 4))
+GRADE_VALUES: tuple[str, ...] = K12_GRADES + UNDERGRADUATE_GRADES + GRADUATE_GRADES + (
     "mixed",
 )
-DIFFICULTY_VALUES = ("basic", "intermediate", "advanced", "challenge")
-UNCLASSIFIED = "unclassified"
-VALID_GRADES = frozenset(GRADE_VALUES) | {UNCLASSIFIED}
-VALID_DIFFICULTIES = frozenset(DIFFICULTY_VALUES) | {UNCLASSIFIED}
+DIFFICULTY_VALUES: tuple[str, ...] = ("basic", "intermediate", "advanced", "challenge")
+UNCLASSIFIED: str = "unclassified"
+VALID_GRADES: frozenset[str] = frozenset(GRADE_VALUES) | {UNCLASSIFIED}
+VALID_DIFFICULTIES: frozenset[str] = frozenset(DIFFICULTY_VALUES) | {UNCLASSIFIED}
 
 
 class GradeIndexError(RuntimeError):

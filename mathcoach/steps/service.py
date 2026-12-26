@@ -18,7 +18,7 @@ from .models import (
 )
 from .store import StepStore
 
-FAST_STEP_SECONDS = 120.0
+FAST_STEP_SECONDS: float = 120.0
 
 
 class StepRecorder:

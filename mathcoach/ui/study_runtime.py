@@ -12,8 +12,8 @@ from ..study import (
 )
 from ..study.store import StudyStoreProtocol
 
-STUDY_STORE_KEY = "_study_store"
-STUDY_STORE_CONSENT_KEY = "_study_store_consent"
+STUDY_STORE_KEY: str = "_study_store"
+STUDY_STORE_CONSENT_KEY: str = "_study_store_consent"
 
 
 def get_study_store(consent: Consent) -> StudyStoreProtocol:

@@ -30,20 +30,20 @@ from .icons import ICON_PLAY
 from .recent_usage import KIND_KNOWLEDGE, record_recent_usage
 from .visuals.registry import kc_visuals_for_exercises, render_kc_visual
 
-LEARNING_CARDS_ENABLED_KEY = "learning_cards_enabled"
-READY_THRESHOLD = 0.6
-FAVORITES_KEY = "knowledge_favorites"
-RECENT_KEY = "knowledge_recent"
-FAVORITES_SESSION_KEY = "_knowledge_favorites"
-RECENT_SESSION_KEY = "_knowledge_recent"
-SEARCH_QUERY_KEY = "knowledge_search_query"
-STAGE_FILTER_KEY = "knowledge_stage_filter"
-STATUS_FILTER_KEY = "knowledge_status_filter"
-STAGE_ALL = "全部学段"
-STATUS_ALL = "全部状态"
-STATUS_OPTIONS = (STATUS_ALL, "未开始", "学习中", "待复习", "已熟练")
-MAX_SEARCH_QUERY_CHARS = 80
-MAX_RECENT_NODES = 6
+LEARNING_CARDS_ENABLED_KEY: str = "learning_cards_enabled"
+READY_THRESHOLD: float = 0.6
+FAVORITES_KEY: str = "knowledge_favorites"
+RECENT_KEY: str = "knowledge_recent"
+FAVORITES_SESSION_KEY: str = "_knowledge_favorites"
+RECENT_SESSION_KEY: str = "_knowledge_recent"
+SEARCH_QUERY_KEY: str = "knowledge_search_query"
+STAGE_FILTER_KEY: str = "knowledge_stage_filter"
+STATUS_FILTER_KEY: str = "knowledge_status_filter"
+STAGE_ALL: str = "全部学段"
+STATUS_ALL: str = "全部状态"
+STATUS_OPTIONS: tuple[str, ...] = (STATUS_ALL, "未开始", "学习中", "待复习", "已熟练")
+MAX_SEARCH_QUERY_CHARS: int = 80
+MAX_RECENT_NODES: int = 6
 
 
 @dataclass(frozen=True)

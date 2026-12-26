@@ -14,17 +14,17 @@ from ..domain.models import Consent
 from ..memory.settings_repo import SQLiteSettingsStore
 from .components import DANGER_CSS
 
-LAYOUT_DENSITY_KEY = "layout_density"
-DENSITY_COMFORTABLE = "comfortable"
-DENSITY_COMPACT = "compact"
-DENSITY_OPTIONS = {
+LAYOUT_DENSITY_KEY: str = "layout_density"
+DENSITY_COMFORTABLE: str = "comfortable"
+DENSITY_COMPACT: str = "compact"
+DENSITY_OPTIONS: dict[str, str] = {
     DENSITY_COMFORTABLE: "宽松",
     DENSITY_COMPACT: "紧凑",
 }
 
 # 局部补充：内容区宽度、卡片阴影、主按钮 hover。
 # 不重写 Streamlit 组件，所有颜色与间距均为常量。
-THEME_CSS = """
+THEME_CSS: str = """
 <style>
 [data-testid="stMarkdown"]:has(style) {
   display: none !important;
@@ -82,7 +82,7 @@ button[kind="primaryFormSubmit"]:hover {
 </style>
 """
 
-COMPACT_DENSITY_CSS = """
+COMPACT_DENSITY_CSS: str = """
 <style>
 [data-testid="stVerticalBlock"] {
   gap: .65rem;

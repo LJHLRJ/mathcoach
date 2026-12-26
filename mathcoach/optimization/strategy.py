@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from .models import ActionId, OptimizationSettings, StrategyParams, parse_bool
 
-DEFAULT_STRATEGY = StrategyParams()
+DEFAULT_STRATEGY: StrategyParams = StrategyParams()
 
 
 def current_utc(now: datetime | None = None) -> datetime:

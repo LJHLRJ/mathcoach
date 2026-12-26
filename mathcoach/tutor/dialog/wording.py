@@ -15,11 +15,11 @@ from typing import Protocol, cast
 
 from .models import FollowUpSpec, FollowUpWording
 
-PROMPT_VERSION = "dialog-follow-up-1"
-MAX_PROMPT_CHARS = 160
+PROMPT_VERSION: str = "dialog-follow-up-1"
+MAX_PROMPT_CHARS: int = 160
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
 
-SYSTEM_FOLLOW_UP = (
+SYSTEM_FOLLOW_UP: str = (
     f"prompt_version={PROMPT_VERSION} 你只改写数学追问的问法。"
     "追问涉及的数学内容（数字、表达式、中间结果、答案）已由确定性代码给出，"
     "你不得新增、删除或修改任何数学内容；不得在追问中给出最终答案。"

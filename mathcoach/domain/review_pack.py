@@ -4,12 +4,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TypeVar
 
-T = TypeVar("T")
+T: TypeVar = TypeVar("T")
 
-DUE_QUOTA = 3
-GAP_QUOTA = 1
-VARIANT_QUOTA = 1
-DEFAULT_TOTAL = 5
+DUE_QUOTA: int = 3
+GAP_QUOTA: int = 1
+VARIANT_QUOTA: int = 1
+DEFAULT_TOTAL: int = 5
 
 
 def compose(

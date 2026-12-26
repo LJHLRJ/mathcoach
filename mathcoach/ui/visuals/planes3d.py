@@ -5,8 +5,8 @@ import numpy as np
 import plotly.graph_objects as go
 
 Plane = tuple[float, float, float, float]
-DEFAULT_RANGE = (-5.0, 5.0)
-DEFAULT_POINTS = 40
+DEFAULT_RANGE: tuple[float, float] = (-5.0, 5.0)
+DEFAULT_POINTS: int = 40
 
 
 def _plane_grid(

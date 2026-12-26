@@ -13,13 +13,13 @@ from typing import Any
 
 import yaml
 
-DEFAULT_TREE_PATH = (
+DEFAULT_TREE_PATH: Path = (
     Path(__file__).resolve().parents[2] / "content" / "knowledge_tree.yaml"
 )
-LEARNING_CARDS_DIR = (
+LEARNING_CARDS_DIR: Path = (
     Path(__file__).resolve().parents[2] / "content" / "learning_cards"
 )
-UNMAPPED = "unmapped"
+UNMAPPED: str = "unmapped"
 
 
 class KnowledgeTreeError(RuntimeError):

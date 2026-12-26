@@ -18,9 +18,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-ENCRYPTION_ENV = "MATHCOACH_SECRETS_ENCRYPTION"
-ENCRYPTION_DPAPI = "dpapi"
-DPAPI_ENVELOPE_FORMAT = "dpapi-v1"
+ENCRYPTION_ENV: str = "MATHCOACH_SECRETS_ENCRYPTION"
+ENCRYPTION_DPAPI: str = "dpapi"
+DPAPI_ENVELOPE_FORMAT: str = "dpapi-v1"
 _SUPPORTED_ENVELOPES = frozenset({DPAPI_ENVELOPE_FORMAT})
 _CRYPTPROTECT_UI_FORBIDDEN = 0x1
 

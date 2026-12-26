@@ -11,7 +11,7 @@ import yaml
 from .spaced_repetition import Quality
 
 # 提示后答对只按一半的学习增益计入掌握概率；独立答对与答错保持标准 BKT 更新
-HINTED_CORRECT_WEIGHT = 0.5
+HINTED_CORRECT_WEIGHT: float = 0.5
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:
@@ -36,7 +36,7 @@ class BKTParams:
                 raise ValueError(f"{name} 必须在 [0, 1] 内")
 
 
-DEFAULT_BKT_PARAMS = BKTParams()
+DEFAULT_BKT_PARAMS: BKTParams = BKTParams()
 
 
 def initial_mastery(params: BKTParams = DEFAULT_BKT_PARAMS) -> float:

@@ -23,9 +23,9 @@ from ..safety.redlines import (
     assert_write_allowed,
 )
 
-DAILY_QUESTION_COUNT = 5
-DAILY_TIME_LIMIT_S = 300
-SIMILAR_PRACTICE_SIZE = 2
+DAILY_QUESTION_COUNT: int = 5
+DAILY_TIME_LIMIT_S: int = 300
+SIMILAR_PRACTICE_SIZE: int = 2
 
 
 @dataclass(frozen=True)
@@ -357,7 +357,7 @@ def save_daily_result(
     return result
 
 
-DAILY_SNAPSHOT_VERSION = 1
+DAILY_SNAPSHOT_VERSION: int = 1
 
 
 def daily_state_to_snapshot(state: DailyState) -> dict[str, object]:

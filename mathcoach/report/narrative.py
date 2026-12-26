@@ -12,12 +12,12 @@ from pydantic import BaseModel, ConfigDict
 from .models import ExplainableReport, ReportConclusion
 from .render import render_report_markdown
 
-PROMPT_VERSION = "report-narrative-1"
-MAX_SECTION_CHARS = 160
+PROMPT_VERSION: str = "report-narrative-1"
+MAX_SECTION_CHARS: int = 160
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
 _CAUSAL_MARKERS = ("因为", "所以", "导致", "由于", "因此")
 
-SYSTEM_REPORT = (
+SYSTEM_REPORT: str = (
     f"prompt_version={PROMPT_VERSION} 你只改写学情报告的措辞。"
     "必须为给定的每个 conclusion_id 输出一段话，不得新增或删除结论；"
     "不得新增数字、卡片、知识点或因果判断；只能使用给出的指标。"

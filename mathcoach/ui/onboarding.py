@@ -12,9 +12,9 @@ from ..memory.repository import Repository
 from ..memory.settings_repo import SQLiteSettingsStore
 from .icons import ICON_CHECK, ICON_INFO
 
-ONBOARDING_KEY = "onboarding_seen"
-SESSION_COMPLETED = "onboarding_first_use_done"
-SESSION_DISMISSED = "onboarding_dismissed"
+ONBOARDING_KEY: str = "onboarding_seen"
+SESSION_COMPLETED: str = "onboarding_first_use_done"
+SESSION_DISMISSED: str = "onboarding_dismissed"
 
 
 def _is_guest(consent: Consent) -> bool:

@@ -10,9 +10,9 @@ from fractions import Fraction
 
 from .models import DialogOutcome, FollowUpSpec
 
-HIT_COVERAGE = 0.8
-PARTIAL_COVERAGE = 0.3
-PARTIAL_RELATIVE = 0.01
+HIT_COVERAGE: float = 0.8
+PARTIAL_COVERAGE: float = 0.3
+PARTIAL_RELATIVE: float = 0.01
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
 _EXPONENT = re.compile(r"\^\d+(?:\.\d+)?")
 _TOKEN = re.compile(

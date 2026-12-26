@@ -18,8 +18,8 @@ from ..domain.models import (
 from ..memory.repository import Repository
 from ..timeutil import end_of_local_day
 
-DEFAULT_COUNT = 10
-MAX_COUNT = 30
+DEFAULT_COUNT: int = 10
+MAX_COUNT: int = 30
 
 
 class WorksheetSource(str, Enum):

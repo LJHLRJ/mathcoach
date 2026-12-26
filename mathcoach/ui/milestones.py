@@ -12,9 +12,9 @@ if TYPE_CHECKING:
     from ..session.daily import DailyState
     from ..session.engine import SessionEngine
 
-FIVE_KEY = "celebration_five_correct"
-REVIEW_KEY = "celebration_review_complete"
-MISTAKES_KEY = "celebration_mistakes_cleared"
+FIVE_KEY: str = "celebration_five_correct"
+REVIEW_KEY: str = "celebration_review_complete"
+MISTAKES_KEY: str = "celebration_mistakes_cleared"
 
 
 def celebrate_five_correct(engine: SessionEngine, consent: Consent) -> bool:

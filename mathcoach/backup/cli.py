@@ -17,7 +17,7 @@ from .service import (
     restore_backup,
 )
 
-PASSPHRASE_ENV = "MATHCOACH_BACKUP_PASSPHRASE"
+PASSPHRASE_ENV: str = "MATHCOACH_BACKUP_PASSPHRASE"
 
 
 def _passphrase(required: bool) -> str | None:

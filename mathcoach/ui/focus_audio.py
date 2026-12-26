@@ -14,7 +14,7 @@ from ..memory.settings_repo import SQLiteSettingsStore
 from .components import PRIMARY, button_kwargs
 from .icons import ICON_ERROR, ICON_INFO
 
-FOCUS_ENABLED_KEY = "focus_audio_enabled"
+FOCUS_ENABLED_KEY: str = "focus_audio_enabled"
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class FocusSource:
     license_note: str
 
 
-FOCUS_SOURCES = (
+FOCUS_SOURCES: tuple[FocusSource, ...] = (
     FocusSource(
         name="Noisekun",
         url="https://noisekun.com",

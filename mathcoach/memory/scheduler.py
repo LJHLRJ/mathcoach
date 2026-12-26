@@ -28,8 +28,8 @@ if TYPE_CHECKING:
     from ..session.daily import DailyQuestion
     from .repository import Repository
 
-REVIEW_LIMIT = 3
-MASTERY_STREAK = 2
+REVIEW_LIMIT: int = 3
+MASTERY_STREAK: int = 2
 
 
 def scheduler_mode() -> str:

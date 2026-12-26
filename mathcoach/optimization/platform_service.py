@@ -24,12 +24,12 @@ from . import settings as settings_store
 from .audit import AuditLog
 from .strategy import current_utc
 
-WINDOWS_TASK_NAME = "MathCoachOptimization"
-MACOS_LABEL = "com.mathcoach.optimizer"
-LINUX_SERVICE_NAME = "mathcoach-optimizer.service"
-LINUX_TIMER_NAME = "mathcoach-optimizer.timer"
-MIN_INTERVAL_MINUTES = 15
-MAX_INTERVAL_MINUTES = 720
+WINDOWS_TASK_NAME: str = "MathCoachOptimization"
+MACOS_LABEL: str = "com.mathcoach.optimizer"
+LINUX_SERVICE_NAME: str = "mathcoach-optimizer.service"
+LINUX_TIMER_NAME: str = "mathcoach-optimizer.timer"
+MIN_INTERVAL_MINUTES: int = 15
+MAX_INTERVAL_MINUTES: int = 720
 
 Runner = Callable[..., Any]
 

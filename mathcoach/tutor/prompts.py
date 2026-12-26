@@ -7,10 +7,10 @@ from collections.abc import Mapping, Sequence
 from .catalog import KC_BY_ID
 from .models import QuestionDraft, TeachingUnit
 
-LESSON_PROMPT_VERSION = "tutor-lesson-1"
-QUESTION_PROMPT_VERSION = "tutor-question-1"
+LESSON_PROMPT_VERSION: str = "tutor-lesson-1"
+QUESTION_PROMPT_VERSION: str = "tutor-question-1"
 
-SYSTEM_LESSON = (
+SYSTEM_LESSON: str = (
     f"prompt_version={LESSON_PROMPT_VERSION} 你是数学教案编写助手。"
     "只输出严格 JSON，不输出 Markdown。"
     "必须覆盖输入中的每一个目标 KC；每个 KC 至少包含一段讲解、"
@@ -19,7 +19,7 @@ SYSTEM_LESSON = (
     "数学断言只能使用输入给出的可验证断言。"
 )
 
-SYSTEM_QUESTION = (
+SYSTEM_QUESTION: str = (
     f"prompt_version={QUESTION_PROMPT_VERSION} 你只改写题目的语言表达。"
     "不得改变参数、条件、答案或解题步骤；"
     "不得在题干中泄露答案；"

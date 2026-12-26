@@ -14,9 +14,9 @@ from ...config import db_path
 from ...safety.redlines import sanitize_text
 from .models import DialogEvent, DialogEventKind
 
-DIALOG_DB_ENV = "MATHCOACH_DIALOG_DB"
-DIALOG_DB_NAME = "dialog-signals.sqlite3"
-DIALOG_TABLE = "dialog_events"
+DIALOG_DB_ENV: str = "MATHCOACH_DIALOG_DB"
+DIALOG_DB_NAME: str = "dialog-signals.sqlite3"
+DIALOG_TABLE: str = "dialog_events"
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS {DIALOG_TABLE} (
     id TEXT PRIMARY KEY,

@@ -5,8 +5,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Callable
 
-LATEST_RELEASE_URL = "https://api.github.com/repos/LJHLRJ/mathcoach/releases/latest"
-DEFAULT_TIMEOUT_S = 3.0
+LATEST_RELEASE_URL: str = "https://api.github.com/repos/LJHLRJ/mathcoach/releases/latest"
+DEFAULT_TIMEOUT_S: float = 3.0
 Fetcher = Callable[[str, float], dict[str, object]]
 
 

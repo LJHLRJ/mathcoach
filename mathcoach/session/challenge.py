@@ -16,8 +16,8 @@ from .daily import (
     elapsed_seconds,
 )
 
-CHALLENGE_QUESTION_COUNT = 10
-CHALLENGE_TIME_LIMIT_S = 300
+CHALLENGE_QUESTION_COUNT: int = 10
+CHALLENGE_TIME_LIMIT_S: int = 300
 
 
 def build_challenge_state(
