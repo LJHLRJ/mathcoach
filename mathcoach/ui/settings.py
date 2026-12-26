@@ -560,6 +560,12 @@ def _reset_session_after_restore() -> None:
         "_background_theme_cache",
         "_dynamic_background_cache",
         "_celebration_settings_cache",
+        "_security_self_check_enabled",
+        "_security_self_check_report",
+        "_security_self_check_last_run",
+        "_self_check_bg_checked",
+        "_self_check_bg_started",
+        "_self_check_bg_notified",
         BACKUP_PAYLOAD_KEY,
     ):
         st.session_state.pop(key, None)
@@ -973,6 +979,7 @@ def render_settings_page(
     from ..llm import OfflineProvider
     from .focus_audio import render_focus_audio
     from .optimization import render_optimization_section
+    from .security_self_check import render_security_self_check_section
 
     st.subheader("设置")
     _render_notices()
@@ -1115,6 +1122,7 @@ def render_settings_page(
     _render_review_ratio_form(repository, consent, settings)
     _render_export(repository, consent)
     _render_backup_section(repository, consent)
+    render_security_self_check_section(consent, repository=repository)
     _render_clear(repository, consent)
     _render_audit(repository, consent)
     _render_dev_panel(consent, settings)

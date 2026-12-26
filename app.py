@@ -3906,6 +3906,50 @@ with tabs[3]:
 # 首次启动询问放在主标签页之后，避免打乱主流程按钮与控件的既有顺序
 render_optimizer_first_run_prompt(st.session_state.repository)
 
+
+def _maybe_schedule_self_check() -> None:
+    """按设置启动一次低优先级后台自检线程，不阻塞主界面。"""
+    if st.session_state.get("_self_check_bg_checked"):
+        return
+    st.session_state["_self_check_bg_checked"] = True
+    try:
+        from mathcoach.security.self_check import (
+            maybe_start_background_self_check,
+        )
+
+        if maybe_start_background_self_check(st.session_state.consent):
+            st.session_state["_self_check_bg_started"] = True
+    except Exception:
+        pass
+
+
+def _maybe_notify_self_check_background() -> None:
+    """后台自检完成后在后续重跑时用 toast 提示摘要。"""
+    if not st.session_state.get("_self_check_bg_started"):
+        return
+    if st.session_state.get("_self_check_bg_notified"):
+        return
+    try:
+        from mathcoach.security.self_check import (
+            load_last_report,
+            notification_body,
+        )
+
+        report = load_last_report(st.session_state.consent)
+    except Exception:
+        return
+    if report is None or report.trigger != "background":
+        return
+    st.session_state["_self_check_bg_notified"] = True
+    try:
+        st.toast(notification_body(report).replace("\n", " "))
+    except Exception:
+        pass
+
+
+_maybe_schedule_self_check()
+_maybe_notify_self_check_background()
+
 play_pending_feedback(st.session_state.consent)
 play_pending_celebration(st.session_state.consent)
 inject_micro_interactions(st.session_state.consent)
