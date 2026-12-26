@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from .audit import AuditLog
-from .engine import run_actions
 from .models import ActionId, OptimizationSettings, RunSummary
 from .settings import load_optimization_settings
+
+if TYPE_CHECKING:
+    from .audit import AuditLog
 
 
 def startup_actions(settings: OptimizationSettings) -> tuple[ActionId, ...]:
@@ -54,6 +56,9 @@ def maybe_run_startup_optimizer(
     extra = {"startup_ms": max(0, int(float(elapsed_s) * 1000))}
 
     def _execute() -> RunSummary | None:
+        from .audit import AuditLog
+        from .engine import run_actions
+
         try:
             return run_actions(
                 trigger="startup",

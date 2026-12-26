@@ -47,7 +47,7 @@
 | Web 本地浏览器 | 最新版 Chrome / Edge / Firefox / Safari；Streamlit `>=1.59`（本机 1.67.0，CI 视觉回归固定 1.59.0） | `streamlit run app.py`；`http://127.0.0.1:8501` | 全部页面与组件（含 Plotly 可视化、`st.fragment`、`st.skeleton`、文件导出、更新检查） | 无登录鉴权，仅本机监听；`serve_mobile.py` 代理时仅限可信局域网；iOS 14 旧 WebKit 对 `:has()`/`inset` 支持有限（本轮为庆祝 iframe 补 `top/left/right/bottom` 回退） |
 | Android WebView 壳 | Android 8.0+（minSdk 26），targetSdk/compileSdk 35；JDK 17；AGP 8.7.3；Gradle 8.13；Android SDK 35 | 源码工程 `mobile/android`（debug/release APK 本机与 CI 可编译；release 未签名） | HTTPS-only WKWebView/WebView 加载 PC 端服务、地址配置、下载/外链、可选 JobScheduler 后台健康检查（默认关闭）、生命周期暂停/恢复、厂商后台设置指引 | release 仅信任系统 CA、debug 才信任用户 CA；无真机矩阵与签名发布；targetSdk 35 通过 `windowOptOutEdgeToEdgeEnforcement` 保持系统栏留白；本轮重新离线构建 debug 通过 |
 | iOS WKWebView 壳 | iOS 14.0+；Xcode 15+（CI 使用 `macos-15-intel` Xcode 16.4）；Swift 5 | 源码工程 `mobile/ios`（XcodeGen 生成）；CI 模拟器 Debug 构建；无签名 IPA | HTTPS-only WKWebView、Safari 外链、iOS 14.5+ 附件下载、可选 BGTaskScheduler 后台健康检查（默认关闭）、前台/后台加载与媒体控制 | 仅 CI 模拟器编译与 Info.plist 校验，无真机/上架；`pauseAllMediaPlayback` 等 API 已按 iOS 15/14.5 做 `#available` 守卫；本地 CA 需安装并完全信任 |
-| 移动 HTTPS 服务（PC 代理） | Python 3.11+；`cryptography>=42`（`requirements-mobile.txt`）；局域网 8443 可入站 | `scripts/serve_mobile.py`；证书位于 `mobile/certs/`（gitignore） | Streamlit 仅监听 127.0.0.1:8501；TLS 1.2+ 终止与原始 TCP 转发；本地 CA/服务器证书生成与按 IP 重签 | 首次/重装设备需信任本地 CA；离线或多网卡时旧版 IP 探测可能退回 127.0.0.1、CA 丢失后旧服务器证书链失效（本轮补丁修复并支持 `--extra-host`） |
+| 移动 HTTPS 服务（PC 代理） | Python 3.11+；`cryptography>=42`（`requirements.txt` / `requirements-mobile.txt`）；局域网 8443 可入站 | `scripts/serve_mobile.py`；证书位于 `mobile/certs/`（gitignore） | Streamlit 仅监听 127.0.0.1:8501；TLS 1.2+ 终止与原始 TCP 转发；本地 CA/服务器证书生成与按 IP 重签 | 首次/重装设备需信任本地 CA；离线或多网卡时旧版 IP 探测可能退回 127.0.0.1、CA 丢失后旧服务器证书链失效（本轮补丁修复并支持 `--extra-host`） |
 | 可选后台优化服务 | Windows 任务计划程序 / macOS LaunchAgent / Linux systemd user timer；Python 3.11+ | `python -m mathcoach.optimization service install --confirm` | 周期自库维护（先备份再压缩）、启动预热、自愈、可逆体验优化；追加式哈希链审计与回滚 | 不写入系统级配置、不联网；CI 三平台兼容 job 覆盖；真实注册系统服务需用户确认与对应系统环境 |
 | 可选 AI / 语音扩展 | OpenAI 兼容接口（`openai>=1.30`，本机 3.58.0）；`faster-whisper>=1.0`（语音） | 环境变量或 `~/.mathcoach/secrets.local` | LLM 仅做受校验措辞/答疑增强，1.5s 超时回退本地；语音仅本机转写，失败回退文字 | 无 Key 时完全离线模板运行；不联网、不上传学习数据；密钥文件损坏按未配置处理 |
 
@@ -63,7 +63,7 @@
 | openai | `>=1.30` | 3.58.0 | `OpenAI(...).chat.completions.create` 与 `response_format` | 1.x/3.x 基础接口兼容；无 Key 时离线 |
 | sympy | `>=1.12` | 1.14.0 | 白名单解析与符号验证 worker | 使用稳定 API；与 Python 3.11–3.14 组合已由 CI 覆盖 |
 | platformdirs | `>=4.0` | 4.14.8 | `user_data_dir("mathcoach")` | 兼容 |
-| cryptography（可选） | `>=42` | 51.0.1 | 证书 `not_valid_after_utc` 等 API（含旧版回退） | 兼容；缺失时 `serve_mobile.py` 给出安装提示 |
+| cryptography | `>=42`（`requirements.txt`） | 51.0.1 | 备份口令加密 scrypt + AES-256-GCM；证书 `not_valid_after_utc` 等 API（含旧版回退） | 兼容；缺失时明文备份可用、加密备份返回明确错误，`serve_mobile.py` 给出安装提示 |
 | pytest（开发） | `>=8.0` | 9.2.0 | 全量测试 | 兼容 |
 | 打包依赖（可选） | `pyinstaller>=6.11,<7`、`pywebview>=5.3,<6` | 未安装于运行 venv | `release-desktop.yml` 使用 Python 3.12 构建 | 与 Python 3.13+ 未声明；构建建议 3.11/3.12 |
 | 视觉依赖（可选） | `streamlit==1.59.0`、`playwright==1.61.0`、`Pillow>=10`、`numpy>=1.26` | playwright 未安装 | 视觉回归 CI 通过 | 基线绑定 Streamlit 1.59.0 |

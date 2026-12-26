@@ -1,20 +1,17 @@
 """Streamlit 单页装配：只渲染 session 层给的视图，不写判定逻辑。"""
+from __future__ import annotations
+
 import json
 import sqlite3
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import streamlit as st
 
 import mathcoach
-from mathcoach.analytics import (
-    TemplateNarrator,
-    build_attribution,
-    build_narrator,
-)
-from mathcoach.board import BOARD_FRAMES, BoardFrameSpec, render_frame
 from mathcoach.config import content_strict, resolve_content_root
 from mathcoach.content.loader import (
     ContentError,
@@ -65,6 +62,7 @@ from mathcoach.domain.models import (
     ReviewState,
 )
 from mathcoach.domain.narrative import (
+    NarrativeNode,
     NarrativeProgress,
     build_progress,
     next_node,
@@ -74,55 +72,11 @@ from mathcoach.domain.receipt import RESTATEMENT_SPARSE
 from mathcoach.domain.representation import Representation
 from mathcoach.domain.scaffold import stage_for_level
 from mathcoach.domain.spaced_repetition import quality_from_independence
-from mathcoach.export.package import (
-    build_export_artifact,
-    describe_export,
-    write_export,
-)
-from mathcoach.insights import build_step_insights
 from mathcoach.llm import OfflineProvider, build_provider
-from mathcoach.mastery import (
-    WEAK_KC_THRESHOLD,
-    RepairPlan,
-    build_kc_progress,
-    build_repair_plan,
-    observation_weight,
-    quality_for_correct,
-    reference_seconds_from_history,
-    weak_kc_recommendations,
-)
-from mathcoach.memory.dashboard import build_dashboard
-from mathcoach.memory.path import build_learning_path
-from mathcoach.memory.report import build_mistake_stats, build_weekly_report
 from mathcoach.memory.repository import (
     Repository,
     build_repository,
     practice_counts_by_card_for,
-)
-from mathcoach.memory.review_package import (
-    REVIEW_PACKAGE_LIMIT_S,
-    build_review_package,
-)
-from mathcoach.memory.scheduler import ReviewPlan, build_plan
-from mathcoach.paths import PATHS, SolutionPath, check_checkpoint
-from mathcoach.planner import build_plan as build_worksheet_plan
-from mathcoach.planner import (
-    plan_to_worksheet,
-    render_plan_markdown,
-)
-from mathcoach.recall import (
-    RecallQuery,
-    RecallStore,
-    query_from_mistake,
-    recall_similar,
-)
-from mathcoach.report import (
-    ExplainableReport,
-    build_explainable_report,
-    build_report_client,
-    generate_report_narrative,
-    render_narrative_markdown,
-    render_report_markdown,
 )
 from mathcoach.representation import (
     RepresentationRecorder,
@@ -134,7 +88,6 @@ from mathcoach.safety.redlines import (
     WriteBlocked,
     assert_write_allowed,
 )
-from mathcoach.scenario import SCENARIOS, render_scenario
 from mathcoach.scratchpad import ScratchStore, scratch_db_path
 from mathcoach.session.challenge import (
     build_challenge_state,
@@ -158,28 +111,12 @@ from mathcoach.session.daily import (
     time_is_up,
 )
 from mathcoach.session.engine import SessionEngine
-from mathcoach.steps import (
-    STEP_SPECS,
-    StepAttempt,
-    StepRecorder,
-    StepSpec,
-    StepStore,
-    StepVerdict,
-)
-from mathcoach.steps.presentation import build_step_reason, present_verdict
-from mathcoach.steps.store import step_db_path
 from mathcoach.timeutil import end_of_local_day, local_day, local_day_key
-from mathcoach.tutor.catalog import KC_BY_ID
 from mathcoach.tutor.dialog import (
     DialogEvent,
     DialogStore,
     build_follow_up_client,
     dialog_db_path,
-)
-from mathcoach.tutor.mastery_store import KCMasteryStore, shadow_db_path
-from mathcoach.ui.ai_practice_page import (
-    render_ai_practice_page,
-    render_session_ai_hint,
 )
 from mathcoach.ui.components import (
     PRIMARY,
@@ -195,10 +132,6 @@ from mathcoach.ui.first_run import (
     initialize_consent,
     initialize_repository,
     initialize_settings,
-)
-from mathcoach.ui.grade_page import (
-    load_default_grade,
-    render_grade_page,
 )
 from mathcoach.ui.icons import (
     ICON_BOOK,
@@ -220,30 +153,33 @@ from mathcoach.ui.knowledge_browser import (
     render_learning_status,
 )
 from mathcoach.ui.layout import card, hint_block, kpi_row, math_markdown
-from mathcoach.ui.milestones import (
-    celebrate_five_correct,
-    celebrate_review_complete,
-)
 from mathcoach.ui.motion import (
     inject_micro_interactions,
     play_pending_celebration,
     render_dynamic_background,
 )
+from mathcoach.ui.navigation import render_mode_groups, render_recent_usage
 from mathcoach.ui.onboarding import (
     mark_first_use_done,
     render_onboarding,
     repository_has_history,
 )
 from mathcoach.ui.optimization import render_optimizer_first_run_prompt
-from mathcoach.ui.settings import (
+from mathcoach.ui.recent_usage import (
+    KIND_KNOWLEDGE,
+    KIND_MODE,
+    RecentEntry,
+    clear_recent_usage,
+    load_recent_usage,
+    record_recent_usage,
+)
+from mathcoach.ui.settings_runtime import (
     apply_runtime_settings,
     current_settings,
     inject_font_size_css,
-    render_settings_page,
 )
 from mathcoach.ui.snapshot import RepositorySnapshot
 from mathcoach.ui.sound import play_pending_feedback, queue_feedback
-from mathcoach.ui.study_runtime import get_study_store, render_study_metrics
 from mathcoach.ui.theme import inject_theme
 from mathcoach.ui.visuals.registry import (
     get_kc_visual,
@@ -256,13 +192,13 @@ from mathcoach.verify.symbolic import (
     symbolic_worker_ready,
     warm_symbolic_worker,
 )
-from mathcoach.voice import transcribe_and_normalize, voice_available
-from mathcoach.worksheet import (
-    WorksheetSource,
-    build_worksheet,
-    render_worksheet_html,
-    render_worksheet_markdown,
-)
+
+if TYPE_CHECKING:
+    from mathcoach.board import BoardFrameSpec
+    from mathcoach.mastery import RepairPlan
+    from mathcoach.paths import SolutionPath
+    from mathcoach.report import ExplainableReport
+    from mathcoach.steps import StepAttempt, StepRecorder, StepSpec, StepVerdict
 
 CONTENT_ROOT = resolve_content_root(Path(__file__))
 MODE_SESSION = "陪练"
@@ -279,6 +215,7 @@ MODE_PLANNER = "智能练习册"
 MODE_EXPORT = "导出学习包"
 MODE_LEARN = "先学后做"
 MODE_AI = "AI 出题"
+MODE_EXAM = "模拟考试"
 MODES = (
     MODE_SESSION,
     MODE_GRADE,
@@ -294,6 +231,7 @@ MODES = (
     MODE_EXPORT,
     MODE_LEARN,
     MODE_AI,
+    MODE_EXAM,
 )
 
 st.set_page_config(page_title="数学陪练", page_icon="📘")
@@ -349,11 +287,23 @@ def _load_grade_spans() -> dict[str, tuple[str, ...]] | None:
         return None
 
 
+@st.cache_resource
+def _load_prerequisites_cached() -> dict[str, list[str]]:
+    """缓存先修关系，避免每次重跑都重新解析 YAML。"""
+    return load_prerequisites(CONTENT_ROOT)
+
+
+@st.cache_resource
+def _load_narrative_cached() -> list[NarrativeNode]:
+    """缓存叙事线节点，避免每次重跑都重新解析 YAML。"""
+    return load_narrative(CONTENT_ROOT)
+
+
 with st.spinner("正在准备讲解…"):
     cards = _load_cards()
 try:
-    prerequisites = load_prerequisites(CONTENT_ROOT)
-    narrative_nodes = load_narrative(CONTENT_ROOT)
+    prerequisites = _load_prerequisites_cached()
+    narrative_nodes = _load_narrative_cached()
 except ContentError as exc:
     st.error(f"{ICON_ERROR} 内容加载失败：\n{exc}")
     st.stop()
@@ -381,9 +331,17 @@ def _collect_gaps(
     repository: Repository, card_id: str | None = None
 ) -> list[Gap]:
     """汇总未掌握错题的先修缺口；同一链路只保留一次。"""
-    stats = build_mistake_stats(repository.list_mistakes(limit=None))
-    entries = repository.list_mistakes(limit=None, include_mastered=False)
-    return _gaps_from_stats(stats, entries, card_id)
+    from mathcoach.memory.report import build_mistake_stats
+
+    # 只取一次全量错题：统计需要全部条目，缺口只消费未掌握条目
+    entries = repository.list_mistakes(limit=None)
+    stats = build_mistake_stats(entries)
+    active_entries = [
+        entry
+        for entry in entries
+        if entry.review_state is not ReviewState.MASTERED
+    ]
+    return _gaps_from_stats(stats, active_entries, card_id)
 
 
 def _render_gap_diagnosis(gaps: list[Gap]) -> None:
@@ -432,6 +390,8 @@ def _empty_dependence_signal(card_id: str) -> DependenceSignal:
 
 def _load_dependence_signal(card_id: str) -> DependenceSignal:
     """只读汇总收据、追问与步骤信号，供提示供给决策。"""
+    from mathcoach.steps.store import StepStore, step_db_path
+
     consent: Consent = st.session_state.consent
     if not (consent.memory or consent.mistake_book):
         return _empty_dependence_signal(card_id)
@@ -683,6 +643,32 @@ def _daily_restore_text(kind: str, state: DailyState) -> str:
     return f"已恢复上次{label}：第 {position}/{total} 题，计时继续。"
 
 
+def _exam_restore_text(state: object) -> str:
+    """生成模拟考试恢复提示；仅在恢复考试快照时按需导入考试模块。"""
+    from mathcoach.exam import exam_time_is_up
+
+    paper = getattr(state, "paper", None)
+    questions = getattr(paper, "questions", ())
+    total = len(questions)
+    index = int(getattr(state, "index", 0))
+    position = min(index + 1, max(total, 1))
+    if exam_time_is_up(state, datetime.now(timezone.utc)):
+        return "已恢复上次模拟考试：时间已到，将自动交卷。"
+    return f"已恢复上次模拟考试：第 {position}/{total} 题，计时继续。"
+
+
+def _persist_exam_session(state: object | None) -> None:
+    """保存进行中的模拟考试；未开始或已结束时清理快照。"""
+    if state is None or getattr(state, "finished", False):
+        _clear_session_snapshot_if_kind("exam")
+        return
+    from mathcoach.exam import exam_state_to_snapshot
+
+    _persist_session_snapshot(
+        "exam", MODE_EXAM, exam_state_to_snapshot(state)
+    )
+
+
 def _restore_session(cards: list[KnowledgeCard]) -> None:
     """恢复刷新前的会话；支持主小测、每日挑战与挑战赛。"""
     repository = _session_repository()
@@ -700,11 +686,12 @@ def _restore_session(cards: list[KnowledgeCard]) -> None:
         _clear_session_snapshot_if_kind("quiz")
         _clear_session_snapshot_if_kind("daily")
         _clear_session_snapshot_if_kind("challenge")
+        _clear_session_snapshot_if_kind("exam")
         st.session_state.engine = _build_session_engine(cards[0])
         return
 
     kind = snapshot.get("kind")
-    if kind not in (None, "quiz", "daily", "challenge"):
+    if kind not in (None, "quiz", "daily", "challenge", "exam"):
         try:
             repository.clear_session_snapshot()
         except (OSError, sqlite3.Error):
@@ -728,6 +715,27 @@ def _restore_session(cards: list[KnowledgeCard]) -> None:
             _set_restore_notice(kind, _daily_restore_text(kind, state))
             return
         _clear_session_snapshot_if_kind(kind)
+        st.session_state.engine = _build_session_engine(cards[0])
+        return
+    if kind == "exam":
+        from mathcoach.exam import exam_state_from_snapshot
+
+        exam_state = exam_state_from_snapshot(snapshot.get("payload"), cards)
+        if exam_state is not None:
+            st.session_state["exam_state"] = exam_state
+            st.session_state["app_mode"] = MODE_EXAM
+            card_id = (
+                exam_state.paper.questions[0].card_id
+                if exam_state.paper.questions
+                else None
+            )
+            card = next(
+                (item for item in cards if item.id == card_id), cards[0]
+            )
+            st.session_state.engine = _build_session_engine(card)
+            _set_restore_notice("exam", _exam_restore_text(exam_state))
+            return
+        _clear_session_snapshot_if_kind("exam")
         st.session_state.engine = _build_session_engine(cards[0])
         return
 
@@ -767,17 +775,24 @@ def _persist_daily_session(
     _persist_session_snapshot(kind, app_mode, daily_state_to_snapshot(state))
 
 
-STEP_VERDICT_LABELS = {
-    StepVerdict.CORRECT: "正确",
-    StepVerdict.INCORRECT: "这一步不对",
-    StepVerdict.UNVERIFIABLE: "无法自动核对",
-    StepVerdict.REJECTED: "输入不符合格式",
-    StepVerdict.OUT_OF_SCOPE: "超出步骤范围",
-}
+def _step_verdict_labels() -> dict[StepVerdict, str]:
+    """步骤判定到中文标签的映射；延迟导入 steps 包避免首屏加载。"""
+    from mathcoach.steps import StepVerdict
+
+    return {
+        StepVerdict.CORRECT: "正确",
+        StepVerdict.INCORRECT: "这一步不对",
+        StepVerdict.UNVERIFIABLE: "无法自动核对",
+        StepVerdict.REJECTED: "输入不符合格式",
+        StepVerdict.OUT_OF_SCOPE: "超出步骤范围",
+    }
 
 
 def _step_recorder() -> StepRecorder:
     """创建步骤记录器；游客模式或磁盘异常时只判定不落库。"""
+    from mathcoach.steps import StepRecorder, StepStore
+    from mathcoach.tutor.mastery_store import KCMasteryStore
+
     consent: Consent = st.session_state.consent
     if not (consent.memory or consent.mistake_book):
         return StepRecorder(enabled=False)
@@ -814,6 +829,8 @@ def _render_worked_example(card: KnowledgeCard) -> None:
 
 def _render_board_frame(frame: BoardFrameSpec) -> None:
     """渲染一帧分步板书；图形失败时保留文字说明。"""
+    from mathcoach.board import render_frame
+
     st.caption(f"板书 · 第 {frame.step_index} 步：{frame.title}")
     if frame.narration:
         st.markdown(math_markdown(frame.narration))
@@ -823,6 +840,8 @@ def _render_board_frame(frame: BoardFrameSpec) -> None:
 
 def _render_kc_visual_hint(kc_id: str) -> None:
     """答错步骤时提供该 KC 的动态讲解；未登记或失败不阻断。"""
+    from mathcoach.tutor.catalog import KC_BY_ID
+
     kc = KC_BY_ID.get(kc_id)
     if kc is None or get_kc_visual(kc_id) is None:
         return
@@ -848,6 +867,9 @@ def _render_exercise_kc_visuals(exercise_id: str) -> None:
 
 def _load_step_insights(exercise_id: str):
     """读取本机步骤运行并聚合近期卡点；游客模式或读取失败为空。"""
+    from mathcoach.insights import build_step_insights
+    from mathcoach.steps.store import StepStore, step_db_path
+
     consent: Consent = st.session_state.consent
     if not (consent.memory or consent.mistake_book):
         return ()
@@ -998,6 +1020,9 @@ def _render_step_guide(engine: SessionEngine) -> None:
 
     片段化后检查单步只重跑本区域，不整页重建可视化与小测控件。
     """
+    from mathcoach.board import BOARD_FRAMES
+    from mathcoach.steps import STEP_SPECS
+
     specs = STEP_SPECS.get(engine.current_exercise.id)
     if not specs:
         return
@@ -1085,11 +1110,14 @@ def _render_step_guide(engine: SessionEngine) -> None:
 
 def _render_step_result(spec: StepSpec, attempt: StepAttempt) -> None:
     """把已判定步骤渲染成原位标注：输入、徽标与可展开原因。"""
+    from mathcoach.steps import StepVerdict
+    from mathcoach.steps.presentation import build_step_reason, present_verdict
+
     marker = present_verdict(attempt.verdict)
     with st.container(border=True):
         st.markdown(f"**第 {spec.index} 步**：{spec.prompt}")
         st.caption(f"你的输入：{attempt.input}")
-        getattr(st, marker.tone)(STEP_VERDICT_LABELS[attempt.verdict])
+        getattr(st, marker.tone)(_step_verdict_labels()[attempt.verdict])
         with st.expander("为什么这样判定？", expanded=False):
             st.markdown(build_step_reason(spec, attempt))
         if attempt.verdict is StepVerdict.INCORRECT:
@@ -1204,6 +1232,13 @@ def _start_similar_recall(
     consent: Consent,
 ) -> bool:
     """按 KC、错因与题干结构发起相似题召回；为空时只提示不阻断。"""
+    from mathcoach.recall import (
+        RecallQuery,
+        RecallStore,
+        query_from_mistake,
+        recall_similar,
+    )
+
     base = query_from_mistake(entry, cards)
     query = RecallQuery(
         exercise=base.exercise,
@@ -1247,6 +1282,8 @@ def _render_mistake_book(
     repository: Repository, consent: Consent
 ) -> None:
     """渲染最近错题、逐题先修诊断与相似题入口。"""
+    from mathcoach.memory.report import build_mistake_stats
+
     entries = repository.list_mistakes(limit=10)
     if not entries:
         st.caption("还没有错题。")
@@ -1275,6 +1312,8 @@ def _render_mistake_book(
 
 def _render_review_plan(repository: Repository) -> None:
     """按今日上限渲染复习清单。"""
+    from mathcoach.memory.scheduler import ReviewPlan, build_plan
+
     items = repository.list_review_items()
     if not items:
         st.caption("暂无待复习内容。")
@@ -1377,6 +1416,8 @@ def _render_independent_check(
     engine: SessionEngine, receipt: Receipt
 ) -> None:
     """依赖度较高时提供一道无提示同类题；结果不写入学习档案。"""
+    from mathcoach.recall import RecallQuery, recall_similar
+
     signal = _cached_dependence_signal(engine.card.id)
     if signal.level is DependenceLevel.NONE:
         return
@@ -1470,6 +1511,9 @@ def _render_path_probe(
     total: int,
 ) -> None:
     """渲染一条备选路径；检查点通过后才揭示路径名称与总结。"""
+    from mathcoach.paths import check_checkpoint
+    from mathcoach.steps import StepVerdict
+
     key = f"path_probe_{receipt.id}_{path.path_id}"
     state = st.session_state.get(key)
     if not isinstance(state, dict):
@@ -1514,6 +1558,8 @@ def _render_path_probe(
 
 def _render_strategy_probe(receipt: Receipt) -> None:
     """收据后的多解入口；没有登记路径的题目不展示。"""
+    from mathcoach.paths import PATHS
+
     paths = PATHS.get(receipt.exercise_id, ())
     if not paths:
         return
@@ -1560,8 +1606,62 @@ def _render_update_section() -> None:
             st.link_button("打开下载页", release.page_url)
 
 
+def _query_param_text(key: str) -> str | None:
+    """读取查询参数并兼容列表返回值。"""
+    value = st.query_params.get(key)
+    if isinstance(value, list):
+        return value[0] if value else None
+    return value
+
+
+def _record_recent_visit(consent: Consent) -> tuple[RecentEntry, ...]:
+    """记录当前访问的功能项或知识点条目，返回最新最近使用列表。"""
+    if st.session_state.pop("_recent_usage_skip_visit", False):
+        return load_recent_usage(consent)
+    kp = _query_param_text("kp")
+    if kp:
+        card = next((item for item in cards if item.id == kp), None)
+        name = card.name if card is not None else None
+        if name is None:
+            tree = _load_knowledge_tree()
+            node = tree.node(kp) if tree is not None else None
+            if node is None:
+                return load_recent_usage(consent)
+            name = node.name
+        return record_recent_usage(consent, KIND_KNOWLEDGE, kp, name)
+    if _query_param_text("grade"):
+        mode = MODE_GRADE
+    else:
+        mode = st.session_state.get("app_mode", MODE_SESSION)
+        if mode not in MODES:
+            mode = MODE_SESSION
+    return record_recent_usage(consent, KIND_MODE, mode, mode)
+
+
+def _navigate_to_mode(mode: str) -> None:
+    """从侧栏分组或最近使用跳转到指定功能模式。"""
+    st.session_state["app_mode"] = mode
+    if mode != MODE_LEARN:
+        st.session_state.pop("_learn_session_active", None)
+    if mode != MODE_GRADE and st.query_params.get("grade"):
+        st.query_params.pop("grade", None)
+    if st.query_params.get("kp"):
+        st.query_params.pop("kp", None)
+
+
+def _navigate_to_knowledge(node_id: str) -> None:
+    """从最近使用跳转到指定知识点。"""
+    st.query_params["kp"] = node_id
+
+
+def _clear_recent_usage_and_rerun(consent: Consent) -> None:
+    """清空最近使用记录。"""
+    clear_recent_usage(consent)
+    st.session_state["_recent_usage_skip_visit"] = True
+
+
 def _render_sidebar() -> None:
-    """渲染侧栏：卡片选择、功能切换与同意开关。"""
+    """渲染侧栏：卡片选择、分组功能切换、最近使用与同意开关。"""
     consent: Consent = st.session_state.consent
     repository = st.session_state.repository
     with st.sidebar:
@@ -1592,6 +1692,18 @@ def _render_sidebar() -> None:
         st.caption(
             f"当前卡片：{st.session_state.engine.card.name} · "
             f"课程：{st.session_state.engine.card.course}"
+        )
+        current_mode = st.session_state.get("app_mode", MODE_SESSION)
+        if current_mode not in MODES:
+            current_mode = MODE_SESSION
+        st.markdown("**功能分组**")
+        render_mode_groups(current_mode, _navigate_to_mode)
+        recent_entries = _record_recent_visit(consent)
+        render_recent_usage(
+            recent_entries,
+            on_mode=_navigate_to_mode,
+            on_knowledge=_navigate_to_knowledge,
+            on_clear=lambda: _clear_recent_usage_and_rerun(consent),
         )
         memory = st.toggle(
             "保存学习收据（本机）", value=consent.memory, key="consent_memory"
@@ -1664,6 +1776,8 @@ def _render_mistake_tab() -> None:
 
 def _render_settings_tab() -> None:
     """渲染设置页并在末尾附更新检查。"""
+    from mathcoach.ui.settings import render_settings_page
+
     render_settings_page(
         st.session_state.repository,
         st.session_state.consent,
@@ -1690,6 +1804,9 @@ def _render_hint_actions() -> None:
 
 def _render_ai_hint_section() -> None:
     """渲染做题全流程的 AI 三阶提示与上下文答疑（放在既有控件之后）。"""
+    from mathcoach.ui.ai_practice_page import render_session_ai_hint
+    from mathcoach.ui.study_runtime import get_study_store
+
     try:
         store = get_study_store(st.session_state.consent)
         started_at = getattr(engine.state, "started_at", None)
@@ -1794,6 +1911,8 @@ def _current_wrong_answers() -> list[str]:
 
 def _render_attribution_feedback(*, show_evidence: bool = False) -> None:
     """渲染单次作答的只读归因；不改变判分、掌握度或复习安排。"""
+    from mathcoach.analytics import build_attribution, build_narrator
+
     wrong_answers = _current_wrong_answers()
     if not wrong_answers:
         return
@@ -1952,6 +2071,8 @@ def _render_similar_practice() -> None:
         )
         impression_id = impressions.get(submission.question.exercise.id)
         if impression_id is not None:
+            from mathcoach.recall import RecallStore
+
             with RecallStore() as store:
                 store.record_outcome(impression_id, submission.correct)
         if submission.correct is True:
@@ -2051,6 +2172,8 @@ def _render_visual_block(card_id: str) -> None:
 
 def _render_scenario_block(card_id: str) -> None:
     """讲解页的情境探索入口；失败时只提示，不阻断小测。"""
+    from mathcoach.scenario import SCENARIOS, render_scenario
+
     spec = SCENARIOS.get(card_id)
     if spec is None:
         return
@@ -2174,6 +2297,8 @@ def _render_session_body() -> None:
                     Phase.WRAPUP,
                 ):
                     queue_feedback("wrong", st.session_state.consent)
+                from mathcoach.ui.milestones import celebrate_five_correct
+
                 celebrate_five_correct(
                     engine, st.session_state.consent
                 )
@@ -2216,6 +2341,11 @@ def _render_session_body() -> None:
 
     if view.phase is Phase.HINT:
         if view.follow_up is not None:
+            from mathcoach.voice import (
+                transcribe_and_normalize,
+                voice_available,
+            )
+
             st.caption(f"当前题目：{engine.current_exercise.stem}")
             if view.follow_up.anchor_step_index is not None:
                 st.caption(
@@ -2404,6 +2534,8 @@ def _invalidate_kc_mastery_cache() -> None:
 
 def _load_kc_mastery() -> tuple[dict[str, float], dict[str, int]]:
     """读取 KC 影子掌握度与样本量；会话内缓存，步骤写入后失效。"""
+    from mathcoach.tutor.mastery_store import KCMasteryStore, shadow_db_path
+
     cached = st.session_state.get(KC_MASTERY_CACHE_KEY)
     if cached is not None:
         return cached
@@ -2461,6 +2593,8 @@ def _next_recommendations(
     repair_plan: RepairPlan | None = None,
 ) -> list[Recommendation]:
     """按前置修复、先修复拓扑顺序、KC 影子与 BKT 推荐 3 张卡片。"""
+    from mathcoach.mastery import weak_kc_recommendations
+
     receipts = repository.list_receipts(limit=None)
     mistakes = repository.list_mistakes(limit=None)
     completed = {receipt.exercise_id for receipt in receipts}
@@ -2538,6 +2672,10 @@ def _start_card_session(card_id: str) -> None:
 
 def _render_dashboard() -> None:
     """渲染学习仪表盘与下一步推荐。"""
+    from mathcoach.mastery import build_kc_progress, build_repair_plan
+    from mathcoach.memory.dashboard import build_dashboard
+    from mathcoach.ui.study_runtime import get_study_store, render_study_metrics
+
     render_dynamic_background(st.session_state.consent)
     repository = RepositorySnapshot(st.session_state.repository)
     summary = build_dashboard(repository, datetime.now(timezone.utc))
@@ -2691,6 +2829,12 @@ def _record_quiz_wrong(
 
 def _render_quiz_attributions(key: str) -> None:
     """结算页展示错题的只读归因；没有错题时不显示。"""
+    from mathcoach.analytics import (
+        TemplateNarrator,
+        build_attribution,
+        build_narrator,
+    )
+
     wrong = st.session_state.get(_quiz_wrong_key(key))
     if not wrong:
         return
@@ -2972,8 +3116,30 @@ def _render_challenge() -> None:
         )
 
 
+def _render_exam() -> None:
+    """渲染模拟考试，并在退出路径保存/清理考试快照。"""
+    from mathcoach.ui.exam_page import render_exam_page
+
+    _show_restore_notice("exam")
+    try:
+        render_exam_page(
+            cards,
+            st.session_state.repository,
+            st.session_state.consent,
+        )
+    finally:
+        _persist_exam_session(st.session_state.get("exam_state"))
+
+
 def _render_learning_path() -> None:
     """渲染按课程分组的完成度与下一张建议。"""
+    from mathcoach.mastery import (
+        WEAK_KC_THRESHOLD,
+        build_kc_progress,
+        weak_kc_recommendations,
+    )
+    from mathcoach.memory.path import build_learning_path
+
     repository = st.session_state.repository
     path = build_learning_path(
         cards,
@@ -3069,6 +3235,15 @@ def _report_signature(report: ExplainableReport) -> tuple[object, ...]:
 
 def _render_weekly_report() -> None:
     """渲染最近 7 天的周报与错因趋势；AI 叙事按需生成。"""
+    from mathcoach.memory.report import build_weekly_report
+    from mathcoach.report import (
+        build_explainable_report,
+        build_report_client,
+        generate_report_narrative,
+        render_narrative_markdown,
+        render_report_markdown,
+    )
+
     now = datetime.now(timezone.utc)
     repository = RepositorySnapshot(st.session_state.repository)
     report = build_weekly_report(repository, now)
@@ -3155,6 +3330,12 @@ def _record_review_write(
     duration_s: int | None = None,
 ) -> None:
     """校验写入门后记录一次复习结果；弱正确按 HINTED 处理。"""
+    from mathcoach.mastery import (
+        observation_weight,
+        quality_for_correct,
+        reference_seconds_from_history,
+    )
+
     repository = st.session_state.repository
     consent: Consent = st.session_state.consent
     now = datetime.now(timezone.utc)
@@ -3191,6 +3372,12 @@ def _record_review_write(
 
 def _render_review_package() -> None:
     """渲染智能复习包；错题本关闭时直接提示。"""
+    from mathcoach.mastery import build_repair_plan
+    from mathcoach.memory.review_package import (
+        REVIEW_PACKAGE_LIMIT_S,
+        build_review_package,
+    )
+
     now = datetime.now(timezone.utc)
     repository = st.session_state.repository
     consent: Consent = st.session_state.consent
@@ -3280,6 +3467,8 @@ def _render_review_package() -> None:
         attribution_key=state.date_key,
     )
     if state.finished:
+        from mathcoach.ui.milestones import celebrate_review_complete
+
         mark_first_use_done()
         celebrate_review_complete(state, st.session_state.consent)
     if state.finished and st.button(
@@ -3349,6 +3538,13 @@ def _render_variant_practice() -> None:
 
 def _render_worksheet() -> None:
     """渲染可打印练习单：只读生成 HTML/Markdown 下载。"""
+    from mathcoach.worksheet import (
+        WorksheetSource,
+        build_worksheet,
+        render_worksheet_html,
+        render_worksheet_markdown,
+    )
+
     st.subheader("可打印练习单")
     repository = st.session_state.repository
     consent: Consent = st.session_state.consent
@@ -3430,6 +3626,13 @@ def _render_worksheet() -> None:
 
 def _render_planner() -> None:
     """渲染智能练习册：薄弱 KC、到期复习与迁移题配额。"""
+    from mathcoach.planner import build_plan as build_worksheet_plan
+    from mathcoach.planner import (
+        plan_to_worksheet,
+        render_plan_markdown,
+    )
+    from mathcoach.worksheet import render_worksheet_html
+
     st.subheader("智能练习册")
     repository = st.session_state.repository
     consent: Consent = st.session_state.consent
@@ -3504,6 +3707,12 @@ def _render_planner() -> None:
 
 def _render_export() -> None:
     """渲染导出目录、预览与确认流程。"""
+    from mathcoach.export.package import (
+        build_export_artifact,
+        describe_export,
+        write_export,
+    )
+
     st.subheader("导出学习包")
     repository = st.session_state.repository
     consent: Consent = st.session_state.consent
@@ -3558,6 +3767,8 @@ def _render_export() -> None:
 
 def _render_grade_mode(initial_grade: str | None = None) -> None:
     """渲染按年级浏览页面。"""
+    from mathcoach.ui.grade_page import render_grade_page
+
     index = _load_grade_index()
     if index is None:
         return
@@ -3604,6 +3815,8 @@ def _render_current_mode() -> None:
         return
     previous_mode = st.session_state.get("_last_rendered_mode")
     if mode == MODE_GRADE and previous_mode != MODE_GRADE:
+        from mathcoach.ui.grade_page import load_default_grade
+
         fallback = load_default_grade(st.session_state.consent)
         st.session_state["grade_filter"] = st.session_state.get(
             "grade_last_selected", fallback
@@ -3647,12 +3860,16 @@ def _render_current_mode() -> None:
             focus_id=getattr(current_card, "id", None),
         )
     elif mode == MODE_AI:
+        from mathcoach.ui.ai_practice_page import render_ai_practice_page
+
         render_ai_practice_page(
             cards=cards,
             provider=provider,
             repository=st.session_state.repository,
             consent=st.session_state.consent,
         )
+    elif mode == MODE_EXAM:
+        _render_exam()
     else:
         _render_session()
 

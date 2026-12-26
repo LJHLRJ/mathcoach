@@ -149,8 +149,10 @@ def record_paper_result(
     consent: Consent,
     duration_s: int = 0,
     now: datetime | None = None,
+    goal_prefix: str = "AI 出题",
+    audit_op: str = "ai_paper",
 ) -> GradingSummary:
-    """保存 AI 作答记录，并按现有同意开关同步收据/错题本。"""
+    """保存练习卷作答记录，并按现有同意开关同步收据/错题本。"""
     moment = now or datetime.now(timezone.utc)
     total = len(result.results)
     duration = max(0, int(duration_s))
@@ -197,7 +199,7 @@ def record_paper_result(
                 receipt = build_receipt(
                     card=card,
                     exercise=exercise,
-                    goal=f"AI 出题：{paper.title}",
+                    goal=f"{goal_prefix}：{paper.title}",
                     max_hint_level=item.max_hint_level,
                     duration_s=item_duration,
                 )
@@ -213,7 +215,7 @@ def record_paper_result(
                 )
                 mistakes_saved += 1
         try:
-            repository.record_audit("ai_paper", "ok")
+            repository.record_audit(audit_op, "ok")
         except Exception:
             pass
     return GradingSummary(

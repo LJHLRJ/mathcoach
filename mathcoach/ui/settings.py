@@ -1,46 +1,22 @@
-"""设置页：数据与隐私、导出、清除与基础调度设置。"""
+"""设置页：数据与隐私、导出、清除与基础调度设置。
+
+边界：
+- 首次启动所需的设置读写、环境同步与字号样式由 ``ui.settings_runtime`` 提供；
+- 本模块只承担设置页渲染，页面专属依赖均在使用点惰性导入；
+- 不在设置页保存原始密钥，凭据写入独立本地文件。
+"""
 from __future__ import annotations
 
 import os
 from dataclasses import replace
 from datetime import UTC, datetime
 from datetime import time as dt_time
-from typing import Any
+from typing import TYPE_CHECKING
 
 import streamlit as st
 
-from ..analytics.credentials import (
-    analysis_secrets_path,
-    load_analysis_credentials,
-    save_analysis_credentials,
-)
 from ..config import content_strict, db_path
-from ..domain.fsrs import DEFAULT_PARAMS
-from ..domain.models import Consent
-from ..domain.settings import (
-    AppSettings,
-    export_audit_csv,
-    export_audit_json,
-    export_json,
-    export_markdown,
-    export_mistakes_csv,
-    export_receipts_csv,
-)
-from ..llm import (
-    OfflineProvider,
-    OpenAICompatibleProvider,
-    Provider,
-    RenderTask,
-    build_provider,
-)
-from ..memory.cleanup import clear_auxiliary_stores
-from ..memory.repository import Repository
-from ..memory.settings_repo import (
-    SQLiteSettingsStore,
-    load_ai_credentials,
-    save_ai_credentials,
-    secrets_path,
-)
+from ..domain.settings import AppSettings
 from ..safety.redlines import sanitize_text
 from .components import (
     DANGER,
@@ -52,51 +28,26 @@ from .components import (
     button_kwargs,
     loading_skeleton,
 )
-from .focus_audio import render_focus_audio
-from .grade_page import (
-    GRADE_OPTIONS,
-    grade_label,
-    load_default_grade,
-    save_default_grade,
-)
 from .icons import ICON_CHECK, ICON_ERROR, ICON_EXPORT, ICON_INFO
-from .knowledge_browser import (
-    load_learning_cards_enabled,
-    save_learning_cards_enabled,
+from .settings_runtime import FONT_SIZE_CSS as FONT_SIZE_CSS
+from .settings_runtime import (
+    FONT_SIZE_LABELS,
+    _is_guest,
+    _rebuild_provider,
+    _save_settings,
+    apply_runtime_settings,
+    current_settings,
 )
-from .milestones import celebrate_mistakes_cleared
-from .motion import (
-    load_celebration_settings,
-    load_dynamic_background,
-    save_celebration_settings,
-    save_dynamic_background,
-)
-from .optimization import render_optimization_section
-from .sound import (
-    cue_bytes,
-    load_sound_settings,
-    save_sound_settings,
-)
-from .theme import (
-    DENSITY_COMFORTABLE,
-    DENSITY_COMPACT,
-    layout_density,
-    save_layout_density,
-)
-from .theme_background import (
-    BACKGROUND_OPTIONS,
-    inject_background_css,
-    load_background,
-    save_background,
-)
+from .settings_runtime import inject_font_size_css as inject_font_size_css
+from .settings_runtime import load_settings as load_settings
 
-FONT_SIZE_LABELS = {"小": "small", "中": "medium", "大": "large"}
+if TYPE_CHECKING:
+    from ..domain.models import Consent
+    from ..llm import Provider
+    from ..memory.repository import Repository
+
 EXPORT_PAYLOAD_KEY = "settings_export_payload"
-FONT_SIZE_CSS = {
-    "small": "html{font-size:14px;}",
-    "medium": "html{font-size:16px;}",
-    "large": "html{font-size:18px;}",
-}
+BACKUP_PAYLOAD_KEY = "settings_backup_payload"
 SCHEDULER_LABELS = {
     "FSRS（当前默认）": "fsrs",
     "SM-2（兼容）": "sm2",
@@ -143,78 +94,6 @@ DISCLAIMER_TEXT = """## 免责声明
 """
 
 
-def _is_guest(consent: Consent) -> bool:
-    """记忆与错题本都关闭时视为游客。"""
-    return not (consent.memory or consent.mistake_book)
-
-
-@st.cache_data(show_spinner=False)
-def load_settings(path: str) -> dict[str, Any]:
-    """读取指定数据库的 settings 表；保存后由 UI 层清除缓存。"""
-    store = SQLiteSettingsStore(path)
-    try:
-        return store.get_all()
-    finally:
-        store.close()
-
-
-def current_settings(consent: Consent) -> AppSettings:
-    """返回当前会话生效的设置；游客模式读取会话内存。"""
-    if _is_guest(consent):
-        mapping = st.session_state.get("guest_settings", {})
-    else:
-        mapping = load_settings(str(db_path()))
-    return AppSettings.from_mapping(mapping)
-
-
-def _save_settings(consent: Consent, settings: AppSettings) -> None:
-    """写入设置、同步运行时环境并重建 Provider；游客只写会话。"""
-    st.session_state["settings"] = settings
-    apply_runtime_settings(
-        settings, clear_ai_env=not settings.ai_enabled
-    )
-    if _is_guest(consent):
-        st.session_state["guest_settings"] = settings.to_mapping(
-            include_advanced=True
-        )
-    else:
-        store = SQLiteSettingsStore(db_path())
-        try:
-            store.set_many(settings.to_mapping(include_advanced=True))
-        finally:
-            store.close()
-        load_settings.clear()
-    _rebuild_provider()
-
-
-def apply_runtime_settings(
-    settings: AppSettings, *, clear_ai_env: bool = False
-) -> None:
-    """把设置同步到进程环境变量；不把密钥写入 settings 表。"""
-    os.environ["MATHCOACH_SCHEDULER"] = settings.scheduler
-    api_key, base_url = load_ai_credentials()
-    if settings.ai_enabled and api_key:
-        os.environ["OPENAI_API_KEY"] = api_key
-        if base_url:
-            os.environ["OPENAI_BASE_URL"] = base_url
-        else:
-            os.environ.pop("OPENAI_BASE_URL", None)
-    elif clear_ai_env:
-        os.environ.pop("OPENAI_API_KEY", None)
-        os.environ.pop("OPENAI_BASE_URL", None)
-
-
-def inject_font_size_css(size: str) -> None:
-    """注入常量字号与背景 CSS；默认字号不注入，避免无谓的布局变化。"""
-    if size != "medium":
-        css = FONT_SIZE_CSS.get(size)
-        if css:
-            st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-    consent = st.session_state.get("consent")
-    if consent is not None:
-        inject_background_css(consent)
-
-
 def sanitized_connection_error(exc: Exception, api_key: str) -> str:
     """返回不含 API Key 的连接失败摘要。"""
     message = sanitize_text(str(exc))
@@ -223,18 +102,11 @@ def sanitized_connection_error(exc: Exception, api_key: str) -> str:
     return f"{type(exc).__name__}: {message}"[:240]
 
 
-def _rebuild_provider() -> None:
-    """按当前环境变量重建 Provider，并挂到会话与现有 engine。"""
-    provider = build_provider()
-    st.session_state.provider = provider
-    engine = st.session_state.get("engine")
-    if engine is not None:
-        engine.provider = provider
-
-
 @st.fragment
 def _render_connection_test(existing_key: str, existing_base: str) -> None:
     """渲染连接测试表单；测试不会覆盖已保存的密钥。"""
+    from ..llm import OpenAICompatibleProvider, RenderTask
+
     st.caption("测试连接不会覆盖已保存的密钥。")
     with st.form("settings_test_connection"):
         key = st.text_input(
@@ -273,6 +145,12 @@ def _render_ai_config(
     repository: Repository, consent: Consent, settings: AppSettings
 ) -> None:
     """渲染 AI 配置表单，密钥写入本地 secrets 文件。"""
+    from ..memory.settings_repo import (
+        load_ai_credentials,
+        save_ai_credentials,
+        secrets_path,
+    )
+
     st.divider()
     st.markdown("### AI 配置")
     st.caption(
@@ -293,14 +171,17 @@ def _render_ai_config(
         )
     if saved:
         final_key = api_key.strip() or existing_key
+        warnings: list[str] = []
         try:
-            save_ai_credentials(final_key, base_url)
+            save_ai_credentials(final_key, base_url, warnings=warnings)
         except OSError as exc:
             st.error(
                 f"{ICON_ERROR} 保存 AI 配置失败："
                 f"{exc.strerror or exc}。"
             )
             return
+        if warnings:
+            st.session_state["settings_secret_warnings"] = warnings
         repository.record_audit("settings_ai", "ok")
         apply_runtime_settings(settings)
         _rebuild_provider()
@@ -311,6 +192,13 @@ def _render_ai_config(
 
 def _render_analysis_ai_config(repository: Repository) -> None:
     """渲染学情分析专用凭据表单；与教学 AI 密钥完全分开。"""
+    # 延迟导入：仅打开学情分析配置区时才加载整个 analytics 包，避免首屏加载
+    from ..analytics.credentials import (
+        analysis_secrets_path,
+        load_analysis_credentials,
+        save_analysis_credentials,
+    )
+
     st.divider()
     st.markdown("### 学情分析 AI 配置")
     st.caption(
@@ -337,9 +225,10 @@ def _render_analysis_ai_config(repository: Repository) -> None:
     if not saved:
         return
     final_key = api_key.strip() or existing_key
+    warnings: list[str] = []
     try:
         save_analysis_credentials(
-            final_key, base_url=base_url, model=model
+            final_key, base_url=base_url, model=model, warnings=warnings
         )
     except OSError as exc:
         st.error(
@@ -347,6 +236,8 @@ def _render_analysis_ai_config(repository: Repository) -> None:
             f"{exc.strerror or exc}。"
         )
         return
+    if warnings:
+        st.session_state["settings_secret_warnings"] = warnings
     repository.record_audit("settings_analysis_ai", "ok")
     st.session_state["settings_saved"] = True
     st.rerun()
@@ -377,12 +268,32 @@ def _render_notices() -> None:
             "以下旁路数据未能清除："
             + "；".join(sanitize_text(item) for item in failures)
         )
+    secret_warnings = st.session_state.pop("settings_secret_warnings", None)
+    if secret_warnings:
+        st.warning(
+            "密钥文件加固提示："
+            + "；".join(sanitize_text(str(item)) for item in secret_warnings)
+        )
+    restore_notice = st.session_state.pop("settings_restore_notice", None)
+    if isinstance(restore_notice, tuple) and len(restore_notice) == 2:
+        level, message = restore_notice
+        if level == "error":
+            st.error(message)
+        else:
+            st.success(message)
 
 
 def _build_export_payloads(
     repository: Repository, consent: Consent
 ) -> dict[str, str]:
     """按需构建 4 个导出 payload；仅由界面点击触发。"""
+    from ..domain.settings import (
+        export_json,
+        export_markdown,
+        export_mistakes_csv,
+        export_receipts_csv,
+    )
+
     receipts = repository.list_receipts(limit=None)
     mistakes = repository.list_mistakes(limit=None)
     review_items = repository.list_review_items()
@@ -470,8 +381,203 @@ def _render_export(repository: Repository, consent: Consent) -> None:
     )
 
 
+def _render_backup_section(
+    repository: Repository, consent: Consent
+) -> None:
+    """渲染备份与恢复区块；游客模式禁用，恢复前自动备份并校验。"""
+    from ..backup import BackupError, create_backup_payload, inspect_backup, restore_backup
+
+    st.divider()
+    st.markdown("### 备份与恢复")
+    if _is_guest(consent):
+        st.info(
+            f"{ICON_INFO} 游客模式没有持久学习数据，不提供备份或恢复。"
+        )
+        return
+    st.caption(
+        "备份仅包含主库与 7 个旁路学习库，不包含 API 密钥、"
+        "secrets 文件或内容资产；恢复前会校验并自动备份当前数据。"
+    )
+    backup_passphrase = st.text_input(
+        "备份口令（可选）",
+        type="password",
+        value="",
+        key="settings_backup_passphrase",
+        help="留空生成普通备份；填写后使用口令加密，口令丢失将无法恢复。",
+    )
+    payload = st.session_state.get(BACKUP_PAYLOAD_KEY)
+    if not isinstance(payload, dict):
+        payload = None
+    role = SECONDARY if payload is not None else PRIMARY
+    if st.button(
+        "生成备份文件",
+        key="settings_prepare_backup",
+        icon=ICON_EXPORT,
+        **button_kwargs(role),
+    ):
+        with loading_skeleton(SKELETON_PANEL):
+            try:
+                result = create_backup_payload(
+                    passphrase=backup_passphrase.strip() or None
+                )
+            except BackupError as exc:
+                st.error(
+                    f"{ICON_ERROR} 生成备份失败：{sanitize_text(str(exc))}"
+                )
+            else:
+                payload = {
+                    "data": result.data,
+                    "filename": result.filename,
+                    "encrypted": result.encrypted,
+                    "created_at": result.manifest.created_at,
+                    "main_schema_version": (
+                        result.manifest.main_schema_version
+                    ),
+                }
+                st.session_state[BACKUP_PAYLOAD_KEY] = payload
+                repository.record_audit("settings_backup", "ok")
+    if payload is None:
+        st.caption("按需生成：点击按钮后显示下载入口；备份数据变化后请重新生成。")
+    else:
+        st.caption(
+            f"备份生成于 {payload['created_at']}；"
+            f"主库 schema v{payload['main_schema_version']}；"
+            f"{'已加密' if payload['encrypted'] else '未加密'}。"
+        )
+        st.download_button(
+            "下载备份文件",
+            data=payload["data"],
+            file_name=payload["filename"],
+            mime="application/octet-stream",
+            key="settings_backup_download",
+        )
+
+    st.markdown("#### 从备份恢复")
+    uploaded = st.file_uploader(
+        "选择备份文件（.mcbak）",
+        type=["mcbak"],
+        key="settings_backup_upload",
+    )
+    restore_passphrase = st.text_input(
+        "备份口令（加密备份必填）",
+        type="password",
+        value="",
+        key="settings_restore_passphrase",
+    )
+    if st.button("校验备份", key="settings_verify_backup"):
+        if uploaded is None:
+            st.warning("请先选择备份文件。")
+        else:
+            try:
+                manifest = inspect_backup(
+                    uploaded.getvalue(),
+                    passphrase=restore_passphrase.strip() or None,
+                )
+            except BackupError as exc:
+                st.error(
+                    f"{ICON_ERROR} 校验失败：{sanitize_text(str(exc))}"
+                )
+            else:
+                present = [
+                    entry.key for entry in manifest.stores if entry.exists
+                ]
+                st.success(
+                    f"校验通过：生成于 {manifest.created_at}；"
+                    f"主库 schema v{manifest.main_schema_version}；"
+                    f"{'已加密' if manifest.encrypted else '未加密'}；"
+                    f"包含 {', '.join(present)}。"
+                )
+    with st.form("settings_restore_form"):
+        confirmation = st.text_input(
+            "输入 RESTORE 确认恢复", key="settings_restore_confirm"
+        )
+        submitted = st.form_submit_button(
+            "恢复备份并覆盖当前数据",
+            key="settings_restore_submit",
+            **button_kwargs(DANGER),
+        )
+    if not submitted:
+        return
+    if confirmation != "RESTORE":
+        st.error(f"{ICON_ERROR} 未执行：请输入 RESTORE。")
+        return
+    if uploaded is None:
+        st.error(f"{ICON_ERROR} 请先选择备份文件。")
+        return
+    data = uploaded.getvalue()
+    _close_session_stores_for_restore()
+    try:
+        result = restore_backup(
+            data, passphrase=restore_passphrase.strip() or None
+        )
+    except (BackupError, OSError) as exc:
+        message = (
+            str(exc) if isinstance(exc, BackupError) else type(exc).__name__
+        )
+        st.session_state["settings_restore_notice"] = (
+            "error",
+            f"{ICON_ERROR} 恢复失败：{sanitize_text(message)}",
+        )
+        _reset_session_after_restore()
+        st.rerun()
+    notice = f"已从备份恢复：{', '.join(result.restored)}"
+    if result.removed:
+        notice += f"；移除：{', '.join(result.removed)}"
+    if result.pre_restore_backup is not None:
+        notice += f"；恢复前自动备份：{result.pre_restore_backup}"
+    st.session_state["settings_restore_notice"] = ("success", notice)
+    _reset_session_after_restore()
+    st.rerun()
+
+
+def _close_session_stores_for_restore() -> None:
+    """恢复前关闭会话内持有的数据库连接，避免文件占用导致替换失败。"""
+    for key in ("repository", "_study_store"):
+        handle = st.session_state.get(key)
+        close = getattr(handle, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:  # noqa: BLE001 - 关闭失败不阻断恢复尝试
+                pass
+
+
+def _reset_session_after_restore() -> None:
+    """恢复后清理会话缓存，下次重跑从已恢复的数据库重建状态。"""
+    for key in (
+        "repository",
+        "engine",
+        "settings",
+        "consent",
+        "provider",
+        "_study_store",
+        "_study_store_consent",
+        "_session_snapshot_json",
+        "similar_state",
+        "similar_source_id",
+        "guest_settings",
+        "onboarding_had_history",
+        "_background_theme_cache",
+        "_dynamic_background_cache",
+        "_celebration_settings_cache",
+        BACKUP_PAYLOAD_KEY,
+    ):
+        st.session_state.pop(key, None)
+    for key in [
+        item
+        for item in st.session_state
+        if isinstance(item, str) and item.startswith("scratch_")
+    ]:
+        st.session_state.pop(key, None)
+
+
 def _render_clear(repository: Repository, consent: Consent) -> None:
     """渲染清除确认表单；必须输入 DELETE 才执行。"""
+    # 延迟导入：仅执行清除时才加载旁路库清理（其会拉入 steps 等旁路库模块）
+    from ..memory.cleanup import clear_auxiliary_stores
+    from ..memory.settings_repo import SQLiteSettingsStore
+    from .milestones import celebrate_mistakes_cleared
+
     st.divider()
     st.markdown("### 清除全部学习数据")
     if _is_guest(consent):
@@ -532,6 +638,8 @@ def _render_audit(repository: Repository, consent: Consent) -> None:
         "查看审计日志", expanded=False, on_change="rerun"
     ) as expander:
         if expander.open:
+            from ..domain.settings import export_audit_csv, export_audit_json
+
             entries = repository.list_audit(limit=200)
             if not entries:
                 st.caption("暂无审计记录。")
@@ -592,6 +700,13 @@ def _render_grade_default_form(
     repository: Repository, consent: Consent
 ) -> None:
     """渲染默认年级设置表单。"""
+    from .grade_page import (
+        GRADE_OPTIONS,
+        grade_label,
+        load_default_grade,
+        save_default_grade,
+    )
+
     st.divider()
     st.markdown("### 学习入口")
     st.caption(
@@ -629,6 +744,26 @@ def _render_appearance_form(
     repository: Repository, consent: Consent
 ) -> None:
     """渲染背景、动效、密度与学习卡片开关。"""
+    from .knowledge_browser import (
+        load_learning_cards_enabled,
+        save_learning_cards_enabled,
+    )
+    from .motion import (
+        load_dynamic_background,
+        save_dynamic_background,
+    )
+    from .theme import (
+        DENSITY_COMFORTABLE,
+        DENSITY_COMPACT,
+        layout_density,
+        save_layout_density,
+    )
+    from .theme_background import (
+        BACKGROUND_OPTIONS,
+        load_background,
+        save_background,
+    )
+
     st.markdown("### 外观")
     st.caption(
         "背景默认关闭；仅使用常量 CSS，不加载外部图片。"
@@ -691,6 +826,8 @@ def _render_sound_form(
     repository: Repository, consent: Consent
 ) -> None:
     """渲染声音开关、反馈音与试听按钮。"""
+    from .sound import cue_bytes, load_sound_settings, save_sound_settings
+
     st.markdown("### 声音")
     st.caption(
         "默认关闭；音量由浏览器原生播放器控制。"
@@ -759,6 +896,11 @@ def _render_motion_form(
     repository: Repository, consent: Consent
 ) -> None:
     """渲染庆祝动效与减少动效开关。"""
+    from .motion import (
+        load_celebration_settings,
+        save_celebration_settings,
+    )
+
     st.markdown("### 动效")
     st.caption(
         "庆祝动效默认开启；减少动效优先；动态背景默认关闭。"
@@ -828,6 +970,10 @@ def render_settings_page(
     repository: Repository, consent: Consent, provider: Provider
 ) -> None:
     """渲染设置 Tab：状态、基础设置、导出与数据清除。"""
+    from ..llm import OfflineProvider
+    from .focus_audio import render_focus_audio
+    from .optimization import render_optimization_section
+
     st.subheader("设置")
     _render_notices()
     if _is_guest(consent):
@@ -922,6 +1068,8 @@ def render_settings_page(
         )
         st.caption("提醒仅在应用打开时生效，不发送系统通知。")
         with st.expander("高级参数（默认锁定）"):
+            from ..domain.fsrs import DEFAULT_PARAMS
+
             st.caption(
                 f"FSRS 目标记忆率：{DEFAULT_PARAMS.desired_retention}"
             )
@@ -966,6 +1114,7 @@ def render_settings_page(
     render_optimization_section(repository, consent)
     _render_review_ratio_form(repository, consent, settings)
     _render_export(repository, consent)
+    _render_backup_section(repository, consent)
     _render_clear(repository, consent)
     _render_audit(repository, consent)
     _render_dev_panel(consent, settings)

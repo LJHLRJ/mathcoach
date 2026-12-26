@@ -18,16 +18,17 @@ from __future__ import annotations
 
 import ast
 import atexit
-import multiprocessing as mp
 import sys
 import threading
 import time
 from collections import OrderedDict
 from enum import Enum
-from multiprocessing.connection import Connection
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import multiprocessing as mp
+    from multiprocessing.connection import Connection
+
     import sympy
 
 ALLOWED_FUNCTIONS = frozenset(
@@ -550,6 +551,8 @@ class _SymbolicWorkerPool:
 
     def _spawn(self) -> bool:
         """启动 worker 并等待 ready 握手；失败时清理并返回 False。"""
+        import multiprocessing as mp
+
         try:
             # 统一 spawn：POSIX fork 在多线程 Streamlit 中可能死锁
             context = mp.get_context("spawn")

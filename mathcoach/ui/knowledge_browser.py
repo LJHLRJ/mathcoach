@@ -1,7 +1,8 @@
-"""知识点浏览：层级树、学习卡片与“开始练习”。"""
+"""知识点浏览：层级树、搜索筛选、收藏与学习卡片入口。"""
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,17 +18,32 @@ from ..domain.knowledge_tree import (
 )
 from ..domain.models import Consent, KnowledgeCard
 from ..llm import Provider
-from ..memory.repository import Repository, card_practice_counts_for
+from ..memory.repository import (
+    Repository,
+    card_practice_counts_for,
+    practice_counts_by_card_for,
+)
 from ..memory.settings_repo import SQLiteSettingsStore
 from ..session.engine import SessionEngine
 from .components import PRIMARY, button_kwargs
 from .icons import ICON_PLAY
-from .learning_page import render_learning_gate, render_structured_learning
-from .study_runtime import get_study_store
+from .recent_usage import KIND_KNOWLEDGE, record_recent_usage
 from .visuals.registry import kc_visuals_for_exercises, render_kc_visual
 
 LEARNING_CARDS_ENABLED_KEY = "learning_cards_enabled"
 READY_THRESHOLD = 0.6
+FAVORITES_KEY = "knowledge_favorites"
+RECENT_KEY = "knowledge_recent"
+FAVORITES_SESSION_KEY = "_knowledge_favorites"
+RECENT_SESSION_KEY = "_knowledge_recent"
+SEARCH_QUERY_KEY = "knowledge_search_query"
+STAGE_FILTER_KEY = "knowledge_stage_filter"
+STATUS_FILTER_KEY = "knowledge_status_filter"
+STAGE_ALL = "全部学段"
+STATUS_ALL = "全部状态"
+STATUS_OPTIONS = (STATUS_ALL, "未开始", "学习中", "待复习", "已熟练")
+MAX_SEARCH_QUERY_CHARS = 80
+MAX_RECENT_NODES = 6
 
 
 @dataclass(frozen=True)
@@ -227,29 +243,462 @@ def _select_node(node_id: str) -> None:
     st.rerun()
 
 
-def _render_tree(
+def _children_map(
     tree: KnowledgeTree,
-    cards_by_id: dict[str, KnowledgeCard],
-    current: KnowledgeNode,
-    stage_id: str | None,
-) -> None:
-    """渲染学段、课程、知识点三级树，当前节点用标记代替按钮。"""
+) -> dict[str | None, tuple[KnowledgeNode, ...]]:
+    """一次遍历构建父节点到排序子节点的映射，避免重复全表扫描。"""
+    buckets: dict[str | None, list[KnowledgeNode]] = {}
+    for node in tree.nodes.values():
+        buckets.setdefault(node.parent_id, []).append(node)
+    return {
+        parent_id: tuple(sorted(items, key=lambda item: item.id))
+        for parent_id, items in buckets.items()
+    }
+
+
+def _iter_leaf_nodes(
+    tree: KnowledgeTree, cards_by_id: Mapping[str, KnowledgeCard]
+) -> Iterator[tuple[KnowledgeNode, KnowledgeNode, KnowledgeNode]]:
+    """按学段、课程、知识点顺序产出带卡片的知识点及其上级节点。"""
+    children = _children_map(tree)
     for stage in tree.nodes.values():
         if stage.parent_id is not None:
             continue
-        with st.expander(stage.name, expanded=stage.id == stage_id):
-            for course in tree.children(stage.id):
-                st.markdown(f"**{course.name}**")
-                for node in tree.children(course.id):
-                    if node.id not in cards_by_id:
-                        continue
-                    if node.id == current.id:
-                        st.caption(f"● {node.name}")
-                    elif st.button(
-                        node.name,
-                        key=f"knowledge_node_{node.id}",
-                    ):
-                        _select_node(node.id)
+        for course in children.get(stage.id, ()):
+            for node in children.get(course.id, ()):
+                if node.id in cards_by_id:
+                    yield stage, course, node
+
+
+def stage_filter_options(
+    tree: KnowledgeTree, cards_by_id: Mapping[str, KnowledgeCard]
+) -> tuple[tuple[str, str], ...]:
+    """返回学段筛选选项 ``(label, stage_id)``，仅保留存在卡片的学段。"""
+    stages: dict[str, str] = {}
+    for stage, _course, _node in _iter_leaf_nodes(tree, cards_by_id):
+        stages.setdefault(stage.id, stage.name)
+    return (
+        (STAGE_ALL, ""),
+        *((name, stage_id) for stage_id, name in stages.items()),
+    )
+
+
+def search_text_for_node(
+    node: KnowledgeNode,
+    card: KnowledgeCard,
+    *,
+    stage_name: str = "",
+    course_name: str = "",
+) -> str:
+    """拼接知识点搜索文本：名称、课程、章节、定义与说明。"""
+    parts = (
+        node.id,
+        node.name,
+        node.description,
+        stage_name,
+        course_name,
+        card.course,
+        card.chapter,
+        card.definition,
+    )
+    return " ".join(part for part in parts if part).lower()
+
+
+def query_tokens(query: str) -> tuple[str, ...]:
+    """拆分搜索词：限制长度、转小写并去重保序。"""
+    text = (query or "").strip()[:MAX_SEARCH_QUERY_CHARS].lower()
+    tokens: list[str] = []
+    for token in text.split():
+        if token not in tokens:
+            tokens.append(token)
+    return tuple(tokens)
+
+
+def filter_knowledge_nodes(
+    tree: KnowledgeTree,
+    cards_by_id: Mapping[str, KnowledgeCard],
+    *,
+    query: str = "",
+    stage_id: str = "",
+    status: str = "",
+    statuses: Mapping[str, str] | None = None,
+) -> tuple[KnowledgeNode, ...]:
+    """按关键词、学段与学习状态筛选有卡片的知识点。
+
+    Args:
+        tree: 只读知识点树。
+        cards_by_id: 卡片 ID 到卡片的映射。
+        query: 空格分隔的关键词，全部命中才算匹配。
+        stage_id: 根学段 ID；空串表示不限学段。
+        status: 目标学习状态；空串或 ``全部状态`` 表示不限状态。
+        statuses: 节点 ID 到状态的映射；仅在按状态筛选时使用。
+
+    Returns:
+        按学段、课程、知识点顺序排列的匹配节点元组。
+    """
+    tokens = query_tokens(query)
+    status_filter = status if status and status != STATUS_ALL else ""
+    matched: list[KnowledgeNode] = []
+    for stage, course, node in _iter_leaf_nodes(tree, cards_by_id):
+        if stage_id and stage.id != stage_id:
+            continue
+        if tokens:
+            haystack = search_text_for_node(
+                node,
+                cards_by_id[node.id],
+                stage_name=stage.name,
+                course_name=course.name,
+            )
+            if not all(token in haystack for token in tokens):
+                continue
+        if status_filter and (
+            statuses is None or statuses.get(node.id) != status_filter
+        ):
+            continue
+        matched.append(node)
+    return tuple(matched)
+
+
+def status_for_tree_nodes(
+    repository: Repository, nodes: Sequence[KnowledgeNode]
+) -> dict[str, str]:
+    """批量计算候选知识点学习状态，复用整库定向计数与单卡掌握度。"""
+    counts = practice_counts_by_card_for(repository)
+    results: dict[str, str] = {}
+    for node in nodes:
+        practice = counts.get(node.id)
+        results[node.id] = summarize_learning(
+            mastery=repository.get_mastery(node.id),
+            receipt_count=practice.receipt_count if practice else 0,
+            mistake_count=practice.mistake_count if practice else 0,
+            pending_review=practice.pending_review if practice else 0,
+        ).state
+    return results
+
+
+def _normalize_node_ids(
+    values: object, *, limit: int | None = None
+) -> tuple[str, ...]:
+    """清洗节点 ID 列表；丢弃非法值、去重保序并按上限截断。"""
+    if not isinstance(values, (list, tuple)):
+        return ()
+    result: list[str] = []
+    for item in values:
+        if not isinstance(item, str):
+            continue
+        node_id = item.strip()
+        if not node_id or node_id in result:
+            continue
+        result.append(node_id)
+        if limit is not None and len(result) >= limit:
+            break
+    return tuple(result)
+
+
+def _knowledge_values(consent: Consent, path: Path | None) -> dict[str, object]:
+    """读取收藏与最近查看的原始存储值；失败时返回空映射。"""
+    if _is_guest(consent):
+        return {
+            FAVORITES_KEY: st.session_state.get(
+                FAVORITES_SESSION_KEY, []
+            ),
+            RECENT_KEY: st.session_state.get(RECENT_SESSION_KEY, []),
+        }
+    try:
+        store = SQLiteSettingsStore(path or db_path())
+        try:
+            return store.get_all()
+        finally:
+            store.close()
+    except (OSError, sqlite3.Error):
+        return {}
+
+
+def _write_knowledge_values(
+    consent: Consent,
+    values: Mapping[str, object],
+    path: Path | None,
+) -> bool:
+    """写入收藏或最近查看；游客写会话，持久模式写设置表。"""
+    if _is_guest(consent):
+        for key, value in values.items():
+            session_key = (
+                FAVORITES_SESSION_KEY
+                if key == FAVORITES_KEY
+                else RECENT_SESSION_KEY
+            )
+            st.session_state[session_key] = list(value)
+        return True
+    try:
+        store = SQLiteSettingsStore(path or db_path())
+        try:
+            store.set_many(values)
+        finally:
+            store.close()
+    except (OSError, sqlite3.Error):
+        return False
+    return True
+
+
+def load_knowledge_preferences(
+    consent: Consent, path: Path | None = None
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """读取收藏与最近查看节点；缺失或损坏时回退空元组。"""
+    values = _knowledge_values(consent, path)
+    return (
+        _normalize_node_ids(values.get(FAVORITES_KEY)),
+        _normalize_node_ids(values.get(RECENT_KEY), limit=MAX_RECENT_NODES),
+    )
+
+
+def save_knowledge_favorites(
+    consent: Consent,
+    node_ids: Sequence[str],
+    path: Path | None = None,
+) -> tuple[str, ...]:
+    """保存收藏节点并返回规范化列表；写入失败时回退旧值。"""
+    normalized = _normalize_node_ids(list(node_ids))
+    if not _write_knowledge_values(
+        consent, {FAVORITES_KEY: list(normalized)}, path
+    ):
+        return load_knowledge_preferences(consent, path)[0]
+    return normalized
+
+
+def toggle_favorite_node(
+    consent: Consent, node_id: str, path: Path | None = None
+) -> tuple[str, ...]:
+    """切换节点收藏状态并返回更新后的收藏列表。"""
+    key = node_id.strip()
+    favorites, _recent = load_knowledge_preferences(consent, path)
+    if not key:
+        return favorites
+    if key in favorites:
+        updated = tuple(item for item in favorites if item != key)
+    else:
+        updated = (*favorites, key)
+    return save_knowledge_favorites(consent, updated, path)
+
+
+def record_recent_node(
+    consent: Consent,
+    node_id: str,
+    path: Path | None = None,
+    *,
+    recent: tuple[str, ...] | None = None,
+) -> tuple[str, ...]:
+    """把节点移到最近查看首位并限制条数；返回更新后的列表。"""
+    key = node_id.strip()
+    current = (
+        recent
+        if recent is not None
+        else load_knowledge_preferences(consent, path)[1]
+    )
+    if not key or current[:1] == (key,):
+        return current
+    updated = (key, *(item for item in current if item != key))[
+        :MAX_RECENT_NODES
+    ]
+    if not _write_knowledge_values(
+        consent, {RECENT_KEY: list(updated)}, path
+    ):
+        return current
+    return updated
+
+
+def _known_nodes(
+    tree: KnowledgeTree,
+    cards_by_id: Mapping[str, KnowledgeCard],
+    node_ids: Sequence[str],
+) -> tuple[KnowledgeNode, ...]:
+    """按存储顺序过滤出当前内容中有效且有卡片的知识点。"""
+    result: list[KnowledgeNode] = []
+    for node_id in node_ids:
+        node = tree.node(node_id)
+        if node is not None and node.id in cards_by_id:
+            result.append(node)
+    return tuple(result)
+
+
+def _render_quick_access(
+    tree: KnowledgeTree,
+    cards_by_id: Mapping[str, KnowledgeCard],
+    recent: tuple[str, ...],
+    favorites: tuple[str, ...],
+) -> None:
+    """渲染最近查看与收藏快捷入口；无有效记录时不占位。"""
+    recent_nodes = _known_nodes(tree, cards_by_id, recent)
+    favorite_nodes = _known_nodes(tree, cards_by_id, favorites)
+    if recent_nodes:
+        with st.expander(f"最近查看（{len(recent_nodes)}）", expanded=False):
+            for item in recent_nodes:
+                if st.button(
+                    f"最近：{item.name}",
+                    key=f"knowledge_recent_{item.id}",
+                ):
+                    _select_node(item.id)
+    if favorite_nodes:
+        with st.expander(f"我的收藏（{len(favorite_nodes)}）", expanded=False):
+            for item in favorite_nodes:
+                if st.button(
+                    f"★ {item.name}",
+                    key=f"knowledge_favorite_{item.id}",
+                ):
+                    _select_node(item.id)
+
+
+def _clear_knowledge_filters() -> None:
+    """重置搜索与筛选控件的会话状态。"""
+    st.session_state[SEARCH_QUERY_KEY] = ""
+    st.session_state[STAGE_FILTER_KEY] = STAGE_ALL
+    st.session_state[STATUS_FILTER_KEY] = STATUS_ALL
+
+
+def _stage_id_for(tree: KnowledgeTree, node: KnowledgeNode) -> str | None:
+    """按两级父链解析根学段 ID；缺失时返回 None。"""
+    if not node.parent_id:
+        return None
+    course = tree.node(node.parent_id)
+    if course is None or not course.parent_id:
+        return None
+    return course.parent_id
+
+
+def _render_knowledge_controls(
+    tree: KnowledgeTree,
+    cards_by_id: Mapping[str, KnowledgeCard],
+    repository: Repository,
+    current: KnowledgeNode,
+    *,
+    favorite_ids: set[str],
+    recent: tuple[str, ...],
+    favorites: tuple[str, ...],
+) -> None:
+    """渲染搜索、学段/状态筛选，并联动左侧结果列表或完整树。"""
+    query = st.text_input(
+        "搜索知识点",
+        key=SEARCH_QUERY_KEY,
+        max_chars=MAX_SEARCH_QUERY_CHARS,
+        placeholder="名称 / 课程 / 关键词",
+    )
+    stage_options = stage_filter_options(tree, cards_by_id)
+    stage_labels = [label for label, _stage_id in stage_options]
+    if st.session_state.get(STAGE_FILTER_KEY) not in stage_labels:
+        st.session_state[STAGE_FILTER_KEY] = STAGE_ALL
+    if st.session_state.get(STATUS_FILTER_KEY) not in STATUS_OPTIONS:
+        st.session_state[STATUS_FILTER_KEY] = STATUS_ALL
+    stage_label = st.selectbox("学段", stage_labels, key=STAGE_FILTER_KEY)
+    status_value = st.selectbox(
+        "学习状态", STATUS_OPTIONS, key=STATUS_FILTER_KEY
+    )
+    stage_id = next(
+        (
+            option_id
+            for label, option_id in stage_options
+            if label == stage_label
+        ),
+        "",
+    )
+    active = (
+        bool(query.strip())
+        or bool(stage_id)
+        or status_value != STATUS_ALL
+    )
+    if not active:
+        _render_quick_access(tree, cards_by_id, recent, favorites)
+        _render_tree(
+            tree,
+            cards_by_id,
+            current,
+            _stage_id_for(tree, current),
+        )
+        return
+    statuses: dict[str, str] = {}
+    if status_value != STATUS_ALL:
+        candidates = filter_knowledge_nodes(
+            tree,
+            cards_by_id,
+            query=query,
+            stage_id=stage_id,
+        )
+        statuses = status_for_tree_nodes(repository, candidates)
+    matched = filter_knowledge_nodes(
+        tree,
+        cards_by_id,
+        query=query,
+        stage_id=stage_id,
+        status=status_value,
+        statuses=statuses,
+    )
+    st.caption(f"匹配 {len(matched)} 个知识点")
+    st.button(
+        "清空筛选",
+        key="knowledge_clear_filters",
+        on_click=_clear_knowledge_filters,
+    )
+    if not matched:
+        st.info("没有匹配的知识点，请调整搜索词或筛选条件。")
+        return
+    for item in matched:
+        label = (
+            f"★ {item.name}" if item.id in favorite_ids else item.name
+        )
+        if item.id == current.id:
+            st.caption(f"● {label}")
+        elif st.button(label, key=f"knowledge_result_{item.id}"):
+            _select_node(item.id)
+
+
+def _render_stage_children(
+    stage: KnowledgeNode,
+    children_map: Mapping[str | None, tuple[KnowledgeNode, ...]],
+    cards_by_id: Mapping[str, KnowledgeCard],
+    current: KnowledgeNode,
+) -> None:
+    """渲染单个学段展开后的课程标题与知识点按钮。"""
+    for course in children_map.get(stage.id, ()):
+        st.markdown(f"**{course.name}**")
+        for node in children_map.get(course.id, ()):
+            if node.id not in cards_by_id:
+                continue
+            if node.id == current.id:
+                st.caption(f"● {node.name}")
+            elif st.button(
+                node.name,
+                key=f"knowledge_node_{node.id}",
+            ):
+                _select_node(node.id)
+
+
+def _render_tree(
+    tree: KnowledgeTree,
+    cards_by_id: Mapping[str, KnowledgeCard],
+    current: KnowledgeNode,
+    stage_id: str | None,
+    *,
+    children: Mapping[str | None, tuple[KnowledgeNode, ...]] | None = None,
+) -> None:
+    """渲染学段折叠树；默认收起，展开时才加载该学段的子内容。
+
+    学段以折叠面板呈现，关闭状态不遍历课程与知识点，也不生成节点
+    按钮；展开或收起通过 ``on_change`` 触发重跑并读取面板开合状态。
+    """
+    del stage_id  # 保留签名参数，学段默认全部收起
+    children_map = children
+    for stage in tree.nodes.values():
+        if stage.parent_id is not None:
+            continue
+        with st.expander(
+            stage.name,
+            expanded=False,
+            key=f"knowledge_stage_{stage.id}",
+            on_change="rerun",
+        ) as expander:
+            if not expander.open:
+                continue
+            if children_map is None:
+                children_map = _children_map(tree)
+            _render_stage_children(stage, children_map, cards_by_id, current)
 
 
 @st.fragment
@@ -260,6 +709,12 @@ def _render_kc_visual(kc_id: str, name: str) -> None:
             st.info("动态讲解暂不可用，已保留文字讲解。")
 
 
+@st.cache_resource
+def _cached_knowledge_tree() -> KnowledgeTree:
+    """缓存知识点树，避免每次浏览重跑都重新解析大 YAML。"""
+    return load_knowledge_tree()
+
+
 def render_knowledge_browser(
     cards: list[KnowledgeCard],
     provider: Provider,
@@ -268,9 +723,12 @@ def render_knowledge_browser(
     focus_id: str | None = None,
 ) -> None:
     """渲染知识点层级、学习卡片与练习入口。"""
+    from .learning_page import render_learning_gate, render_structured_learning
+    from .study_runtime import get_study_store
+
     st.subheader("知识点浏览")
     try:
-        tree = load_knowledge_tree()
+        tree = _cached_knowledge_tree()
     except KnowledgeTreeError as exc:
         st.error(f"知识点树加载失败：{exc}")
         return
@@ -284,18 +742,31 @@ def render_knowledge_browser(
         st.info("当前内容还没有可浏览的知识点。")
         return
 
-    course = tree.node(node.parent_id) if node.parent_id else None
-    stage = (
-        tree.node(course.parent_id)
-        if course is not None and course.parent_id
-        else None
-    )
+    favorites, recent = load_knowledge_preferences(consent)
+    if recent[:1] != (node.id,):
+        recent = record_recent_node(consent, node.id, recent=recent)
+    record_recent_usage(consent, KIND_KNOWLEDGE, node.id, node.name)
+    favorite_ids = set(favorites)
 
     left, right = st.columns([1, 1.6])
     with left:
-        _render_tree(tree, cards_by_id, node, stage.id if stage else None)
+        _render_knowledge_controls(
+            tree,
+            cards_by_id,
+            repository,
+            node,
+            favorite_ids=favorite_ids,
+            recent=recent,
+            favorites=favorites,
+        )
     with right:
         st.markdown(f"### {node.name}")
+        if st.button(
+            "取消收藏" if node.id in favorite_ids else "收藏此知识点",
+            key="knowledge_favorite_toggle",
+        ):
+            toggle_favorite_node(consent, node.id)
+            st.rerun()
         card = cards_by_id.get(node.id)
         if card is not None:
             st.caption(f"{card.course} · {card.chapter}")
