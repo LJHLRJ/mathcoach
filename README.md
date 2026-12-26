@@ -44,7 +44,7 @@
 |---|---|---|
 | ![首屏](tests/visual/baselines/first_screen.png) | ![小测](tests/visual/baselines/quiz.png) | ![收据](tests/visual/baselines/receipt.png) |
 
-截图与视觉回归基线一致，位于 `tests/visual/baselines/`；桌面端覆盖首屏/小测/收据，390px 移动端覆盖首屏、侧栏分组与模拟考试配置（`first_screen_390.png`、`sidebar_390.png`、`exam_config_390.png`）。本地刷新基线：`UPDATE_VISUAL_BASELINES=1 python -m pytest tests/test_visual_regression.py -v`（优先系统 Chrome，缺失时回退 Playwright Chromium 或系统 Edge）。
+截图与视觉回归基线一致，位于 `tests/visual/baselines/`；桌面端覆盖首屏/小测/收据，390px 移动端覆盖首屏、侧栏分组与模拟考试配置（`first_screen_390.png`、`sidebar_390.png`、`exam_config_390.png`）。基线以 CI（Ubuntu Chrome + Streamlit 1.59）截图为准，本地 Windows/Chromium 运行时使用 6% 宽松阈值做冒烟；如需刷新基线，请使用 CI 产物或与 CI 一致的环境：`UPDATE_VISUAL_BASELINES=1 python -m pytest tests/test_visual_regression.py -v`（优先系统 Chrome，缺失时回退 Playwright Chromium 或系统 Edge）。
 
 ## 架构与数据流
 

@@ -103,7 +103,7 @@
   - `tests/test_ui_theme_buttons.py`
   - `tests/test_ui_theme_interactions.py`
 - 本地使用 Chrome 155 验证；最终基线使用 CI Chrome 的实际截图对齐（1440×900，阈值 0.5%），PR CI 已通过。
-- 视觉基线覆盖桌面端首屏、QUIZ、收据，以及 390×844 移动端首屏、侧栏分组与模拟考试配置（`first_screen_390.png`、`sidebar_390.png`、`exam_config_390.png`），不做像素级断言；移动端用例同时断言文档与主容器无横向溢出。
+- 视觉基线覆盖桌面端首屏、QUIZ、收据，以及 390×844 移动端首屏、侧栏分组与模拟考试配置（`first_screen_390.png`、`sidebar_390.png`、`exam_config_390.png`），不做像素级断言；移动端用例同时断言文档与主容器无横向溢出；基线以 CI Ubuntu Chrome 实际截图为准，本地 Windows/Chromium 使用 6% 宽松阈值冒烟。
 
 ## 回退
 
