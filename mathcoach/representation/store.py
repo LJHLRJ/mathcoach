@@ -60,6 +60,7 @@ class RepresentationStore:
     """降级事件与结果的 SQLite 存储。"""
 
     def __init__(self, path: Path | str | None = None) -> None:
+        """打开或创建表示信号数据库并初始化表结构。"""
         self.path = (
             Path(path) if path is not None else representation_db_path()
         )
@@ -158,9 +159,11 @@ class RepresentationStore:
         self._connection.close()
 
     def __enter__(self) -> RepresentationStore:
+        """返回自身，供 with 语句复用连接。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时关闭数据库连接。"""
         self.close()
 
 
@@ -191,6 +194,7 @@ class _StoreRecorderAdapter:
     """复用已有 store 连接的轻量适配器。"""
 
     def __init__(self, store: RepresentationStore) -> None:
+        """保存被适配的存储实例。"""
         self._store = store
 
     def record(self, event: RepresentationEvent) -> str:

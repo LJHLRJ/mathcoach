@@ -1405,6 +1405,7 @@ class SessionEngine:
         recorded = False
 
         def _action() -> None:
+            """写入半独立复习记录，并把是否成功写回外层标志。"""
             nonlocal recorded
             recorded = (
                 self.repository.record_review(

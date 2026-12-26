@@ -80,7 +80,9 @@ class ScratchStore:
         self._connection.close()
 
     def __enter__(self) -> ScratchStore:
+        """返回自身，供 with 语句复用连接。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时关闭数据库连接。"""
         self.close()

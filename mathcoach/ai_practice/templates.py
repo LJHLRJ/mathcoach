@@ -204,6 +204,7 @@ def _circle_question(card, ui_type, difficulty, rng):
         a, b, r = rng.randint(-8, 8), rng.randint(-8, 8), rng.randint(4, 12)
 
     def shift(var: str, value: int) -> str:
+        """把平移量写成带括号的因式；负值用加号表示。"""
         sign = "+" if value < 0 else "-"
         return f"({var}{sign}{abs(value)})"
 

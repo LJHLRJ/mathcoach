@@ -25,6 +25,7 @@ class LocalWhisperTranscriber:
     """基于 faster-whisper 的本地转写器；任何失败都返回 None。"""
 
     def __init__(self, model_size: str | None = None) -> None:
+        """保存模型规格，未指定时使用 DEFAULT_MODEL。"""
         self.model_size = model_size or DEFAULT_MODEL
 
     def _model(self) -> object | None:

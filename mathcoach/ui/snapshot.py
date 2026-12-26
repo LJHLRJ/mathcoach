@@ -15,6 +15,7 @@ class RepositorySnapshot:
     """
 
     def __init__(self, repository: Repository) -> None:
+        """预读收据、错题与复习条目全量列表，供本轮渲染复用。"""
         self._repository = repository
         self._receipts = tuple(repository.list_receipts(limit=None))
         self._mistakes = tuple(repository.list_mistakes(limit=None))

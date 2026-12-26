@@ -643,6 +643,7 @@ def scan_targets(
     def add_candidate(
         path: Path, *, backup: bool = False, known_exists: bool = False
     ) -> None:
+        """登记一个待检查路径；按路径去重、限制总数并可选标记备份文件。"""
         key = _path_key(path)
         if key in checked:
             if backup:

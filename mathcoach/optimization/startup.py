@@ -56,6 +56,7 @@ def maybe_run_startup_optimizer(
     extra = {"startup_ms": max(0, int(float(elapsed_s) * 1000))}
 
     def _execute() -> RunSummary | None:
+        """执行一次启动期优化动作，任何异常都返回 None。"""
         from .audit import AuditLog
         from .engine import run_actions
 

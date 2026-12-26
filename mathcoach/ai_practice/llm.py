@@ -55,6 +55,7 @@ def call_complete_with_budget(
     box: dict[str, object] = {}
 
     def worker() -> None:
+        """在守护线程内执行一次补全，把结果或异常写入共享字典。"""
         try:
             box["text"] = complete(system_prompt, user_prompt)
         except Exception as exc:  # 外部服务异常统一降级
@@ -112,6 +113,7 @@ def build_question_enhancer(
         return None
 
     def enhance(question: GeneratedQuestion) -> GeneratedQuestion | None:
+        """对单道题调用模型改写措辞；超时或校验失败时返回 None。"""
         prompt = (
             f"知识点：{question.kc_name}；题型：{question.ui_type}；难度：{question.difficulty}。\n"
             f"原题干：{question.stem}\n"

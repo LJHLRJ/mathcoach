@@ -38,6 +38,7 @@ class KCMasteryStore:
     """KC 影子掌握值的 SQLite 存储。"""
 
     def __init__(self, path: Path | str | None = None) -> None:
+        """打开或创建 KC 影子掌握度数据库并初始化表结构。"""
         self.path = Path(path) if path is not None else shadow_db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(
@@ -155,7 +156,9 @@ class KCMasteryStore:
         self._connection.close()
 
     def __enter__(self) -> KCMasteryStore:
+        """返回自身，供 with 语句复用连接。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时关闭数据库连接。"""
         self.close()

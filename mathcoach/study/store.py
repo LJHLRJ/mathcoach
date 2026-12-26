@@ -364,6 +364,7 @@ class StudyStore:
     """SQLite 实现：WAL、busy_timeout，单把锁串行化写入。"""
 
     def __init__(self, path: Path | str | None = None) -> None:
+        """打开或创建学习事件数据库并初始化表结构。"""
         self.path = Path(path) if path is not None else study_db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
@@ -877,9 +878,11 @@ class StudyStore:
         self._connection.close()
 
     def __enter__(self) -> StudyStore:
+        """返回自身，供 with 语句复用连接。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时关闭数据库连接。"""
         self.close()
 
 
@@ -887,6 +890,7 @@ class InMemoryStudyStore:
     """游客模式：只保留在当前进程内存，不落盘。"""
 
     def __init__(self) -> None:
+        """初始化内存中的进度、存疑、练习卷与事件容器。"""
         self._lock = threading.Lock()
         self._progress: dict[tuple[str, str], SectionProgress] = {}
         self._doubts: list[DoubtMark] = []
@@ -1038,9 +1042,11 @@ class InMemoryStudyStore:
         return None
 
     def __enter__(self) -> InMemoryStudyStore:
+        """返回自身，供 with 语句复用内存存储。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时调用 close 释放内存数据。"""
         self.close()
 
 

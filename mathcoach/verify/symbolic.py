@@ -524,6 +524,7 @@ class _SymbolicWorkerPool:
     """
 
     def __init__(self) -> None:
+        """初始化锁、进程与连接占位，首次预热时再启动 worker。"""
         self._lock = threading.Lock()
         self._process: mp.Process | None = None
         self._connection: Connection | None = None

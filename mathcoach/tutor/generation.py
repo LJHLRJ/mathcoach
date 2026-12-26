@@ -270,6 +270,7 @@ class LLMQuestionNarrator:
     """只改写措辞的模型实现；结构或安全检查失败时抛异常。"""
 
     def __init__(self, client: QuestionClient) -> None:
+        """保存题目改写客户端。"""
         self.client = client
 
     def narrate(self, draft: QuestionDraft) -> QuestionWording:

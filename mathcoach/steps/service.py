@@ -36,6 +36,7 @@ class StepRecorder:
         enabled: bool = True,
         verify_fn: StepVerifyFn | None = None,
     ) -> None:
+        """保存步骤存储、KC 影子存储、启用开关与校验回调。"""
         self.store = store
         self.kc_store = kc_store
         self.enabled = enabled

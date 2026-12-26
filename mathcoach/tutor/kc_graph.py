@@ -93,6 +93,7 @@ def _has_cycle(edges: list[KCEdge]) -> bool:
     visited: set[str] = set()
 
     def visit(node: str) -> bool:
+        """深度优先检测从 node 出发是否存在环。"""
         if node in visiting:
             return True
         if node in visited:

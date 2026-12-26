@@ -78,6 +78,7 @@ class StepStore:
     """步骤运行与逐步作答的 SQLite 存储。"""
 
     def __init__(self, path: Path | str | None = None) -> None:
+        """打开或创建步骤信号数据库并初始化表结构。"""
         self.path = Path(path) if path is not None else step_db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(
@@ -293,9 +294,11 @@ class StepStore:
         self._connection.close()
 
     def __enter__(self) -> StepStore:
+        """返回自身，供 with 语句复用连接。"""
         return self
 
     def __exit__(self, *exc_info: object) -> None:
+        """退出 with 时关闭数据库连接。"""
         self.close()
 
 

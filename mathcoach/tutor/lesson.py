@@ -48,6 +48,7 @@ class LLMLessonNarrator:
     """调用模型生成教案；解析与结构校验失败时抛异常，由上层降级。"""
 
     def __init__(self, client: LessonClient) -> None:
+        """保存教案生成客户端。"""
         self.client = client
 
     def narrate(
