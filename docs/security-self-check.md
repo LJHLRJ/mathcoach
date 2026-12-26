@@ -80,8 +80,11 @@
 
 ## 8. 测试与验证
 
-- 单元测试：`tests/test_security_self_check.py` 8 passed、Windows 本地 2 skipped（符号链接创建权限与 POSIX 权限位在 Windows 跳过；Linux CI 覆盖）；
-- 覆盖项：干净扫描与通知契约（末尾“结果仅供参考”、本地告知）、损坏数据库/损坏备份/可执行扩展名分级与排序、符号链接检测、POSIX 权限风险、报告序列化与损坏值回退、开关持久化与游客隔离、后台到期/开关关闭停止、守护线程执行、设置页 UI 与固定免责声明、应用设置页接入；
-- 定向回归：`tests/test_import_laziness.py`、`tests/test_settings_ui.py`、`tests/test_ui_theme_interactions.py` 通过，确认设置页懒加载不被破坏；
+- 单元测试：`tests/test_security_self_check.py` 共 10 项，覆盖干净扫描与通知契约（末尾“结果仅供参考”、本地告知）、损坏数据库/损坏备份/可执行扩展名分级与排序、符号链接检测、POSIX 权限风险、报告序列化与损坏值回退、开关持久化与游客隔离、后台到期/开关关闭停止、守护线程执行、设置页 UI 与固定免责声明、应用设置页接入；
+- 平台实测结果（GitHub Actions run `51942962453`）：
+  - Ubuntu latest / Python 3.12：**10 passed**（含符号链接与 POSIX 权限用例）；
+  - macOS-15-intel / Python 3.12：**10 passed**（含符号链接与 POSIX 权限用例）；
+  - Windows 11 / Python 3.14.7 本机：**8 passed, 2 skipped**（符号链接创建与 POSIX 权限位用例按平台跳过）；
+- 定向回归：`tests/test_import_laziness.py`、`tests/test_settings_ui.py`、`tests/test_settings_p1.py`、`tests/test_settings_p2.py`、`tests/test_backup_ui.py`、`tests/test_ui_theme_interactions.py` 合计通过，确认设置页懒加载不被破坏；
 - 性能抽样：103 个临时文件范围连续 5 次自检中位约 82 ms，检查过程只读访问 SQLite 且跳过符号链接与超限文件；
-- 本机环境：Windows 11 / Python 3.14.7，仅完成 Windows 实机全流程验证；macOS/Linux 与移动壳未在真实设备上执行，平台行为以代码路径与文档说明为准。
+- 移动壳（Android/iOS）未在真实设备上执行原生后台扫描验证，移动端仅展示同一 Streamlit 设置/报告界面，平台行为以代码路径与文档说明为准。
