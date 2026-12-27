@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import streamlit as st
@@ -93,6 +94,22 @@ def apply_runtime_settings(
     elif clear_ai_env:
         os.environ.pop("OPENAI_API_KEY", None)
         os.environ.pop("OPENAI_BASE_URL", None)
+    state_file = _local_model_state_file()
+    if state_file.is_file():
+        try:
+            from ..local_models.integration import sync_provider_env
+
+            sync_provider_env()
+        except Exception:
+            pass
+
+
+def _local_model_state_file() -> Path:
+    """返回本地模型状态文件候选路径；默认不加载本地模型模块。"""
+    override = os.getenv("MATHCOACH_LOCAL_MODELS_STATE")
+    if override:
+        return Path(override)
+    return db_path().parent / "local_models" / "state.json"
 
 
 def inject_font_size_css(size: str) -> None:

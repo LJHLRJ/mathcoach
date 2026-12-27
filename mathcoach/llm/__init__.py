@@ -53,11 +53,26 @@ class FallbackProvider:
 def build_provider() -> Provider:
     """按环境变量装配 Provider。
 
-    有 ``OPENAI_API_KEY`` 时用 OpenAI 兼容实现并套降级；没有则纯离线。
+    显式开启本地模型接入（``MATHCOACH_LOCAL_LLM_VERSION``）时优先使用
+    本地对话模型并套离线降级；否则有 ``OPENAI_API_KEY`` 时用 OpenAI
+    兼容实现并套降级；都没有则纯离线。
 
     Returns:
         可直接调用的 ``Provider``。
     """
+    local_version = os.getenv("MATHCOACH_LOCAL_LLM_VERSION", "").strip()
+    if local_version:
+        try:
+            from ..local_models.manager import LocalModelManager
+            from ..local_models.provider import LocalModelProvider
+
+            manager = LocalModelManager()
+            return FallbackProvider(
+                primary=LocalModelProvider(manager, local_version),
+                fallback=OfflineProvider(),
+            )
+        except Exception:
+            pass
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         return OfflineProvider()

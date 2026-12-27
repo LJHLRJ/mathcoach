@@ -1005,6 +1005,7 @@ def render_settings_page(
     """渲染设置 Tab：状态、基础设置、导出与数据清除。"""
     from ..llm import OfflineProvider
     from .focus_audio import render_focus_audio
+    from .local_models import render_local_models_section
     from .optimization import render_optimization_section
     from .security_self_check import render_security_self_check_section
 
@@ -1146,6 +1147,7 @@ def render_settings_page(
     _render_motion_form(repository, consent)
     render_focus_audio(repository, consent)
     render_optimization_section(repository, consent)
+    render_local_models_section(repository, consent)
     _render_review_ratio_form(repository, consent, settings)
     _render_export(repository, consent)
     _render_backup_section(repository, consent)
