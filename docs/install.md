@@ -143,14 +143,14 @@ open /Applications/MathCoach.app
 
 ### v0.14.1 资产
 
-v0.14.1 的 Windows/macOS 桌面资产由 `release-desktop` 工作流在 Release 发布后自动构建并上传；下表在构建完成后回填实际大小与 SHA256，回填前请以 GitHub Release 页面与资产 API 为准。v0.14.0 因 Windows CI 并发测试偶发失败未生成桌面资产，请使用 v0.14.1。
+v0.14.1 的 Windows/macOS 桌面资产由 `release-desktop` 工作流（run `52120775728`）在 Release 发布后构建并上传；下表为构建上传完成后的最终大小与 SHA256（取自 GitHub Release 资产 API digest）。v0.14.0 因 Windows CI 并发测试偶发失败未生成桌面资产，请使用 v0.14.1。
 
 | 文件 | 大小（字节） | SHA256 |
 |---|---|---|
-| `MathCoachSetup-0.14.1.exe` | 发布后回填 | 发布后回填 |
-| `MathCoach-windows.zip` | 发布后回填 | 发布后回填 |
-| `MathCoach-0.14.1.dmg` | 发布后回填 | 发布后回填 |
-| `MathCoach-macos.zip` | 发布后回填 | 发布后回填 |
+| `MathCoachSetup-0.14.1.exe` | 91282882 | `5e663ffb995c8fc7f5275ad9dd206bb482ca188d23a0bc22a2fead9ea142ed73` |
+| `MathCoach-windows.zip` | 121484071 | `7c9e7d0438beaf51cd2d3fb36cf8b4441e17efba203221a33893867e8c519faa` |
+| `MathCoach-0.14.1.dmg` | 150537599 | `606a73c75099341c1e51e2a4f6e7cf5d11df46509c0554310c5ec72912d97f28` |
+| `MathCoach-macos.zip` | 123706883 | `eb26d517736eceaf790f0a98d64d19ccc4c11d5535510ee536e4775015a10695` |
 
 ### v0.13.0 历史校验值
 

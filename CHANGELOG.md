@@ -11,7 +11,7 @@
 ### 验证
 
 - 修复后定向回归：`tests/test_system_optimization_round2.py`（本地模型/状态写入用例）与 `tests/test_local_models.py` 共 17 passed；`ruff check .` All checks passed。
-- v0.14.0 的 `release-desktop` 工作流在 Windows 测试阶段因上述并发用例偶发失败，未生成桌面资产；v0.14.1 重新触发 `release-desktop` 工作流构建并上传 Windows/macOS 桌面资产。v0.14.0 标签保留为历史版本，功能内容与 v0.14.1 相同（仅差本修复）。
+- v0.14.0 的 `release-desktop` 工作流在 Windows 测试阶段因上述并发用例偶发失败，未生成桌面资产；v0.14.1 重新触发 `release-desktop` 工作流（run `52120775728`），Windows 与 macOS 作业均成功（含全量测试）并上传 4 个桌面资产，大小与 SHA256 已回填 `docs/install.md` 与 `docs/releases/v0.14.1.md`。v0.14.0 标签保留为历史版本，功能内容与 v0.14.1 相同（仅差本修复）。
 
 ## [0.14.0] - 2026-12-27
 
