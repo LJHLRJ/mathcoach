@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -58,10 +59,30 @@ def load_state(path: Path | str | None = None) -> ModelState:
     return ModelState.from_mapping(data)
 
 
+_STATE_LOCKS_GUARD = threading.Lock()
+_STATE_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _state_lock_for(target: Path) -> threading.Lock:
+    """返回状态文件对应的进程内互斥锁，串行化同路径写入。"""
+    try:
+        key = str(target.resolve(strict=False))
+    except OSError:
+        key = str(target)
+    if os.name == "nt":
+        key = key.lower()
+    with _STATE_LOCKS_GUARD:
+        lock = _STATE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _STATE_LOCKS[key] = lock
+        return lock
+
+
 def _replace_with_retry(
-    source: Path, target: Path, *, attempts: int = 5
+    source: Path, target: Path, *, attempts: int = 8
 ) -> None:
-    """原子替换目标文件；Windows 共享冲突时短暂退避重试。"""
+    """原子替换目标文件；Windows 共享冲突时退避重试。"""
     for attempt in range(attempts):
         try:
             os.replace(source, target)
@@ -69,34 +90,37 @@ def _replace_with_retry(
         except PermissionError:
             if attempt == attempts - 1:
                 raise
-            time.sleep(0.01 * (attempt + 1))
+            time.sleep(0.02 * (attempt + 1))
 
 
 def save_state(state: ModelState, path: Path | str | None = None) -> Path:
     """原子写入状态文件；失败时抛出 ``ModelPathError``。"""
     target = Path(path) if path is not None else default_state_path()
-    state.updated_at = utc_now_iso()
-    temporary_path: Path | None = None
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary = tempfile.mkstemp(
-            prefix=f".{target.name}.",
-            suffix=".tmp",
-            dir=str(target.parent),
-        )
-        temporary_path = Path(temporary)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps(state.to_mapping(), ensure_ascii=False, indent=2)
+    with _state_lock_for(target):
+        state.updated_at = utc_now_iso()
+        temporary_path: Path | None = None
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            descriptor, temporary = tempfile.mkstemp(
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                dir=str(target.parent),
             )
-            handle.flush()
-            os.fsync(handle.fileno())
-        _replace_with_retry(temporary_path, target)
-    except OSError as exc:
-        raise ModelPathError(f"无法写入模型状态文件：{target}") from exc
-    finally:
-        if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
+            temporary_path = Path(temporary)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                handle.write(
+                    json.dumps(
+                        state.to_mapping(), ensure_ascii=False, indent=2
+                    )
+                )
+                handle.flush()
+                os.fsync(handle.fileno())
+            _replace_with_retry(temporary_path, target)
+        except OSError as exc:
+            raise ModelPathError(f"无法写入模型状态文件：{target}") from exc
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
     return target
 
 
