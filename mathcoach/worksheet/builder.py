@@ -109,14 +109,29 @@ def _find_exercise(
     return None
 
 
+def _exercise_index(
+    cards: Sequence[KnowledgeCard],
+) -> dict[str, tuple[Exercise, KnowledgeCard]]:
+    """构建题目 ID 索引，避免逐条错题重复线性扫描题库。"""
+    index: dict[str, tuple[Exercise, KnowledgeCard]] = {}
+    for card in cards:
+        for exercise in card.exercises:
+            index.setdefault(exercise.id, (exercise, card))
+    return index
+
+
 def _item_from_mistake(
     entry: MistakeEntry,
     cards: Sequence[KnowledgeCard],
     cards_by_id: dict[str, KnowledgeCard],
     source_label: str,
+    exercise_index: dict[str, tuple[Exercise, KnowledgeCard]] | None = None,
 ) -> tuple[WorksheetItem, bool]:
     """把错题转成练习单题目；返回是否使用了快照。"""
-    found = _find_exercise(cards, entry.exercise_id)
+    if exercise_index is not None:
+        found = exercise_index.get(entry.exercise_id)
+    else:
+        found = _find_exercise(cards, entry.exercise_id)
     used_snapshot = found is None
     if found is None:
         exercise = _exercise_from_snapshot(entry)
@@ -224,6 +239,7 @@ def _due_review_items(
 ) -> tuple[list[WorksheetItem], str, list[str]]:
     """取今天到期的待复习错题。"""
     cards_by_id = {card.id: card for card in cards}
+    exercise_index = _exercise_index(cards)
     today_end = end_of_local_day(now)
     items: list[WorksheetItem] = []
     used_snapshot = False
@@ -231,7 +247,7 @@ def _due_review_items(
         if review.due_at > today_end:
             continue
         item, snapshot = _item_from_mistake(
-            review.mistake, cards, cards_by_id, "待复习"
+            review.mistake, cards, cards_by_id, "待复习", exercise_index
         )
         items.append(item)
         used_snapshot = used_snapshot or snapshot
@@ -247,13 +263,14 @@ def _mistake_items(
 ) -> tuple[list[WorksheetItem], str, list[str]]:
     """取错题本中未掌握的错题。"""
     cards_by_id = {card.id: card for card in cards}
+    exercise_index = _exercise_index(cards)
     items: list[WorksheetItem] = []
     used_snapshot = False
     for entry in repository.list_mistakes(
         limit=None, include_mastered=False
     ):
         item, snapshot = _item_from_mistake(
-            entry, cards, cards_by_id, "错题"
+            entry, cards, cards_by_id, "错题", exercise_index
         )
         items.append(item)
         used_snapshot = used_snapshot or snapshot

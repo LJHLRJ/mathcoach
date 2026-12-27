@@ -79,6 +79,15 @@ class RecallResult:
     notes: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class _QueryContext:
+    """查询题的预计算特征，避免对每个候选重复解析题干。"""
+
+    kcs: frozenset[str]
+    schema: str
+    features: frozenset[str]
+
+
 def find_exercise(
     cards: Sequence[KnowledgeCard], exercise_id: str
 ) -> Exercise | None:
@@ -127,12 +136,18 @@ def _features(text: str) -> set[str]:
     return fragments
 
 
+def _jaccard(
+    left: frozenset[str] | set[str], right: frozenset[str] | set[str]
+) -> float:
+    """两组特征词的 Jaccard 相似度，范围 0–1。"""
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
 def stem_similarity(left: str, right: str) -> float:
     """题干特征 Jaccard 相似度，范围 0–1。"""
-    a, b = _features(left), _features(right)
-    if not a or not b:
-        return 0.0
-    return len(a & b) / len(a | b)
+    return _jaccard(_features(left), _features(right))
 
 
 def _kc_ids(
@@ -160,25 +175,37 @@ def _schema(
     return f"{card_id}:{exercise.kind.value}"
 
 
+def _query_context(
+    query: RecallQuery,
+    tree: KnowledgeTree | None,
+    kc_map: Mapping[str, Sequence[str]],
+) -> _QueryContext:
+    """预计算查询题的 KC、题目结构与题干特征。"""
+    return _QueryContext(
+        kcs=frozenset(_kc_ids(query.exercise.id, query.card_id, kc_map)),
+        schema=_schema(query.exercise, tree, query.card_id),
+        features=frozenset(_features(query.exercise.stem)),
+    )
+
+
 def _score_candidate(
     query: RecallQuery,
     source_card: KnowledgeCard | None,
     card: KnowledgeCard,
     exercise: Exercise,
     *,
+    context: _QueryContext,
     kc_map: Mapping[str, Sequence[str]],
     tree: KnowledgeTree | None,
 ) -> SimilarCandidate | None:
     """按确定性特征给一道题打分；无任何相似信号时返回 None。"""
-    query_kcs = _kc_ids(query.exercise.id, query.card_id, kc_map)
     candidate_kcs = _kc_ids(exercise.id, card.id, kc_map)
-    shared = bool(query_kcs & candidate_kcs)
+    shared = bool(context.kcs & candidate_kcs)
     same_card = card.id == query.card_id
     same_kind = exercise.kind is query.exercise.kind
-    query_schema = _schema(query.exercise, tree, query.card_id)
     candidate_schema = _schema(exercise, tree, card.id)
-    same_schema = query_schema == candidate_schema
-    surface = stem_similarity(query.exercise.stem, exercise.stem)
+    same_schema = context.schema == candidate_schema
+    surface = _jaccard(context.features, _features(exercise.stem))
     preferred = (
         query.error_type is not None
         and exercise.kind in _PREFERRED_KINDS.get(query.error_type, ())
@@ -290,13 +317,15 @@ def _fallback(
     query: RecallQuery,
     cards: Sequence[KnowledgeCard],
     *,
+    context: _QueryContext | None = None,
     source_card: KnowledgeCard | None,
     kc_map: Mapping[str, Sequence[str]],
     tree: KnowledgeTree | None,
     limit: int,
 ) -> list[SimilarCandidate]:
     """召回为空时推荐同 KC/同卡的未做题。"""
-    query_kcs = _kc_ids(query.exercise.id, query.card_id, kc_map)
+    if context is None:
+        context = _query_context(query, tree, kc_map)
     candidates: list[SimilarCandidate] = []
     for card in cards:
         for exercise in card.exercises:
@@ -305,7 +334,7 @@ def _fallback(
             if exercise.id in query.completed_exercise_ids:
                 continue
             shared = bool(
-                query_kcs
+                context.kcs
                 & _kc_ids(exercise.id, card.id, kc_map)
             )
             if card.id != query.card_id and not shared:
@@ -315,6 +344,7 @@ def _fallback(
                 source_card,
                 card,
                 exercise,
+                context=context,
                 kc_map=kc_map,
                 tree=tree,
             )
@@ -345,6 +375,7 @@ def recall_similar(
     """
     safe_limit = max(MIN_LIMIT, min(MAX_LIMIT, int(limit)))
     mapping = kc_map if kc_map is not None else EXERCISE_KC
+    context = _query_context(query, tree, mapping)
     source_card = next(
         (card for card in cards if card.id == query.card_id), None
     )
@@ -358,6 +389,7 @@ def recall_similar(
                 source_card,
                 card,
                 exercise,
+                context=context,
                 kc_map=mapping,
                 tree=tree,
             )
@@ -377,6 +409,7 @@ def recall_similar(
     fallback = _fallback(
         query,
         cards,
+        context=context,
         source_card=source_card,
         kc_map=mapping,
         tree=tree,

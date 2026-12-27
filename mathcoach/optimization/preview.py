@@ -14,10 +14,9 @@ from .models import (
     ActionPreview,
     OptimizationSettings,
 )
-from .strategy import current_utc
 
 
-def _db_estimate(settings: OptimizationSettings) -> tuple[str, bool]:
+def _db_estimate() -> tuple[str, bool]:
     """统计自有 SQLite 总量、WAL 与空闲页，给出估算文本。"""
     try:
         stores = [store for store in guard.managed_sqlite_paths()]
@@ -103,8 +102,7 @@ def build_previews(
     now: datetime | None = None,
 ) -> tuple[ActionPreview, ...]:
     """为全部优化动作生成预览；不写文件、不改设置。"""
-    _ = current_utc(now)
-    db_text, db_change = _db_estimate(settings)
+    db_text, db_change = _db_estimate()
     prewarm_text, prewarm_change = _prewarm_estimate()
     heal_text, heal_change = _self_heal_estimate(settings)
     experience_text, experience_change = _experience_estimate()

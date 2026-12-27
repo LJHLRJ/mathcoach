@@ -16,6 +16,7 @@ from ..domain.models import (
 )
 from ..domain.receipt import RESTATEMENT_COMPLETE
 from ..memory.report import build_error_trend, build_mastery_changes
+from ..memory.repository import mastery_map_for
 from ..timeutil import end_of_local_day, local_day
 from .models import (
     ANALYSIS_SCHEMA_VERSION,
@@ -156,6 +157,7 @@ def _by_card(
 
     delta_by_card = {item.card_id: item.delta for item in deltas}
     cards = sorted(set(receipts_by_card) | set(mistakes_by_card))
+    mastery_by_card = mastery_map_for(repository, cards)
     snapshots: list[CardSnapshot] = []
     for card_id in cards:
         card_receipts = receipts_by_card.get(card_id, [])
@@ -188,7 +190,7 @@ def _by_card(
                 mistakes=len(card_mistakes),
                 independent=independent,
                 average_hint_level=average_hint,
-                mastery=repository.get_mastery(card_id),
+                mastery=mastery_by_card.get(card_id),
                 mastery_delta=delta_by_card.get(card_id),
                 top_error=top_error,
             )

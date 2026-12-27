@@ -76,6 +76,7 @@ from mathcoach.llm import OfflineProvider, build_provider
 from mathcoach.memory.repository import (
     Repository,
     build_repository,
+    mastery_map_for,
     practice_counts_by_card_for,
 )
 from mathcoach.representation import (
@@ -1358,10 +1359,16 @@ STAGE_LABELS: dict[str, str] = {"highschool": "高中", "undergraduate": "本科
 def _render_card_selector() -> None:
     """渲染卡片下拉框；切换后重建引擎并重跑。"""
     labels = {
-        card.id: f"{STAGE_LABELS[card.stage.value]} · {card.course} · {card.name}"
+        card.id: (
+            f"{STAGE_LABELS.get(card.stage.value, card.stage.value)} · "
+            f"{card.course} · {card.name}"
+        )
         for card in cards
     }
     card_ids = [card.id for card in cards]
+    # 题库更新后旧选择值可能已不存在，先丢弃再渲染下拉框
+    if st.session_state.get("card_selector") not in card_ids:
+        st.session_state.pop("card_selector", None)
     current_id = st.session_state.engine.card.id
     index = card_ids.index(current_id) if current_id in card_ids else 0
     selected = st.selectbox(
@@ -1514,6 +1521,8 @@ def _render_path_probe(
     from mathcoach.paths import check_checkpoint
     from mathcoach.steps import StepVerdict
 
+    if not path.checkpoints:
+        return
     key = f"path_probe_{receipt.id}_{path.path_id}"
     state = st.session_state.get(key)
     if not isinstance(state, dict):
@@ -2556,10 +2565,11 @@ def _load_kc_mastery() -> tuple[dict[str, float], dict[str, int]]:
 def _mastery_rows(repository: Repository) -> list[tuple[str, str]]:
     """把 BKT 概率整理成现有仪表盘上的掌握度列表。"""
     counts_by_card = practice_counts_by_card_for(repository)
+    mastery_by_card = mastery_map_for(repository, counts_by_card.keys())
     rows: list[tuple[str, str]] = []
     for card_id in sorted(counts_by_card):
         counts = counts_by_card[card_id]
-        probability = repository.get_mastery(card_id)
+        probability = mastery_by_card.get(card_id)
         if probability is None:
             probability = initial_mastery()
         rows.append(
@@ -2608,11 +2618,7 @@ def _next_recommendations(
         for mistake in mistakes
         if mistake.review_state is not ReviewState.MASTERED
     }
-    mastery = {
-        card.id: probability
-        for card in cards
-        if (probability := repository.get_mastery(card.id)) is not None
-    }
+    mastery = mastery_map_for(repository, (card.id for card in cards))
     kc_recommendations = weak_kc_recommendations(
         cards,
         kc_mastery,
@@ -2668,6 +2674,20 @@ def _start_card_session(card_id: str) -> None:
     st.session_state["card_selector"] = selected_card.id
     st.session_state["app_mode"] = MODE_SESSION
     st.session_state["main_tabs"] = "当前任务"
+
+
+def _start_practice_from_knowledge(card: KnowledgeCard) -> None:
+    """从知识点浏览开始练习：重建引擎并同步卡片选择与模式状态。"""
+    _abandon_active_step_runs()
+    _clear_similar_session()
+    st.session_state.engine = _build_session_engine(card)
+    st.session_state["card_selector"] = card.id
+    st.session_state["main_tabs"] = "当前任务"
+    if st.session_state.get("app_mode") == MODE_LEARN:
+        st.session_state["_learn_session_active"] = True
+    else:
+        st.session_state["app_mode"] = MODE_SESSION
+    st.query_params.clear()
 
 
 def _render_dashboard() -> None:
@@ -2783,7 +2803,7 @@ def _render_dashboard() -> None:
             "**高频课程**："
             + " · ".join(f"{name} {count}" for name, count in summary.top_courses)
         )
-    gaps = _collect_gaps(st.session_state.repository)
+    gaps = _collect_gaps(repository)
     if gaps:
         _render_gap_diagnosis(gaps)
     if summary.receipts == 0 and summary.mistakes == 0:
@@ -2889,6 +2909,8 @@ def _render_quiz_attributions(key: str) -> None:
 @st.fragment(run_every=5)
 def _render_quiz_countdown(state: DailyState) -> None:
     """只刷新倒计时文本，避免整页周期性重跑。"""
+    if not state.questions:
+        return
     now = datetime.now(timezone.utc)
     if time_is_up(state, now):
         st.caption("时间到，提交当前答案后结算。")
@@ -3150,7 +3172,8 @@ def _render_learning_path() -> None:
     if path.recommended_card is not None:
         card = path.recommended_card
         st.success(
-            f"{ICON_PLAY} 建议下一张：{STAGE_LABELS[card.stage.value]} · "
+            f"{ICON_PLAY} 建议下一张："
+            f"{STAGE_LABELS.get(card.stage.value, card.stage.value)} · "
             f"{card.course} · {card.name}（{path.recommended_reason}）"
         )
     else:
@@ -3198,7 +3221,8 @@ def _render_learning_path() -> None:
 
     for course in path.courses:
         label = (
-            f"{STAGE_LABELS[course.stage.value]} · {course.course}"
+            f"{STAGE_LABELS.get(course.stage.value, course.stage.value)} · "
+            f"{course.course}"
             f"（{course.completed_cards}/{course.total_cards}）"
         )
         with st.expander(label, expanded=False):
@@ -3795,6 +3819,7 @@ def _render_current_mode() -> None:
             repository=st.session_state.repository,
             consent=st.session_state.consent,
             focus_id=focus,
+            on_start_practice=_start_practice_from_knowledge,
         )
         return
     grade = st.query_params.get("grade")
@@ -3858,6 +3883,7 @@ def _render_current_mode() -> None:
             repository=st.session_state.repository,
             consent=st.session_state.consent,
             focus_id=getattr(current_card, "id", None),
+            on_start_practice=_start_practice_from_knowledge,
         )
     elif mode == MODE_AI:
         from mathcoach.ui.ai_practice_page import render_ai_practice_page

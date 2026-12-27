@@ -13,7 +13,7 @@ from ..domain.models import (
     MistakeEntry,
     ReviewItem,
 )
-from ..memory.repository import Repository
+from ..memory.repository import Repository, mastery_map_for
 from ..recall.similar import query_from_mistake, recall_similar
 from ..timeutil import end_of_local_day
 from ..tutor.catalog import EXERCISE_KC, KC_BY_ID
@@ -365,9 +365,9 @@ def build_plan(
     error_by_card: Counter[str] = Counter(
         entry.card_id for entry in mistakes
     )
+    raw_mastery = mastery_map_for(repository, (card.id for card in cards))
     mastery_by_card = {
-        card.id: _mastery(repository.get_mastery(card.id))
-        for card in cards
+        card.id: _mastery(raw_mastery.get(card.id)) for card in cards
     }
     weak_kcs = _weak_kcs(kc_mastery)
     weak_kcs_set = set(weak_kcs)

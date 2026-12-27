@@ -33,6 +33,7 @@ _KEY_BYTES = 32
 _BACKUP_AAD = BACKUP_FORMAT.encode("utf-8")
 _STORE_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _MAX_HEADER_BYTES = 64 * 1024
+MAX_MANIFEST_BYTES: int = 256 * 1024
 
 
 class BackupError(ValueError):
@@ -244,10 +245,18 @@ def parse_archive(data: bytes) -> tuple[BackupManifest, dict[str, bytes]]:
             raise BackupError("备份归档包含重复成员")
         if MANIFEST_NAME not in names:
             raise BackupError("备份归档缺少清单文件")
+        manifest_info = archive.getinfo(MANIFEST_NAME)
+        if manifest_info.file_size > MAX_MANIFEST_BYTES:
+            raise BackupError("备份清单过大")
         try:
-            raw_manifest = json.loads(
-                archive.read(MANIFEST_NAME).decode("utf-8")
-            )
+            with archive.open(MANIFEST_NAME) as handle:
+                raw_manifest_bytes = handle.read(MAX_MANIFEST_BYTES + 1)
+        except (zipfile.BadZipFile, OSError) as exc:
+            raise BackupError("备份清单损坏") from exc
+        if len(raw_manifest_bytes) > MAX_MANIFEST_BYTES:
+            raise BackupError("备份清单过大")
+        try:
+            raw_manifest = json.loads(raw_manifest_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise BackupError("备份清单损坏") from exc
         manifest = BackupManifest.from_mapping(raw_manifest)

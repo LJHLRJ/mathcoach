@@ -48,6 +48,41 @@ if TYPE_CHECKING:
 
 EXPORT_PAYLOAD_KEY: str = "settings_export_payload"
 BACKUP_PAYLOAD_KEY: str = "settings_backup_payload"
+SESSION_DATA_KEYS: tuple[str, ...] = (
+    "engine",
+    "_session_snapshot_json",
+    "_session_restore_notice",
+    "similar_state",
+    "similar_source_id",
+    "similar_impressions",
+    "similar_fallback_used",
+    "similar_transfer_count",
+    "daily_state",
+    "challenge_state",
+    "review_state",
+    "exam_state",
+    "kc_mastery_snapshot",
+    "dependence_signals",
+    "weekly_report_narrative",
+)
+SESSION_DATA_PREFIXES: tuple[str, ...] = (
+    "scratch_",
+    "step_state_",
+    "voice_text_",
+    "quiz_reports:",
+    "quiz_wrong:",
+    "path_probe_",
+    "independent_verify_",
+    "feedback_complete:",
+)
+RESTORE_CACHE_KEYS: tuple[str, ...] = (
+    "_knowledge_favorites",
+    "_knowledge_recent",
+    "_recent_usage",
+    "layout_density",
+    "learning_cards_enabled",
+    "default_grade",
+)
 SCHEDULER_LABELS: dict[str, str] = {
     "FSRS（当前默认）": "fsrs",
     "SM-2（兼容）": "sm2",
@@ -542,19 +577,25 @@ def _close_session_stores_for_restore() -> None:
                 pass
 
 
+def _clear_session_data_state() -> None:
+    """清理与学习数据或当前会话绑定的状态，保留页面提示与控件键。"""
+    for key in SESSION_DATA_KEYS:
+        st.session_state.pop(key, None)
+    for key in list(st.session_state.keys()):
+        if isinstance(key, str) and key.startswith(SESSION_DATA_PREFIXES):
+            st.session_state.pop(key, None)
+
+
 def _reset_session_after_restore() -> None:
     """恢复后清理会话缓存，下次重跑从已恢复的数据库重建状态。"""
+    _clear_session_data_state()
     for key in (
         "repository",
-        "engine",
         "settings",
         "consent",
         "provider",
         "_study_store",
         "_study_store_consent",
-        "_session_snapshot_json",
-        "similar_state",
-        "similar_source_id",
         "guest_settings",
         "onboarding_had_history",
         "_background_theme_cache",
@@ -567,13 +608,8 @@ def _reset_session_after_restore() -> None:
         "_self_check_bg_started",
         "_self_check_bg_notified",
         BACKUP_PAYLOAD_KEY,
+        *RESTORE_CACHE_KEYS,
     ):
-        st.session_state.pop(key, None)
-    for key in [
-        item
-        for item in st.session_state
-        if isinstance(item, str) and item.startswith("scratch_")
-    ]:
         st.session_state.pop(key, None)
 
 
@@ -623,16 +659,7 @@ def _render_clear(repository: Repository, consent: Consent) -> None:
     repository.record_audit("settings_clear", "ok")
     st.session_state["settings_cleared"] = sum(counts.values())
     # 清掉当前会话与草稿控件，避免刷新后又从内存写回已删除的数据
-    st.session_state.pop("engine", None)
-    st.session_state.pop("_session_snapshot_json", None)
-    st.session_state.pop("similar_state", None)
-    st.session_state.pop("similar_source_id", None)
-    for key in [
-        item
-        for item in st.session_state
-        if isinstance(item, str) and item.startswith("scratch_")
-    ]:
-        st.session_state.pop(key, None)
+    _clear_session_data_state()
     st.rerun()
 
 

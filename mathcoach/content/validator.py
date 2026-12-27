@@ -66,11 +66,16 @@ def validate_prerequisites(
             if parent not in known:
                 raise ValidationError(f"先修祖先未知：{parent}")
 
+    checked: set[str] = set()
+
     def visit(node: str, path: list[str]) -> None:
         if node in path:
             raise ValidationError(f"先修关系存在环：{' -> '.join(path + [node])}")
+        if node in checked:
+            return
         for parent in prereq.get(node, []):
             visit(parent, path + [node])
+        checked.add(node)
 
     for node in prereq:
         visit(node, [])

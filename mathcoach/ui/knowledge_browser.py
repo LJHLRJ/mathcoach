@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -721,8 +721,20 @@ def render_knowledge_browser(
     repository: Repository,
     consent: Consent,
     focus_id: str | None = None,
+    *,
+    on_start_practice: Callable[[KnowledgeCard], None] | None = None,
 ) -> None:
-    """渲染知识点层级、学习卡片与练习入口。"""
+    """渲染知识点层级、学习卡片与练习入口。
+
+    Args:
+        cards: 全部知识点卡。
+        provider: 讲解与追问使用的模型提供方。
+        repository: 学习档案。
+        consent: 当前同意设置。
+        focus_id: 初始聚焦的知识点 ID；缺省读取查询参数 ``kp``。
+        on_start_practice: 点击“开始练习此知识点”时的回调；缺省时
+            直接在当前会话构造引擎，供独立挂载浏览页时使用。
+    """
     from .learning_page import render_learning_gate, render_structured_learning
     from .study_runtime import get_study_store
 
@@ -809,13 +821,21 @@ def render_knowledge_browser(
                 learning_status_for(repository, card.id, tree)
             )
             unlocked = render_learning_gate(card, progress)
-            if st.button(
-                "开始练习此知识点",
-                key="knowledge_start_practice",
-                icon=ICON_PLAY,
-                disabled=not unlocked,
+            start_kwargs: dict[str, object] = {
+                "key": "knowledge_start_practice",
+                "icon": ICON_PLAY,
+                "disabled": not unlocked,
                 **button_kwargs(PRIMARY),
-            ):
+            }
+            if on_start_practice is not None:
+                # 回调在重跑前执行，可在控件实例化前同步卡片选择器与模式键
+                st.button(
+                    "开始练习此知识点",
+                    on_click=on_start_practice,
+                    args=(card,),
+                    **start_kwargs,
+                )
+            elif st.button("开始练习此知识点", **start_kwargs):
                 st.session_state.engine = SessionEngine(
                     card=card,
                     provider=provider,

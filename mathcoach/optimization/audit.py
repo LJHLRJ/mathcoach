@@ -21,6 +21,7 @@ AUDIT_FILENAME: str = "audit.jsonl"
 MAX_TEXT_LENGTH: int = 240
 MAX_VALUE_LENGTH: int = 120
 _GENESIS_HASH = "0" * 64
+_TAIL_CHUNK_BYTES = 64 * 1024
 
 EXPORT_FIELDS: tuple[str, ...] = (
     "seq",
@@ -147,15 +148,39 @@ class AuditLog:
         else:
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
+    def _tail_lines(self, max_bytes: int) -> tuple[list[bytes], bool]:
+        """读取日志末尾不超过 max_bytes 的完整行；返回行列表与是否已到文件头。"""
+        with self.path.open("rb") as handle:
+            handle.seek(0, 2)
+            size = handle.tell()
+            start = max(0, size - max_bytes)
+            if start > 0:
+                handle.seek(start - 1)
+                aligned = handle.read(1) == b"\n"
+            else:
+                aligned = True
+            handle.seek(start)
+            chunk = handle.read()
+        lines = [line for line in chunk.splitlines() if line.strip()]
+        if start > 0 and not aligned and lines:
+            # 块首可能是被截断的半行，丢弃后再使用
+            lines = lines[1:]
+        return lines, start == 0
+
     def _tail_meta(self) -> tuple[int, str]:
         """读取最后一条有效记录的序号与哈希；无记录时返回起点。"""
         if not self.path.exists():
             return 0, _GENESIS_HASH
         try:
-            raw = self.path.read_bytes()
+            lines, at_start = self._tail_lines(_TAIL_CHUNK_BYTES)
+            if not lines and not at_start:
+                lines = [
+                    line
+                    for line in self.path.read_bytes().splitlines()
+                    if line.strip()
+                ]
         except OSError:
             return 0, _GENESIS_HASH
-        lines = [line for line in raw.splitlines() if line.strip()]
         if not lines:
             return 0, _GENESIS_HASH
         try:
@@ -251,9 +276,27 @@ class AuditLog:
 
     def recent(self, limit: int = 20) -> list[dict[str, Any]]:
         """按时间倒序返回最近记录。"""
-        if limit <= 0:
+        if limit <= 0 or not self.path.exists():
             return []
-        return list(reversed(self.read_all()[-limit:]))
+        chunk = _TAIL_CHUNK_BYTES
+        while True:
+            try:
+                lines, at_start = self._tail_lines(chunk)
+            except OSError:
+                return []
+            records: list[dict[str, Any]] = []
+            for line in reversed(lines):
+                try:
+                    item = json.loads(line.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(item, dict):
+                    records.append(item)
+                    if len(records) >= limit:
+                        return records
+            if at_start:
+                return records
+            chunk *= 2
 
     def verify_chain(self) -> tuple[bool, int, str]:
         """校验哈希链；返回 (是否通过, 记录数, 说明)。"""

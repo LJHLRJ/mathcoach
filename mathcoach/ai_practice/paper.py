@@ -6,6 +6,7 @@ import random
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from ..domain.grade_index import GradeIndexError, load_grade_index
 from ..domain.models import Exercise, ExerciseKind, KnowledgeCard
@@ -33,7 +34,9 @@ class PaperGenerationError(ValueError):
     """出题参数非法或无法生成练习卷。"""
 
 
+@lru_cache(maxsize=1)
 def _exercise_difficulties() -> dict[str, str]:
+    """按难度映射索引题库；索引解析较重，按进程缓存一次。"""
     try:
         index = load_grade_index()
     except (GradeIndexError, OSError):

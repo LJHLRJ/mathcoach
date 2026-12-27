@@ -1,6 +1,7 @@
 """记忆仓储契约与内存实现；游客模式使用 InMemoryRepository。"""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -74,6 +75,12 @@ class Repository(Protocol):
         """按时间倒序返回收据；``limit=None`` 返回全部。"""
         ...
 
+    def list_receipts_for_card(
+        self, card_id: str, limit: int | None = None
+    ) -> list[Receipt]:
+        """按知识点返回收据，按时间倒序；``limit=None`` 返回该卡全部。"""
+        ...
+
     def save_mistake(self, entry: MistakeEntry) -> MistakeEntry:
         """写入或覆盖错题，返回实际存储的条目。"""
         ...
@@ -119,8 +126,16 @@ class Repository(Protocol):
         """返回待复习项，按到期时间排序。"""
         ...
 
+    def list_due_mistakes(self, now: datetime) -> list[MistakeEntry]:
+        """返回到期且未掌握的错题，按到期时间升序。"""
+        ...
+
     def get_mastery(self, card_id: str) -> float | None:
         """读取掌握概率；没有记录时返回 None。"""
+        ...
+
+    def mastery_map(self) -> dict[str, float]:
+        """一次返回全部知识点的掌握概率。"""
         ...
 
     def list_mastery_history(
@@ -252,6 +267,17 @@ class InMemoryRepository:
         receipts = list(reversed(self._receipts))
         return receipts if limit is None else receipts[:limit]
 
+    def list_receipts_for_card(
+        self, card_id: str, limit: int | None = None
+    ) -> list[Receipt]:
+        """按知识点返回收据，按时间倒序。"""
+        receipts = [
+            receipt
+            for receipt in reversed(self._receipts)
+            if receipt.card_id == card_id
+        ]
+        return receipts if limit is None else receipts[:limit]
+
     def save_mistake(self, entry: MistakeEntry) -> MistakeEntry:
         """写入错题；同题重复写入时保留原 id、创建时间与收据关联，复习进度重置。"""
         existing = self._mistakes.get(entry.exercise_id)
@@ -353,6 +379,10 @@ class InMemoryRepository:
         """读取掌握概率。"""
         return self._mastery.get(card_id)
 
+    def mastery_map(self) -> dict[str, float]:
+        """一次返回全部知识点的掌握概率。"""
+        return dict(self._mastery)
+
     def set_mastery(self, card_id: str, probability: float, now: datetime) -> None:
         """写入掌握概率，截到 [0, 1]，并追加一条历史快照。"""
         value = max(0.0, min(1.0, float(probability)))
@@ -429,6 +459,18 @@ class InMemoryRepository:
         ]
         items.sort(key=lambda item: item.due_at)
         return items
+
+    def list_due_mistakes(self, now: datetime) -> list[MistakeEntry]:
+        """返回到期且未掌握的错题，按到期时间升序。"""
+        items = [
+            ReviewItem(mistake=entry, due_at=self._due_at[entry.id])
+            for entry in self._mistakes.values()
+            if entry.id in self._due_at
+            and entry.review_state is not ReviewState.MASTERED
+            and self._due_at[entry.id] <= now
+        ]
+        items.sort(key=lambda item: item.due_at)
+        return [item.mistake for item in items]
 
     def record_audit(
         self, op: str, result: str, now: datetime | None = None
@@ -552,6 +594,36 @@ def receipt_totals_for(repository: Repository) -> ReceiptTotals:
             for receipt in receipts
         ),
     )
+
+
+def list_receipts_for_card_for(
+    repository: Repository, card_id: str, limit: int | None = None
+) -> list[Receipt]:
+    """按知识点读取收据；未实现定向查询的仓储退回全量过滤。"""
+    method = getattr(repository, "list_receipts_for_card", None)
+    if callable(method):
+        return method(card_id, limit)
+    receipts = [
+        receipt
+        for receipt in repository.list_receipts(limit=None)
+        if receipt.card_id == card_id
+    ]
+    return receipts if limit is None else receipts[:limit]
+
+
+def mastery_map_for(
+    repository: Repository, card_ids: Iterable[str]
+) -> dict[str, float]:
+    """批量读取掌握概率；未实现批量接口的仓储退回逐卡读取。"""
+    method = getattr(repository, "mastery_map", None)
+    if callable(method):
+        return dict(method())
+    result: dict[str, float] = {}
+    for card_id in card_ids:
+        value = repository.get_mastery(card_id)
+        if value is not None:
+            result[card_id] = value
+    return result
 
 
 def build_repository(

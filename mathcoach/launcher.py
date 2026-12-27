@@ -22,5 +22,11 @@ def main() -> None:
     app_path = Path(__file__).resolve().parents[1] / "app.py"
     if not app_path.exists():
         raise SystemExit("未找到 app.py，请从源码运行 streamlit run app.py")
-    sys.argv = ["streamlit", "run", str(app_path), *sys.argv[1:]]
+    sys.argv = [
+        "streamlit",
+        "run",
+        str(app_path),
+        "--browser.gatherUsageStats=false",
+        *sys.argv[1:],
+    ]
     raise SystemExit(stcli.main())

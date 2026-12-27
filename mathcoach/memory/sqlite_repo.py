@@ -351,6 +351,14 @@ class SQLiteRepository:
             ).fetchone()
         return float(row["probability"]) if row is not None else None
 
+    def mastery_map(self) -> dict[str, float]:
+        """一次返回全部知识点的掌握概率。"""
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT card_id, probability FROM mastery"
+            ).fetchall()
+        return {row["card_id"]: float(row["probability"]) for row in rows}
+
     def list_mastery_history(
         self, card_id: str | None = None
     ) -> list[MasterySnapshot]:
@@ -479,6 +487,19 @@ class SQLiteRepository:
         if limit is not None:
             query += " LIMIT ?"
             params = (limit,)
+        with self._lock:
+            rows = self._connection.execute(query, params).fetchall()
+        return [self._to_receipt(row) for row in rows]
+
+    def list_receipts_for_card(
+        self, card_id: str, limit: int | None = None
+    ) -> list[Receipt]:
+        """按知识点返回收据，按创建时间倒序；走 ``idx_receipts_card_id`` 索引。"""
+        query = "SELECT * FROM receipts WHERE card_id = ? ORDER BY created_at DESC"
+        params: tuple = (card_id,)
+        if limit is not None:
+            query += " LIMIT ?"
+            params = (card_id, limit)
         with self._lock:
             rows = self._connection.execute(query, params).fetchall()
         return [self._to_receipt(row) for row in rows]

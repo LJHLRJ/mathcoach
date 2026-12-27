@@ -71,6 +71,7 @@ _GUIDANCE_WORDS = (
     "解释",
 )
 _MATH_HINT = re.compile(r"[0-9+\-*/=<>^√²³π]")
+_STEP_NUMBER = re.compile(r"(?:步骤\s*\d+|第\s*\d+\s*[步题])")
 
 
 def split_steps(outline: str, answer: str = "") -> tuple[str, ...]:
@@ -89,7 +90,10 @@ def split_steps(outline: str, answer: str = "") -> tuple[str, ...]:
 
 
 def mask_answer(text: str, answer: str) -> str:
-    """把最终答案替换为占位提示，避免提示直接展示完整答案。"""
+    """把最终答案替换为占位提示，避免提示直接展示完整答案。
+
+    “步骤 2”“第 3 步”等步骤编号中的数字不是答案，不参与替换与泄漏判定。
+    """
     if not answer or not text:
         return text
     escaped = re.escape(answer)
@@ -97,7 +101,15 @@ def mask_answer(text: str, answer: str) -> str:
         pattern = rf"(?<![A-Za-z0-9]){escaped}(?![A-Za-z0-9])"
     else:
         pattern = escaped
-    return re.sub(pattern, "（最后一步请自己完成）", text)
+    protected = [match.span() for match in _STEP_NUMBER.finditer(text)]
+
+    def _replace(match: re.Match[str]) -> str:
+        start, end = match.span()
+        if any(left <= start and end <= right for left, right in protected):
+            return match.group(0)
+        return "（最后一步请自己完成）"
+
+    return re.sub(pattern, _replace, text)
 
 
 def answer_leaked(text: str, answer: str) -> bool:

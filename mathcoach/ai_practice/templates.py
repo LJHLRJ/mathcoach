@@ -332,7 +332,9 @@ def _function_question(card, ui_type, difficulty, rng):
 
 def _trig_question(card, ui_type, difficulty, rng):
     sin_num, sin_den, cos_num, cos_den = rng.choice(_TRIPLES)
-    if difficulty == "挑战":
+    # 应用题题干限定直角三角形中的锐角，余弦必为正，不能套用第二象限符号
+    negative = difficulty == "挑战" and ui_type != "应用题"
+    if negative:
         signed_cos = -cos_num
         quadrant = "第二象限"
     else:

@@ -14,3 +14,6 @@ redColor = "#dc3545"
 
 [server]
 enableStaticServing = true
+
+[browser]
+gatherUsageStats = false

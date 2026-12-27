@@ -179,12 +179,16 @@ def load_service_state(path: Path | str | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         return dict(DEFAULT_SERVICE_STATE)
     state = dict(DEFAULT_SERVICE_STATE)
+    try:
+        interval = max(0, int(data.get("interval_minutes", 0) or 0))
+    except (TypeError, ValueError):
+        interval = 0
     state.update(
         {
             "installed": parse_bool(data.get("installed"), False),
             "backend": str(data.get("backend", ""))[:32],
             "label": str(data.get("label", ""))[:128],
-            "interval_minutes": max(0, int(data.get("interval_minutes", 0) or 0)),
+            "interval_minutes": interval,
             "updated_at": str(data.get("updated_at", ""))[:64],
         }
     )

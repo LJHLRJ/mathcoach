@@ -106,11 +106,12 @@ def prepare_backup_dir(run_id: str) -> Path:
 
 
 def managed_sqlite_paths() -> tuple[ManagedStore, ...]:
-    """返回全部 MathCoach 自有 SQLite 存储（主库 + 6 个旁路库）。"""
+    """返回全部 MathCoach 自有 SQLite 存储（主库 + 7 个旁路库）。"""
     from ..recall.store import recall_db_path
     from ..representation.store import representation_db_path
     from ..scratchpad.store import scratch_db_path
     from ..steps.store import step_db_path
+    from ..study.store import study_db_path
     from ..tutor.dialog.store import dialog_db_path
     from ..tutor.mastery_store import shadow_db_path
 
@@ -122,6 +123,7 @@ def managed_sqlite_paths() -> tuple[ManagedStore, ...]:
         ManagedStore("kc", shadow_db_path()),
         ManagedStore("representation", representation_db_path()),
         ManagedStore("scratch", scratch_db_path()),
+        ManagedStore("study", study_db_path()),
     )
 
 

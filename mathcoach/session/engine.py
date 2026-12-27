@@ -42,7 +42,11 @@ from ..mastery import (
     quality_for_correct,
     reference_seconds_from_history,
 )
-from ..memory.repository import InMemoryRepository, Repository
+from ..memory.repository import (
+    InMemoryRepository,
+    Repository,
+    list_receipts_for_card_for,
+)
 from ..representation import RepresentationEvent, RepresentationRecorder
 from ..safety.guards import REFUSAL_TEXT, detect_injection
 from ..safety.redlines import (
@@ -902,7 +906,7 @@ class SessionEngine:
             )
             try:
                 reference = reference_seconds_from_history(
-                    self.repository.list_receipts(limit=None),
+                    list_receipts_for_card_for(self.repository, self.card.id),
                     self.card.id,
                 )
             except (OSError, sqlite3.Error):
@@ -1284,7 +1288,7 @@ class SessionEngine:
         """按授权写入收据并登记复习；弱正确降低 BKT 权重与 FSRS 间隔。"""
         exercise = self.current_exercise
         reference = reference_seconds_from_history(
-            self.repository.list_receipts(limit=None),
+            list_receipts_for_card_for(self.repository, self.card.id),
             self.card.id,
         )
         weight = observation_weight(receipt.duration_s, reference)

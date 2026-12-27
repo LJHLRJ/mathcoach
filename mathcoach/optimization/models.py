@@ -46,7 +46,7 @@ ACTION_SPECS: dict[ActionId, ActionSpec] = {
         action_id=ActionId.DB_MAINTENANCE,
         title="自库维护（备份 + 压缩）",
         scope=(
-            "仅 MathCoach 自有 SQLite：主库与 6 个旁路库；"
+            "仅 MathCoach 自有 SQLite：主库与 7 个旁路库；"
             "修改前备份到 MathCoach 数据目录的 optimization/backups/"
         ),
         expected_effect=(

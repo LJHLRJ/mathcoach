@@ -11,7 +11,7 @@ from ..domain.models import (
     MistakeEntry,
     Receipt,
 )
-from ..memory.repository import Repository
+from ..memory.repository import Repository, mastery_map_for
 from ..timeutil import end_of_local_day
 from ..tutor.catalog import EXERCISE_KC, KC_BY_ID
 from .models import (
@@ -134,14 +134,11 @@ def _weak_card_conclusion(
     card_ids = {
         entry.card_id for entry in mistakes
     } | {receipt.card_id for receipt in receipts}
+    mastery_by_card = mastery_map_for(repository, sorted(card_ids))
     scored = [
-        (card_id, repository.get_mastery(card_id))
+        (card_id, mastery_by_card[card_id])
         for card_id in sorted(card_ids)
-    ]
-    scored = [
-        (card_id, value)
-        for card_id, value in scored
-        if value is not None
+        if card_id in mastery_by_card
     ]
     if not scored:
         return None

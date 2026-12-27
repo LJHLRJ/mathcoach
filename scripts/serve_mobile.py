@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import ipaddress
+import os
 import socket
 import ssl
 import subprocess
@@ -124,16 +125,39 @@ def _load_cryptography():
     }
 
 
+def _restrict_file_mode(path: Path) -> None:
+    """在 POSIX 上把私钥文件收紧为仅属主可读写。"""
+    if os.name == "nt":
+        return
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _ensure_cert_dir() -> None:
+    """创建证书目录，并在 POSIX 上收紧为仅属主可访问。"""
+    CERT_DIR.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        return
+    try:
+        os.chmod(CERT_DIR, 0o700)
+    except OSError:
+        pass
+
+
 def _write_private_key(path: Path, key) -> None:
-    """写入 PEM 私钥。"""
+    """原子写入 PEM 私钥，并在 POSIX 上收紧为仅属主可读。"""
     serialization = _load_cryptography()["serialization"]
-    path.write_bytes(
-        key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption(),
-        )
+    payload = key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
     )
+    tmp_path = path.with_name(f"{path.name}.tmp")
+    tmp_path.write_bytes(payload)
+    _restrict_file_mode(tmp_path)
+    os.replace(tmp_path, path)
 
 
 def _is_ip(value: str) -> bool:
@@ -279,7 +303,7 @@ def _create_ca() -> tuple[Path, Path]:
         )
         .sign(key, hashes.SHA256())
     )
-    CERT_DIR.mkdir(parents=True, exist_ok=True)
+    _ensure_cert_dir()
     ca_key_path = CERT_DIR / "ca.key"
     ca_cert_path = CERT_DIR / "ca.crt"
     _write_private_key(ca_key_path, key)
@@ -386,7 +410,7 @@ def ensure_certificates(
             raise SystemExit("指定的证书或私钥不存在")
         return certfile, keyfile, None
 
-    CERT_DIR.mkdir(parents=True, exist_ok=True)
+    _ensure_cert_dir()
     ca_key_path = CERT_DIR / "ca.key"
     ca_cert_path = CERT_DIR / "ca.crt"
     server_key_path = CERT_DIR / "server.key"
@@ -413,6 +437,8 @@ def ensure_certificates(
         )
     ):
         _create_server_cert(hosts, ca_key, ca_cert)
+    _restrict_file_mode(ca_key_path)
+    _restrict_file_mode(server_key_path)
     return server_cert_path, server_key_path, ca_cert_path
 
 
