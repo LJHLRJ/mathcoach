@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-27
+
 ### 新增
 
 - 离线本地 AI 模型集成部署：新增 `mathcoach/local_models/`（`models.py` 数据模型与状态、`catalog.py` 内置目录与扩展清单合并、`storage.py` 状态与存储路径、`download.py` 标准下载器与 HTTP/HF 解析、`runtime.py` 标准化后端协议与 HTTP/CLI/Python 适配器、`manager.py` 管理器、`provider.py` Provider 适配、`integration.py` 接入环境同步）与 `mathcoach/ui/local_models.py` 设置页管理区块。内置目录覆盖大语言模型、多模态、图像生成、视频生成、语音识别、语音合成、向量嵌入 7 类共 56 个系列、325 个公开版本，所有类型与版本均可在设置页自主选择；支持 `MATHCOACH_LOCAL_MODELS_CATALOG` 或模型目录下 `catalog.yaml`/`catalog.json` 扩展新系列与新版本。默认关闭总开关、默认不下载任何模型、默认不接入任何本地模型（不创建模型目录/状态文件、不访问网络）；仅显式开启后可下载、取消、启用/禁用、校验、确认卸载、管理存储路径并查看实时下载进度。标准化接口支持 HTTP（OpenAI 兼容本地服务）、CLI 命令模板、Python 模块/自定义后端与入口点注册，覆盖 chat/vision/image/video/transcribe/speech/embed 能力；显式开启接入后 `build_provider()` 使用 `LocalModelProvider` 并在失败时自动回退离线模板。使用说明见 [离线本地 AI 模型集成部署](docs/local-models.md)。
@@ -44,6 +46,15 @@
 
 - 本地模型状态文件并发写入使用唯一临时文件、fsync 与 Windows 共享冲突重试，下载任务同版本并发登记由 `TaskRegistry.reserve` 原子去重；可选 LLM 调用达到在途上限时直接降级，避免超时遗留线程累积；备份恢复失败自动回滚（见“修复”）。
 - 本地密钥文件加固（OPT-23）：新增 `mathcoach/security/secret_files.py`，教学 AI 与分析 AI 凭据改为同目录临时文件 + fsync + `os.replace` 原子写入，替换前保留 `.bak` 旧值备份；POSIX 目录 0700/文件 0600，Windows 使用 `icacls /inheritance:r /grant:r *SID:(F)` 仅保留当前账户访问；权限或加密失败返回提示而不阻断保存，并在设置页通知区展示；`MATHCOACH_SECRETS_ENCRYPTION=dpapi` 时在 Windows 使用 DPAPI 版本化信封 `dpapi-v1` 加密，缺平台/失败时明文回退并提示；清空凭据同时删除 `.bak`，拒绝写入符号链接；本机实测 icacls 后凭据文件 ACL 仅剩当前账户。
+
+### 已知限制与注意事项
+
+- **离线本地 AI 模型**：内置目录为静态元数据（7 类 56 系列 325 个公开版本），上游仓库地址、文件清单与许可证可能随上游变化；应用不捆绑推理引擎，需自备本地 OpenAI 兼容服务或配置 CLI/Python 后端；自动化测试使用本地 file/HTTP 夹具，未下载真实模型权重；默认关闭总开关，默认不下载也不接入任何本地模型。
+- **本应用安全自检**：只检查 MathCoach 自有数据目录、SQLite 数据库、`.mcbak` 备份与本地密钥文件，不含病毒库或杀毒引擎，结果仅供参考；移动壳仅展示设置/报告界面，不提供原生全盘扫描与系统通知。
+- **桌面与移动产物**：Windows/macOS 桌面产物未签名、未公证；v0.14.0 的 macOS 资产由 `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包；Android release 未签名、iOS 无签名 IPA，双端 72 小时真机测试未执行。
+- **界面与待排期项**：仪表盘“下一步推荐”已显示知识点名称，但掌握度列表仍显示原始 `card_id`；`optimization/strategy.py` 的 WAL 阈值死分支、`app.py` 单体装配拆分、周报收据/掌握历史 SQL 聚合下推等见 [系统优化报告（2026-12-27）](docs/system-optimization-report-2026-12-27.md) 第 7 节。
+- **备份与升级**：恢复失败会自动回滚，但仍建议升级或恢复前手动保留一份 `.mcbak` 备份；口令加密依赖 `cryptography`，口令只从 `MATHCOACH_BACKUP_PASSPHRASE` 读取；主库 schema v5，恢复时拒绝主库版本高于当前应用的备份，升级后不要用旧版本打开同一数据库。
+- **性能与视觉基线**：性能探针为单机临时库中位数，不构成 CI 硬阈值；本地 Windows 视觉回归使用 6% 宽松阈值，CI 严格阈值保持 0.5%。
 
 ### 验证
 
