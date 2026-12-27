@@ -83,22 +83,22 @@ flowchart LR
 
 ## 下载与安装
 
-当前版本：**v0.14.0**（2026-12-27）。下载入口以 GitHub Releases 为准：
+当前版本：**v0.14.1**（2026-12-27）。下载入口以 GitHub Releases 为准：
 
 - 最新稳定版：<https://github.com/LJHLRJ/mathcoach/releases/latest>
 - 全部版本与 Release Notes：<https://github.com/LJHLRJ/mathcoach/releases>
 
 | 平台 | 文件 | 安装方式 |
 |---|---|---|
-| Windows x64 | `MathCoachSetup-0.14.0.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
+| Windows x64 | `MathCoachSetup-0.14.1.exe` | Inno Setup 安装器；按用户安装，无需管理员权限 |
 | Windows x64 | `MathCoach-windows.zip` | 便携版；解压后运行 `MathCoach.exe` |
-| macOS | `MathCoach-0.14.0.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
+| macOS | `MathCoach-0.14.1.dmg` | 打开后将 `MathCoach.app` 拖到“应用程序” |
 | macOS | `MathCoach-macos.zip` | 便携版；解压后打开 `MathCoach.app` |
 
 - 当前仅提供稳定版，没有预览通道；变更记录见 GitHub Releases。
 - 首次启动无需登录，也不要求配置 AI；未配置 Key 时使用离线模板。
 - 应用“设置”Tab 中的“关于与更新”可检查新版本并打开下载页；启动时不自动联网，点击“检查更新”才请求 GitHub，不自动下载或安装。
-- macOS 产物未签名、未公证；v0.14.0 的 macOS 资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
+- macOS 产物未签名、未公证；v0.14.1 的 macOS 资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
 - Linux 未提供桌面安装包，请按下方“从源码安装”章节运行。
 
 Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能弹出 SmartScreen 提示，点击“更多信息”→“仍要运行”；macOS 可能提示“无法验证开发者”或“已损坏”，前者可在“系统设置 → 隐私与安全性”中允许，后者需执行 `xattr -cr /Applications/MathCoach.app`。这是未签名应用的正常行为，不影响功能。
@@ -260,7 +260,7 @@ python -m build
 | M27 | 模拟考试模式与侧栏分组、学段折叠懒渲染、最近使用（NF-02 / OPT-18） | 已完成（v0.14.0） | `mathcoach/exam/`、`mathcoach/ui/exam_page.py`、`mathcoach/ui/navigation.py`、`mathcoach/ui/recent_usage.py`、`mathcoach/ui/knowledge_browser.py` |
 | M28 | 离线本地 AI 模型、学习数据备份恢复、本应用安全自检与系统优化第二轮 | 已完成（v0.14.0） | `mathcoach/local_models/`、`mathcoach/backup/`、`mathcoach/security/self_check.py`、`docs/system-optimization-report-2026-12-27.md` |
 
-当前发布：**v0.14.0**（2026-12-27），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.14.0 Release Notes](docs/releases/v0.14.0.md)。
+当前发布：**v0.14.1**（2026-12-27），Release 资产包含 Windows 安装器/便携版与 macOS DMG/便携版。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.14.1 Release Notes](docs/releases/v0.14.1.md)。
 
 ## 第三方资源与许可证
 

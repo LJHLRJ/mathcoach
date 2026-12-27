@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-27
+
+### 修复
+
+- 修复本地模型状态文件多线程并发写入在 Windows CI 高负载下偶发 `os.replace` 共享冲突耗尽重试的问题：`local_models/storage.py::save_state` 为同一状态文件增加进程内互斥锁串行化同路径写入，并将 Windows 共享冲突退避重试由 5 次延长到 8 次（步进 20 ms）；状态格式与对外接口不变。该修复消除了 `tests/test_system_optimization_round2.py::test_save_state_concurrent_writers_keep_valid_json` 在 CI Windows 上的偶发失败。
+
+### 验证
+
+- 修复后定向回归：`tests/test_system_optimization_round2.py`（本地模型/状态写入用例）与 `tests/test_local_models.py` 共 17 passed；`ruff check .` All checks passed。
+- v0.14.0 的 `release-desktop` 工作流在 Windows 测试阶段因上述并发用例偶发失败，未生成桌面资产；v0.14.1 重新触发 `release-desktop` 工作流构建并上传 Windows/macOS 桌面资产。v0.14.0 标签保留为历史版本，功能内容与 v0.14.1 相同（仅差本修复）。
+
 ## [0.14.0] - 2026-12-27
 
 ### 新增
