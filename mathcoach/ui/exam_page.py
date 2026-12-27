@@ -135,8 +135,8 @@ def _finalize_exam(
             consent=consent,
             now=now,
         )
-    except Exception as exc:  # 写入失败不阻断交卷报告
-        state.save_error = type(exc).__name__
+    except Exception:  # 写入失败不阻断交卷报告
+        state.save_error = "failed"
         return
     state.saved_attempts = summary.saved_attempts
     state.saved_receipts = summary.saved_receipts
@@ -364,9 +364,7 @@ def _render_exam_report(state: ExamState, *, consent: Consent) -> None:
             f"错题本 {state.saved_mistakes} 道。"
         )
     elif state.save_error:
-        st.warning(
-            f"考试结果写入失败（{state.save_error}），报告仍可查看。"
-        )
+        st.warning("考试结果写入失败，报告仍可查看。")
     st.markdown("**薄弱知识点**")
     if report.weak_kps:
         for item in report.weak_kps:

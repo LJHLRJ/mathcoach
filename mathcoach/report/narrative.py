@@ -9,6 +9,7 @@ from typing import Protocol, cast
 
 from pydantic import BaseModel, ConfigDict
 
+from ..llm_budget import call_complete_with_budget
 from .models import ExplainableReport, ReportConclusion
 from .render import render_report_markdown
 
@@ -164,8 +165,12 @@ def generate_report_narrative(
     if not report.conclusions:
         return None, "no_conclusions"
     try:
-        raw = client.complete(SYSTEM_REPORT, build_report_prompt(report))
-        narrative = ReportNarrative.model_validate_json(raw)
+        result = call_complete_with_budget(
+            client, SYSTEM_REPORT, build_report_prompt(report)
+        )
+        if result.text is None:
+            return None, "llm_unavailable"
+        narrative = ReportNarrative.model_validate_json(result.text)
     except Exception:
         return None, "llm_unavailable"
     reason = validate_report_narrative(narrative, report)

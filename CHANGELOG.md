@@ -11,6 +11,7 @@
 
 ### 优化
 
+- 系统优化第二轮（2026-12-27）：新增 `mathcoach/llm_budget.py` 统一可选 LLM 调用预算（默认 1.5 秒）与在途线程上限（8），追问/报告叙事/归因叙事全部接入并在超时后回退，归因客户端底层超时收紧到 6 秒且不重试（慢客户端归因调用 2000 ms → 1515 ms）；`Repository`/内存/SQLite 新增 `receipt_card_ids()` 与 `count_due_review_items()` 及旧仓储回退助手，周报合并重复错题全表读取并改用到期计数（3000 收据/1500 错题/600 到期探针 85–110 ms → 62 ms，单次读取 receipts 1、mistakes 2→1、review_items 1→0），复习包复用同一份到期项、错题与收据卡片集合（78–80 ms → 31 ms，单次读取 5→3）且页面构建改用 `RepositorySnapshot`；`RepositorySnapshot` 三集合改为首次访问懒加载，未用集合不再查询；后台自检新增线程状态跟踪（`idle/running/completed/skipped/failed`），界面仅在完成后读取一次报告并弹出通知，运行中与跳过时不再每轮重读设置库（单次 `load_last_report` 约 6.8 ms）；`local_models/storage.py` 状态写入改用唯一临时文件 + fsync + Windows 共享冲突退避重试，`TaskRegistry.reserve` 原子去重同版本并发下载；`ui/theme.py` 增加 `:focus-visible` 键盘焦点描边。
 - 全面梳理与定向优化（2026-12-26）：`mathcoach/ai_practice/paper.py` 题库难度索引按进程缓存（`load_grade_index` 约 170 ms 仅首次解析）；`Repository`/`InMemoryRepository`/`SQLiteRepository` 新增 `mastery_map()` 与 `list_receipts_for_card()`，`planner`/`analytics`/`report`/`app.py` 掌握度读取由逐卡 N+1 改为一次批量查询（122 卡 0.371→0.054 ms），`session/engine.py` 参考用时与收据写入改走按卡索引（1 万收据单卡过滤 43.3→0.89 ms）；`optimization/audit.py` 的 `_tail_meta`/`recent` 改为按 64 KB 块从尾部读取并兼容损坏行与超长单行（2.03 MB 日志 `recent(20)` 15.3→1.16 ms）；`worksheet/builder.py` 错题/待复习来源构建一次题目索引（300 错题×366 题 2.49→0.34 ms）；`recall/similar.py` 预计算查询题特征（特征提取 731→366 次，召回 2.38 ms）；`content/validator.py` 先修 DFS 记忆化（18 层菱形图 333 ms→0.014 ms）；`app.py` 仪表盘复用 `RepositorySnapshot` 错题列表；移除 `optimization/preview.py` 无效调用/未用导入并同步 `requirements.txt` openai 注释；关闭 `.streamlit/config.toml` 与 `mathcoach/launcher.py` 的 Streamlit 使用统计。
 - 视觉回归本地化与 390px 截图验证：安装 `playwright==1.61.0` 到本地虚拟环境后，`tests/test_visual_regression.py` 启动浏览器时优先使用系统 Chrome，缺失时依次回退 Playwright Chromium 与系统 Edge；视觉回归数据库增加会话快照与 `recent_usage` 清理，保证各截图用例起始状态一致；新增 `test_visual_mobile_390_first_screen_sidebar_and_exam`，在 390×844 视口下验证首屏、侧栏分组展开与模拟考试配置页，断言文档与主容器均无横向溢出并比对基线；六张基线（`first_screen`/`quiz`/`receipt` 与 `first_screen_390`/`sidebar_390`/`exam_config_390`）已按 CI Ubuntu Chrome 实际截图对齐，本地 Windows/Chromium 冒烟阈值调整为 6%（CI 严格阈值仍为 0.5%），跨平台 CI 严格比对通过。
 - 侧栏模式分组、学段折叠懒渲染与最近使用（OPT-18）：新增 `mathcoach/ui/navigation.py`（“学习 / 复习 / 工具”三组与分组标识 `learning`/`review`/`tools`，当前分组默认展开，支持展开/收起，收起时不渲染组内按钮）与 `mathcoach/ui/recent_usage.py`（功能项与知识点条目按访问时间倒序、去重保序、上限 8 条、持久模式写设置表 `recent_usage`、游客仅会话、可清空）；`app.py` 侧栏接入分组与最近使用区域并提供点击直达，保留“功能”下拉快速切换，新增“模拟考试”模式路由；`mathcoach/ui/knowledge_browser.py` 各学段默认折叠，仅展开对应学段时才遍历并渲染课程与知识点按钮，折叠状态不再预先构建子节点映射，同时把访问的知识点记入统一最近使用。
@@ -29,6 +30,10 @@
 
 ### 修复
 
+- 仪表盘“下一步推荐”由显示内部卡片 ID 改为显示知识点名称（未知卡片回退原 ID），同步更新 `tests/test_recommend_ui.py` 与 `tests/test_kc_ui.py` 的推荐展示测试契约；推荐算法、按钮与依据不变。
+- 修复后台自检线程被跳过或异常结束后界面每轮重跑持续读取最近报告的问题；移除新手引导中与“知道了”等价的“跳过引导”重复按钮；移除优化器执行/安装/移除按钮禁用态下不可达的确认分支。
+- 界面错误文案不再拼接异常类名：AI 提示与学习行为统计降级提示、安全自检失败提示、考试结果写入失败提示、备份恢复 OSError 回退提示改为固定可操作文案；本地模型下载与调用遇到未预期异常时改为固定提示，不暴露异常类名与内部细节。
+- 修复备份恢复中途替换失败只恢复一部分数据库的问题：恢复前为每个现有数据库（含 WAL/SHM/日志旁文件）保存回滚快照，任一存储替换或移除失败时按逆序还原已改动与已移除的数据库并返回“已自动回滚”错误；回滚失败时提示使用恢复前备份。
 - 修复 AI 出题“挑战 + 应用题”三角函数模板题干限定直角三角形锐角却给出第二象限负余弦答案的矛盾；修复 AI 提示 `mask_answer` 将答案数字替换进“步骤 2 / 第 3 步”等步骤编号导致提示文本损坏与 `answer_leaked` 误报。
 - 修复知识点浏览“开始练习此知识点”未装配追问客户端/记录器/提示上限、未同步 `card_selector`/`app_mode`/查询参数导致从其他卡片开始练习后被侧栏旧选择拉回的问题；新增 `app.py::_start_practice_from_knowledge` 统一重建引擎、清理步骤与相似题状态并切换到对应模式。
 - 修复“清除全部学习数据”与“恢复备份”后每日挑战/挑战赛/复习/考试/周报叙事/步骤/测验归因等会话缓存清理不完整，以及恢复后收藏、最近使用、布局密度等设置缓存残留；恢复后保留提示与控件键。
@@ -37,10 +42,12 @@
 
 ### 安全
 
+- 本地模型状态文件并发写入使用唯一临时文件、fsync 与 Windows 共享冲突重试，下载任务同版本并发登记由 `TaskRegistry.reserve` 原子去重；可选 LLM 调用达到在途上限时直接降级，避免超时遗留线程累积；备份恢复失败自动回滚（见“修复”）。
 - 本地密钥文件加固（OPT-23）：新增 `mathcoach/security/secret_files.py`，教学 AI 与分析 AI 凭据改为同目录临时文件 + fsync + `os.replace` 原子写入，替换前保留 `.bak` 旧值备份；POSIX 目录 0700/文件 0600，Windows 使用 `icacls /inheritance:r /grant:r *SID:(F)` 仅保留当前账户访问；权限或加密失败返回提示而不阻断保存，并在设置页通知区展示；`MATHCOACH_SECRETS_ENCRYPTION=dpapi` 时在 Windows 使用 DPAPI 版本化信封 `dpapi-v1` 加密，缺平台/失败时明文回退并提示；清空凭据同时删除 `.bak`，拒绝写入符号链接；本机实测 icacls 后凭据文件 ACL 仅剩当前账户。
 
 ### 验证
 
+- 系统优化第二轮（2026-12-27）：新增 `tests/test_system_optimization_round2.py` 16 项全部通过；联合 `tests/test_security_self_check.py` 24 passed、2 skipped；改动面定向批次 220 passed、2 skipped（含备份恢复、周报/复习包/快照/性能、三层叙事、AI 练习、引导、优化 UI、本地模型、导入懒加载、App 冒烟与延迟）；`ruff check .` All checks passed、`compileall` 通过、`git diff --check` 无空白错误；新增 Python 行（1533 行）禁用措辞/待办标记扫描 0 命中；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1256 passed, 8 skipped in 357.46s**（基线 1240 passed, 8 skipped）；本机探针：周报 85.1→38.4 ms、复习包 77.9→20.3 ms、慢 LLM 归因 2000.4→1504.8 ms。授权后同步仪表盘推荐展示卡片名与测试契约：定向 `tests/test_recommend_ui.py`、`tests/test_kc_ui.py`、`tests/test_mastery_ui.py`、`tests/test_ui_latency.py`、`tests/test_app_smoke_theme.py` 22 passed，全量 **1256 passed, 8 skipped in 337.10s**。详细改动与前后对比见 [系统优化报告（2026-12-27）](docs/system-optimization-report-2026-12-27.md)。
 - 离线本地 AI 模型批次（2026-12-27）：`tests/test_local_models.py` 15 passed（覆盖默认不下载不接入、内置 7 类 56 系列 325 版本目录、扩展目录合并、全部版本下载与状态持久化、进度监控与取消、SHA-256 失败清理、HF 仓库解析、存储路径切换与安全校验、启用/禁用/卸载、HTTP/CLI/Python 后端与六类能力、不同版本接口调用、本地 Provider 接入与失败回退、导入懒加载、设置页 AppTest 全流程）；设置/Provider/懒加载定向 69 passed、2 skipped；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1240 passed, 8 skipped in 483.90s**（上一轮 1225 passed, 8 skipped）；`ruff check .` All checks passed；`compileall` 通过；新增代码禁用措辞/待办标记扫描 0 命中。
 - 全面优化批次（2026-12-26）：`tests/test_quality_audit_fixes.py` 新增 16 项回归全部通过；`ruff check .` All checks passed；`compileall` 通过；UI/契约/性能定向 115 passed，优化/召回定向 42 passed、1 skipped，内容校验定向 18 passed；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1225 passed, 8 skipped in 419.24s**；新增代码行禁用措辞/待办标记扫描 0 命中；详细改动与量化探针见 [全面优化更新说明](docs/optimization-update-report-2026-12-26.md)。
 - `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1201 passed, 6 skipped in 391.35s**（上一轮 1199 passed, 7 skipped；新增 18 项模拟考试/侧栏/懒渲染通过，安装 Playwright 后视觉回归模块由跳过转为 2 项通过）；`ruff check .` 0 错误；`compileall` 通过；新增行与新增文件禁用措辞/待办标记扫描 0 命中。

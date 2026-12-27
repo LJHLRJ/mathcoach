@@ -90,7 +90,7 @@ class ExamState:
         saved_attempts: 已保存作答记录数。
         saved_receipts: 已同步收据数。
         saved_mistakes: 已写入错题本数。
-        save_error: 结果写入失败时的错误类型名。
+        save_error: 结果写入失败时的非空标记；成功时为空串。
     """
 
     exam_id: str

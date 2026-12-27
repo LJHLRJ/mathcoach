@@ -964,6 +964,39 @@ class SQLiteRepository:
             for row in rows
         ]
 
+    def receipt_card_ids(self) -> set[str]:
+        """返回存在收据的知识点 ID 集合；只读取去重后的卡片列。"""
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT DISTINCT card_id FROM receipts"
+            ).fetchall()
+        return {str(row["card_id"]) for row in rows}
+
+    def count_due_review_items(self, now: datetime) -> int:
+        """统计到期未完成的复习项数量；只读取到期时间列。"""
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT q.due_at AS due_at
+                FROM mistakes m
+                JOIN review_queue q ON q.mistake_id = m.id
+                WHERE q.completed = 0 AND m.review_state != ?
+                """,
+                (ReviewState.MASTERED.value,),
+            ).fetchall()
+        cutoff = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+        count = 0
+        for row in rows:
+            try:
+                due = _datetime(str(row["due_at"]))
+            except ValueError:
+                continue
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=timezone.utc)
+            if due <= cutoff:
+                count += 1
+        return count
+
     def record_audit(
         self, op: str, result: str, now: datetime | None = None
     ) -> None:

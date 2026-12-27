@@ -3,9 +3,13 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from mathcoach.config import resolve_content_root
+from mathcoach.content.loader import load_content
 from mathcoach.tutor.mastery_store import KCMasteryStore
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+CARDS, _ = load_content(resolve_content_root(APP_PATH), strict=False)
+CARD_NAMES = {card.id: card.name for card in CARDS}
 
 
 def test_dashboard_shows_kc_progress_and_recommends(tmp_path, monkeypatch):
@@ -31,7 +35,9 @@ def test_dashboard_shows_kc_progress_and_recommends(tmp_path, monkeypatch):
     assert "**KC 掌握度（步骤级影子）**" in values
     assert any("同角平方关系" in value for value in values)
     start = values.index("**下一步推荐**")
-    assert values[start + 1].startswith("- hs-trig-002")
+    assert values[start + 1].startswith(
+        f"- {CARD_NAMES['hs-trig-002']}："
+    )
     assert any(
         "KC 影子掌握度 20%" in caption.value
         for caption in at.caption
@@ -67,7 +73,9 @@ def test_dashboard_shows_repair_plan(tmp_path, monkeypatch):
         for button in at.button
     )
     start = values.index("**下一步推荐**")
-    assert values[start + 1].startswith("- hs-trig-002：先修补齐")
+    assert values[start + 1].startswith(
+        f"- {CARD_NAMES['hs-trig-002']}：先修补齐"
+    )
 
 
 def test_learning_path_shows_weak_kc(tmp_path, monkeypatch):

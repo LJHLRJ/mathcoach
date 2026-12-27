@@ -13,6 +13,7 @@ import unicodedata
 from fractions import Fraction
 from typing import Protocol, cast
 
+from ...llm_budget import call_complete_with_budget
 from .models import FollowUpSpec, FollowUpWording
 
 PROMPT_VERSION: str = "dialog-follow-up-1"
@@ -174,11 +175,14 @@ def generate_follow_up_wording(
 ) -> tuple[FollowUpWording | None, str]:
     """调用模型生成问法并校验；失败时返回原因。"""
     try:
-        raw = client.complete(
+        result = call_complete_with_budget(
+            client,
             SYSTEM_FOLLOW_UP,
             build_follow_up_prompt(spec, supplement=supplement),
         )
-        wording = FollowUpWording.model_validate_json(raw)
+        if result.text is None:
+            return None, "llm_unavailable"
+        wording = FollowUpWording.model_validate_json(result.text)
     except Exception:
         return None, "llm_unavailable"
     reason = validate_follow_up_wording(wording, spec)

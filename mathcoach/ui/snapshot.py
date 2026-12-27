@@ -12,19 +12,44 @@ class RepositorySnapshot:
 
     只重写仪表盘与周报会用到的三个列表读取；其余方法原样委托给仓储。
     快照只活在当前脚本运行内，不跨 rerun 缓存，避免展示过期数据。
+    三个列表按首次访问懒加载，未用到的集合不会触发查询。
     """
 
     def __init__(self, repository: Repository) -> None:
-        """预读收据、错题与复习条目全量列表，供本轮渲染复用。"""
+        """绑定原仓储；各集合在首次访问时读取一次并复用。"""
         self._repository = repository
-        self._receipts = tuple(repository.list_receipts(limit=None))
-        self._mistakes = tuple(repository.list_mistakes(limit=None))
-        self._review_items = tuple(repository.list_review_items())
+        self._receipts: tuple[Receipt, ...] | None = None
+        self._mistakes: tuple[MistakeEntry, ...] | None = None
+        self._review_items: tuple[ReviewItem, ...] | None = None
         self._mastery: dict[str, float | None] = {}
+
+    def _receipt_items(self) -> tuple[Receipt, ...]:
+        """首次访问时读取全部收据。"""
+        if self._receipts is None:
+            self._receipts = tuple(
+                self._repository.list_receipts(limit=None)
+            )
+        return self._receipts
+
+    def _mistake_items(self) -> tuple[MistakeEntry, ...]:
+        """首次访问时读取全部错题。"""
+        if self._mistakes is None:
+            self._mistakes = tuple(
+                self._repository.list_mistakes(limit=None)
+            )
+        return self._mistakes
+
+    def _review_rows(self) -> tuple[ReviewItem, ...]:
+        """首次访问时读取全部待复习项。"""
+        if self._review_items is None:
+            self._review_items = tuple(
+                self._repository.list_review_items()
+            )
+        return self._review_items
 
     def list_receipts(self, limit: int | None = 50) -> list[Receipt]:
         """按快照返回收据；``limit=None`` 返回全部。"""
-        items = list(self._receipts)
+        items = list(self._receipt_items())
         return items if limit is None else items[:limit]
 
     def list_mistakes(
@@ -33,7 +58,7 @@ class RepositorySnapshot:
         """按快照返回错题，可过滤已掌握条目。"""
         items = [
             entry
-            for entry in self._mistakes
+            for entry in self._mistake_items()
             if include_mastered
             or entry.review_state is not ReviewState.MASTERED
         ]
@@ -41,7 +66,7 @@ class RepositorySnapshot:
 
     def list_review_items(self) -> list[ReviewItem]:
         """返回快照中的待复习项。"""
-        return list(self._review_items)
+        return list(self._review_rows())
 
     def get_mastery(self, card_id: str) -> float | None:
         """按卡片惰性读取掌握概率，同一轮内只查一次。"""

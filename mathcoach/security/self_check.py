@@ -90,6 +90,25 @@ SUSPICIOUS_EXTENSIONS: frozenset[str] = frozenset(
 )
 
 _background_lock = threading.Lock()
+_background_state_lock = threading.Lock()
+_background_state: dict[str, str] = {"value": "idle"}
+
+
+def _set_background_state(value: str) -> None:
+    """记录后台自检线程状态，供界面决定是否读取报告。"""
+    with _background_state_lock:
+        _background_state["value"] = value
+
+
+def background_self_check_state() -> str:
+    """返回后台自检线程状态。
+
+    Returns:
+        ``idle``（未启动）、``running``（运行中）、``completed``（已写入报告）、
+        ``skipped``（启动后因开关关闭或未到期跳过）或 ``failed``（异常结束）。
+    """
+    with _background_state_lock:
+        return _background_state["value"]
 
 
 @dataclass(frozen=True)
@@ -1005,9 +1024,9 @@ def maybe_start_background_self_check(
         return False
 
     def _worker() -> None:
-        """后台线程入口：异常静默处理，不阻断主流程。"""
+        """后台线程入口：记录结束状态，异常静默处理不阻断主流程。"""
         try:
-            run_background_self_check_if_due(
+            report = run_background_self_check_if_due(
                 consent,
                 path,
                 targets=targets,
@@ -1015,8 +1034,11 @@ def maybe_start_background_self_check(
                 interval_s=interval_s,
             )
         except Exception:
+            _set_background_state("failed")
             return
+        _set_background_state("completed" if report is not None else "skipped")
 
+    _set_background_state("running")
     thread = threading.Thread(
         target=_worker,
         name="mathcoach-self-check",

@@ -269,3 +269,19 @@ MathCoach 已具备较完整的本地优先数学学习闭环、内容驱动架�
 - 未修改 `domain/`、`safety/` 安全层、调度/判分核心行为、既有测试文件与 `.github/workflows/`；未新增运行依赖；界面可见文案仅优化器“6 个旁路库 → 7 个旁路库”随行为同步并已披露。
 - 本轮改动尚未提交/推送（等待明确授权）；待排期与需授权项（LLM 统一时间预算、备份恢复中途回滚、界面文案调整、OPT-10 拆分等）见 [全面优化更新说明](optimization-update-report-2026-12-26.md) 第 7 节。
 - 环境限制：本机为 Windows 11 / Python 3.14.7；POSIX 权限通过 mock 断言，未在真实 Linux/macOS 与移动真机执行；跨平台 CI 与严格视觉基线待推送后验证。
+
+## 14. 系统优化第二轮实施记录（2026-12-27）
+
+| 任务 | 状态 | 实施内容 | 验证结果 |
+|---|---|---|---|
+| 统一 LLM 时间预算与在途上限 | 已完成 | 新增 `mathcoach/llm_budget.py`（`DEFAULT_LLM_BUDGET_S=1.5`、`MAX_INFLIGHT_CALLS=8`、`call_complete_with_budget`、`inflight_call_count`）；`ai_practice/llm.py` 改为重导出保持既有导入；`tutor/dialog/wording.py`、`report/narrative.py`、`analytics/narrative.py` 全部改用统一预算调用并保留 `llm_unavailable`/模板回退语义；`analytics/narrative.py::OpenAIChatClient` 底层超时 30 s/1 次重试收紧为 6 s/0 次重试 | 新增回归覆盖超时降级、异常记录、在途上限 `busy` 与三层叙事预算回退；慢客户端归因调用 2000.4 → 1514.8 ms；既有叙事/凭据/学习与 AI 练习定向通过 |
+| 后台自检状态跟踪与通知轮询 | 已完成 | `security/self_check.py` 新增 `background_self_check_state()` 与 `idle/running/completed/skipped/failed` 状态；`maybe_start_background_self_check` 线程入口记录状态；`app.py::_maybe_notify_self_check_background` 运行中直接返回、完成后读取一次报告并通知、跳过/失败/空闲时标记已通知停止轮询 | 新增 AppTest 回归：运行中两次重跑 `load_last_report` 调用 0 次且未通知，完成后 1 次并通知，再次重跑仍为 1 次；跳过场景通知后读取 0 次；单次 `load_last_report` 约 6.8 ms |
+| 仓储定向聚合与重复全表读取 | 已完成 | `Repository`/`InMemoryRepository`/`SQLiteRepository` 新增 `receipt_card_ids()` 与 `count_due_review_items(now)`，`repository.py` 新增 `receipt_card_ids_for`/`count_due_review_items_for` 旧仓储回退助手；`memory/report.py::build_weekly_report` 合并重复错题读取并改用到期计数；`memory/scheduler.py::build_review_pack` 支持传入已读取的到期项、合并错题读取并优先使用收据卡片集合；`memory/review_package.py` 复用到期项；`app.py::_render_review_package` 构建阶段改用 `RepositorySnapshot`；`ui/snapshot.py` 三集合改为首次访问懒加载 | 新增回归覆盖双后端与旧仓储回退一致、读取次数与懒加载；探针（3000 收据/1500 错题/600 到期/800 掌握历史）：周报 85.1–109.8 → 61.7 ms（单次读取 receipts 1、mistakes 2→1、review_items 1→0、count_due_review_items 1），复习包 77.9–79.7 → 30.7 ms（单次读取 5→3） |
+| 备份恢复中途失败回滚 | 已完成 | `backup/service.py` 恢复前为现有数据库及 WAL/SHM/日志旁文件生成回滚快照；替换或移除失败时按逆序还原已改动/已移除数据库（含备份中不存在但当前存在的旁路库），错误消息追加“已自动回滚到恢复前状态”或回滚未完成提示 | 新增回归模拟第二个替换失败：主库、旁路库与被移除的旁路库全部恢复为恢复前内容，抛出含“已自动回滚”的 `BackupError`；既有备份恢复 10 项与备份 UI 通过 |
+| 界面文案与交互清理 | 已完成 | `app.py` AI 提示/学习行为统计降级提示、`ui/security_self_check.py` 自检失败提示、`ui/exam_page.py` 考试结果写入失败提示、`ui/settings.py` 恢复 OSError 回退提示改为固定可操作文案，不再拼接异常类名；`ui/onboarding.py` 移除重复“跳过引导”按钮；`ui/optimization.py` 移除禁用按钮下不可达的确认分支；`local_models/manager.py` 下载/调用未预期异常改为固定提示；`ui/theme.py` 增加 `:focus-visible` 键盘焦点描边 | 新增回归覆盖引导单按钮、自检失败文案脱敏、界面源码不含异常类名拼接、主题焦点样式；既有引导/设置/优化/模拟考试 UI 定向通过 |
+| 本地模型并发与状态写入加固 | 已完成 | `local_models/manager.py::TaskRegistry.reserve` 原子登记同版本任务并拒绝重复；`local_models/storage.py::save_state` 使用 `tempfile.mkstemp` 唯一临时文件 + flush/fsync + `_replace_with_retry`（Windows 共享冲突退避重试） | 新增回归：6 线程并发 `reserve` 仅 1 成功、8 线程×5 次并发 `save_state` 无异常且仅留有效 `state.json`、未预期异常文案不含类名与内部细节；既有本地模型 15 项定向通过 |
+| 文档体系补齐 | 已完成 | 新增 [用户操作手册](user-guide.md)、[系统运维文档](operations.md)、[接口开发文档](api-reference.md)，README 增加完整文档入口，新增 [系统优化报告（2026-12-27）](system-optimization-report-2026-12-27.md) 并同步 CHANGELOG 与本节 | 文档与当前代码、环境变量、CLI 参数逐项核对；全量回归结果见报告 |
+
+补充说明：
+- 未修改 `domain/` 判定逻辑、`safety/` 安全层、调度核心与 `.github/workflows/`；既有测试仅在授权后同步推荐展示契约（`tests/test_recommend_ui.py`、`tests/test_kc_ui.py`，见报告 7.4 节）；未新增运行依赖；界面可见文案变化为固定错误提示、移除重复引导按钮与仪表盘推荐显示卡片名称，已在本节与 CHANGELOG 披露。
+- 本轮改动尚未提交/推送（等待明确授权）；仍待排期项见 [系统优化报告（2026-12-27）](system-optimization-report-2026-12-27.md) 第 7 节。

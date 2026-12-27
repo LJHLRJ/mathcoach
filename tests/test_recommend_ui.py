@@ -4,9 +4,13 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from mathcoach.config import resolve_content_root
+from mathcoach.content.loader import load_content
 from mathcoach.memory.sqlite_repo import SQLiteRepository
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+CARDS, _ = load_content(resolve_content_root(APP_PATH), strict=False)
+CARD_NAMES = {card.id: card.name for card in CARDS}
 
 
 def test_dashboard_shows_three_recommendations(tmp_path, monkeypatch):
@@ -41,7 +45,9 @@ def test_dashboard_recommendation_prefers_low_mastery(tmp_path, monkeypatch):
     assert not at.exception
     values = [markdown.value for markdown in at.markdown]
     start = values.index("**下一步推荐**")
-    assert values[start + 1].startswith("- hs-set-001")
+    line = values[start + 1]
+    assert line.startswith(f"- {CARD_NAMES['hs-set-001']}：")
+    assert not line.startswith("- hs-set-001")
 
 
 def test_dashboard_recommend_button_starts_session(tmp_path, monkeypatch):
@@ -53,7 +59,11 @@ def test_dashboard_recommend_button_starts_session(tmp_path, monkeypatch):
 
     values = [markdown.value for markdown in at.markdown]
     start = values.index("**下一步推荐**")
-    card_id = values[start + 1].split("：", 1)[0].removeprefix("- ")
+    card_name = values[start + 1].split("：", 1)[0].removeprefix("- ")
+    assert card_name in CARD_NAMES.values()
+    card_id = next(
+        card.id for card in CARDS if card.name == card_name
+    )
 
     next(
         button

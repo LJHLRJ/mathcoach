@@ -102,10 +102,6 @@ def render_onboarding(consent: Consent, *, had_history: bool) -> None:
             "- **复习队列**：到期错题会进入复习清单和智能复习包。\n"
             "- **设置**：可调整每日复习上限、复习配比、字号与 AI 配置。"
         )
-        left, right = st.columns(2)
-        if left.button("知道了", key="onboarding_dismiss", icon=ICON_CHECK):
-            dismiss_onboarding(consent)
-            st.rerun()
-        if right.button("跳过引导", key="onboarding_skip"):
+        if st.button("知道了", key="onboarding_dismiss", icon=ICON_CHECK):
             dismiss_onboarding(consent)
             st.rerun()

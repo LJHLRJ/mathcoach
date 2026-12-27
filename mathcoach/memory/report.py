@@ -13,7 +13,7 @@ from ..domain.models import (
 )
 from ..domain.prerequisites import MistakeStat
 from ..timeutil import end_of_local_day, local_day
-from .repository import Repository
+from .repository import Repository, count_due_review_items_for
 
 
 @dataclass(frozen=True)
@@ -217,9 +217,10 @@ def build_weekly_report(
         for receipt in repository.list_receipts(limit=None)
         if start <= local_day(receipt.created_at) <= end
     ]
+    all_mistakes = repository.list_mistakes(limit=None)
     mistakes = [
         mistake
-        for mistake in repository.list_mistakes(limit=None)
+        for mistake in all_mistakes
         if start <= local_day(mistake.created_at) <= end
     ]
     daily = Counter(
@@ -238,10 +239,8 @@ def build_weekly_report(
         if receipts
         else 0.0
     )
-    due_today = sum(
-        1
-        for item in repository.list_review_items()
-        if item.due_at <= end_of_local_day(now)
+    due_today = count_due_review_items_for(
+        repository, end_of_local_day(now)
     )
 
     return WeeklyReport(
@@ -258,9 +257,7 @@ def build_weekly_report(
         average_hint_level=average,
         daily_receipts=daily_receipts,
         top_errors=tuple(errors.most_common(3)),
-        trend=build_error_trend(
-            repository.list_mistakes(limit=None), now, days=days
-        ),
+        trend=build_error_trend(all_mistakes, now, days=days),
         mastery_changes=build_mastery_changes(
             repository.list_mastery_history(), start, end
         ),

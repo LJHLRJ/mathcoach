@@ -4,14 +4,23 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
-import threading
-import time
 from collections.abc import Callable
-from dataclasses import dataclass
 
+from ..llm_budget import (
+    DEFAULT_LLM_BUDGET_S,
+    LLMResult,
+    call_complete_with_budget,
+)
 from .models import GeneratedQuestion
 
-DEFAULT_LLM_BUDGET_S: float = 1.5
+__all__ = [
+    "DEFAULT_LLM_BUDGET_S",
+    "LLMResult",
+    "build_question_enhancer",
+    "call_complete_with_budget",
+    "parse_json_payload",
+]
+
 _JSON_BLOCK = re.compile(r"\{.*\}", re.DOTALL)
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
 
@@ -26,53 +35,6 @@ def _answer_leaked(text: str, answer: str) -> bool:
     else:
         pattern = escaped
     return re.search(pattern, text) is not None
-
-
-@dataclass(frozen=True)
-class LLMResult:
-    """一次受时间预算约束的 LLM 调用结果。"""
-
-    text: str | None
-    latency_ms: int
-    timed_out: bool = False
-    error: str = ""
-
-
-def call_complete_with_budget(
-    provider: object | None,
-    system_prompt: str,
-    user_prompt: str,
-    *,
-    budget_s: float = DEFAULT_LLM_BUDGET_S,
-) -> LLMResult:
-    """在守护线程中调用 ``provider.complete``，超时立即返回本地降级。"""
-    if provider is None:
-        return LLMResult(None, 0)
-    complete = getattr(provider, "complete", None)
-    if not callable(complete):
-        return LLMResult(None, 0)
-    started = time.perf_counter()
-    box: dict[str, object] = {}
-
-    def worker() -> None:
-        """在守护线程内执行一次补全，把结果或异常写入共享字典。"""
-        try:
-            box["text"] = complete(system_prompt, user_prompt)
-        except Exception as exc:  # 外部服务异常统一降级
-            box["error"] = type(exc).__name__
-
-    thread = threading.Thread(target=worker, daemon=True)
-    thread.start()
-    thread.join(max(0.05, float(budget_s)))
-    latency_ms = int((time.perf_counter() - started) * 1000)
-    if thread.is_alive():
-        return LLMResult(None, latency_ms, timed_out=True)
-    raw = box.get("text")
-    if not isinstance(raw, str) or not raw.strip():
-        return LLMResult(
-            None, latency_ms, error=str(box.get("error", "empty"))
-        )
-    return LLMResult(raw.strip(), latency_ms)
 
 
 def parse_json_payload(raw: str, keys: tuple[str, ...]) -> str | None:

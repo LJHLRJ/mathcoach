@@ -66,6 +66,16 @@ class TaskRegistry:
         with self._lock:
             self._tasks[task.id] = task
 
+    def reserve(self, task: DownloadTask) -> None:
+        """原子登记新任务；同一版本已有活动任务时拒绝。"""
+        with self._lock:
+            if any(
+                existing.version_id == task.version_id and existing.active
+                for existing in self._tasks.values()
+            ):
+                raise ModelDownloadError("该版本正在下载中。")
+            self._tasks[task.id] = task
+
     def get(self, task_id: str) -> DownloadTask | None:
         """按标识取任务对象。"""
         with self._lock:
@@ -430,7 +440,7 @@ class LocalModelManager:
         if staging.exists():
             remove_tree(staging, root)
         task = DownloadTask(id=task_id, version_id=version_id)
-        self._registry.add(task)
+        self._registry.reserve(task)
         downloader_instance = downloader or self._downloader
 
         def progress(downloaded: int, total: int, current_file: str) -> None:
@@ -522,7 +532,7 @@ class LocalModelManager:
                     ),
                     finished_at=utc_now_iso(),
                 )
-            except Exception as exc:
+            except Exception:
                 if staging.exists():
                     try:
                         remove_tree(staging, root)
@@ -531,7 +541,7 @@ class LocalModelManager:
                 task.update(
                     status=TASK_FAILED,
                     current_file="",
-                    error=f"下载失败：{type(exc).__name__}",
+                    error="下载失败，请检查网络连接、磁盘空间与模型文件配置后重试。",
                     finished_at=utc_now_iso(),
                 )
 
@@ -665,9 +675,9 @@ class LocalModelManager:
             return backend.invoke(context, request)
         except ModelBackendError as exc:
             return LocalModelResponse.failure(str(exc))
-        except Exception as exc:
+        except Exception:
             return LocalModelResponse.failure(
-                f"本地模型调用失败：{type(exc).__name__}"
+                "本地模型调用失败，请检查本地服务与后端配置后重试。"
             )
 
 

@@ -113,6 +113,14 @@ class Repository(Protocol):
         """汇总全部收据数量与有效用时（秒）。"""
         ...
 
+    def receipt_card_ids(self) -> set[str]:
+        """返回存在收据的知识点 ID 集合。"""
+        ...
+
+    def count_due_review_items(self, now: datetime) -> int:
+        """统计 ``due_at <= now`` 且未完成的复习项数量。"""
+        ...
+
     def record_review(
         self, exercise_id: str, independent: bool | Quality, now: datetime
     ) -> MistakeEntry | None:
@@ -449,6 +457,16 @@ class InMemoryRepository:
             self._due_at[entry.id] = due_at
         return updated
 
+    def receipt_card_ids(self) -> set[str]:
+        """返回存在收据的知识点 ID 集合。"""
+        return {receipt.card_id for receipt in self._receipts}
+
+    def count_due_review_items(self, now: datetime) -> int:
+        """统计到期未完成的复习项数量。"""
+        return sum(
+            1 for item in self.list_review_items() if item.due_at <= now
+        )
+
     def list_review_items(self) -> list[ReviewItem]:
         """返回未掌握且有到期时间的复习项，按到期时间排序。"""
         items = [
@@ -593,6 +611,27 @@ def receipt_totals_for(repository: Repository) -> ReceiptTotals:
             max(0, int(getattr(receipt, "duration_s", 0)))
             for receipt in receipts
         ),
+    )
+
+
+def receipt_card_ids_for(repository: Repository) -> set[str]:
+    """读取存在收据的知识点集合；未实现定向查询的仓储退回全量聚合。"""
+    method = getattr(repository, "receipt_card_ids", None)
+    if callable(method):
+        return set(method())
+    return {
+        receipt.card_id
+        for receipt in repository.list_receipts(limit=None)
+    }
+
+
+def count_due_review_items_for(repository: Repository, now: datetime) -> int:
+    """统计到期复习项；未实现定向查询的仓储退回全量过滤。"""
+    method = getattr(repository, "count_due_review_items", None)
+    if callable(method):
+        return int(method(now))
+    return sum(
+        1 for item in repository.list_review_items() if item.due_at <= now
     )
 
 

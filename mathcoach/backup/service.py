@@ -472,6 +472,44 @@ def _remove_sqlite_sidecars(target: Path) -> None:
         side.unlink(missing_ok=True)
 
 
+def _snapshot_restore_target(target: Path, destination: Path) -> None:
+    """复制数据库主文件与 WAL/SHM/日志旁文件，供恢复失败时回滚。"""
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(target, destination / target.name)
+    for suffix in ("-wal", "-shm", "-journal"):
+        side = target.with_name(target.name + suffix)
+        if side.is_file():
+            shutil.copy2(side, destination / side.name)
+
+
+def _rollback_restore(
+    modified: Sequence[BackupStore],
+    snapshots: dict[str, Path],
+    existed: dict[str, bool],
+) -> list[str]:
+    """按逆序还原被改动过的数据库；返回回滚失败的存储标识。"""
+    problems: list[str] = []
+    for store in reversed(modified):
+        target = store.path
+        try:
+            _remove_sqlite_sidecars(target)
+            snapshot = snapshots.get(store.key)
+            if existed.get(store.key) and snapshot is not None:
+                _replace_with_file(snapshot / target.name, target)
+                for suffix in ("-wal", "-shm", "-journal"):
+                    side_snapshot = snapshot / (target.name + suffix)
+                    if side_snapshot.is_file():
+                        shutil.copy2(
+                            side_snapshot,
+                            target.with_name(target.name + suffix),
+                        )
+            elif not existed.get(store.key):
+                target.unlink(missing_ok=True)
+        except OSError:
+            problems.append(store.key)
+    return problems
+
+
 def restore_backup(
     source: Path | str | bytes,
     *,
@@ -480,7 +518,11 @@ def restore_backup(
     stores: Sequence[BackupStore] | None = None,
     now: datetime | None = None,
 ) -> BackupRestoreResult:
-    """校验备份后恢复主库与旁路库，默认先自动备份当前数据。"""
+    """校验备份后恢复主库与旁路库，默认先自动备份当前数据。
+
+    任一存储替换失败时，会按逆序还原已改动过的数据库并返回错误，
+    避免只恢复一部分库造成数据不一致。
+    """
     data = read_backup_source(source)
     manifest, files, encrypted = open_archive_bytes(
         data, passphrase=passphrase
@@ -515,6 +557,12 @@ def restore_backup(
                 ):
                     raise BackupError("备份清单与主数据库版本不一致")
             staged[entry.key] = target
+        targets: list[tuple[BackupStoreEntry, BackupStore]] = []
+        for entry in manifest.stores:
+            store = by_key.get(entry.key)
+            if store is None:
+                raise BackupIncompatibleError("备份包含当前版本不支持的存储")
+            targets.append((entry, store))
         pre_restore_backup: Path | None = None
         if auto_backup:
             main_store = by_key["main"]
@@ -532,39 +580,63 @@ def restore_backup(
                         f"恢复前自动备份失败，已中止恢复：{exc}"
                     ) from exc
                 pre_restore_backup = pre_backup.path
-        restored: list[str] = []
-        removed: list[str] = []
-        for entry in manifest.stores:
-            store = by_key.get(entry.key)
-            if store is None:
-                raise BackupIncompatibleError("备份包含当前版本不支持的存储")
+        rollback_dir = stage / "rollback"
+        snapshots: dict[str, Path] = {}
+        existed: dict[str, bool] = {}
+        for _entry, store in targets:
             target = store.path
+            existed[store.key] = target.is_file()
+            if not existed[store.key]:
+                continue
+            snapshot_dir = rollback_dir / store.key
             try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                _remove_sqlite_sidecars(target)
+                _snapshot_restore_target(target, snapshot_dir)
             except OSError as exc:
                 raise BackupError(
-                    f"恢复失败：无法准备 {entry.key}（{type(exc).__name__}）"
+                    f"恢复失败：无法备份当前 {store.key} 数据（{type(exc).__name__}）"
                 ) from exc
-            if entry.exists:
+            snapshots[store.key] = snapshot_dir
+        restored: list[str] = []
+        removed: list[str] = []
+        modified: list[BackupStore] = []
+        try:
+            for entry, store in targets:
+                target = store.path
+                modified.append(store)
                 try:
-                    _replace_with_file(staged[entry.key], target)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    _remove_sqlite_sidecars(target)
                 except OSError as exc:
                     raise BackupError(
-                        f"恢复数据库失败：{entry.key}（{type(exc).__name__}）；"
-                        "请关闭占用该文件的窗口后重试"
+                        f"恢复失败：无法准备 {entry.key}（{type(exc).__name__}）"
                     ) from exc
-                restored.append(entry.key)
-            else:
-                existed = target.exists()
-                try:
-                    target.unlink(missing_ok=True)
-                except OSError as exc:
-                    raise BackupError(
-                        f"恢复失败：无法移除 {entry.key}（{type(exc).__name__}）"
-                    ) from exc
-                if existed:
-                    removed.append(entry.key)
+                if entry.exists:
+                    try:
+                        _replace_with_file(staged[entry.key], target)
+                    except OSError as exc:
+                        raise BackupError(
+                            f"恢复数据库失败：{entry.key}（{type(exc).__name__}）；"
+                            "请关闭占用该文件的窗口后重试"
+                        ) from exc
+                    restored.append(entry.key)
+                else:
+                    had_target = target.exists()
+                    try:
+                        target.unlink(missing_ok=True)
+                    except OSError as exc:
+                        raise BackupError(
+                            f"恢复失败：无法移除 {entry.key}（{type(exc).__name__}）"
+                        ) from exc
+                    if had_target:
+                        removed.append(entry.key)
+        except BackupError as exc:
+            problems = _rollback_restore(modified, snapshots, existed)
+            if problems:
+                raise BackupError(
+                    f"{exc}；自动回滚未完成（{'、'.join(problems)}），"
+                    "请使用恢复前备份"
+                ) from exc
+            raise BackupError(f"{exc}；已自动回滚到恢复前状态") from exc
     return BackupRestoreResult(
         manifest=manifest,
         restored=tuple(restored),

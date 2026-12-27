@@ -115,6 +115,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 跨版本与多平台兼容性资料：[系统资产台账（已发行版本与平台）](docs/compatibility/asset-ledger.md) · [兼容性扫描、补丁与测试报告](docs/compatibility/compatibility-patch-report.md) · [兼容性部署与升级操作指引](docs/compatibility/deployment-guide.md)。
 
+完整文档入口：[用户操作手册](docs/user-guide.md) · [系统运维文档](docs/operations.md) · [接口开发文档](docs/api-reference.md) · [离线本地 AI 模型](docs/local-models.md) · [本应用安全自检](docs/security-self-check.md) · [全面优化更新说明（2026-12-26）](docs/optimization-update-report-2026-12-26.md) · [系统优化报告（2026-12-27）](docs/system-optimization-report-2026-12-27.md)。
+
 ## 目录
 
 ```text

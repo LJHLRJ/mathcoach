@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import tempfile
+import time
 from pathlib import Path
 
 from ..config import db_path
@@ -56,20 +58,45 @@ def load_state(path: Path | str | None = None) -> ModelState:
     return ModelState.from_mapping(data)
 
 
+def _replace_with_retry(
+    source: Path, target: Path, *, attempts: int = 5
+) -> None:
+    """原子替换目标文件；Windows 共享冲突时短暂退避重试。"""
+    for attempt in range(attempts):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.01 * (attempt + 1))
+
+
 def save_state(state: ModelState, path: Path | str | None = None) -> Path:
     """原子写入状态文件；失败时抛出 ``ModelPathError``。"""
     target = Path(path) if path is not None else default_state_path()
     state.updated_at = utc_now_iso()
+    temporary_path: Path | None = None
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
-        tmp.write_text(
-            json.dumps(state.to_mapping(), ensure_ascii=False, indent=2),
-            encoding="utf-8",
+        descriptor, temporary = tempfile.mkstemp(
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            dir=str(target.parent),
         )
-        os.replace(tmp, target)
+        temporary_path = Path(temporary)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(
+                json.dumps(state.to_mapping(), ensure_ascii=False, indent=2)
+            )
+            handle.flush()
+            os.fsync(handle.fileno())
+        _replace_with_retry(temporary_path, target)
     except OSError as exc:
         raise ModelPathError(f"无法写入模型状态文件：{target}") from exc
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
     return target
 
 

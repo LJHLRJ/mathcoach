@@ -141,6 +141,8 @@ def build_review_pack(
     priority_card_ids: set[str] | None = None,
     total: int = 5,
     new_ratio: int = 0,
+    *,
+    review_items: Iterable[ReviewItem] | None = None,
 ) -> list[DailyQuestion]:
     """混合复习包：缺口 1 + 变式 1 固定，其余按新卡占比分配到到期/新卡。"""
     # 延迟导入，避免 scheduler -> daily -> repository 的循环依赖
@@ -151,8 +153,13 @@ def build_review_pack(
         for card in cards
         for exercise in card.exercises
     }
+    items = (
+        list(review_items)
+        if review_items is not None
+        else repository.list_review_items()
+    )
     due_questions: list[DailyQuestion] = []
-    for item in sorted(repository.list_review_items(), key=lambda current: current.due_at):
+    for item in sorted(items, key=lambda current: current.due_at):
         pair = by_exercise.get(item.mistake.exercise_id)
         if pair is not None:
             due_questions.append(DailyQuestion(card=pair[0], exercise=pair[1]))
@@ -164,8 +171,9 @@ def build_review_pack(
         if card is not None and card.exercises:
             gap_questions.append(DailyQuestion(card=card, exercise=card.exercises[0]))
 
+    all_mistakes = repository.list_mistakes(limit=None)
     variant_questions: list[DailyQuestion] = []
-    for mistake in repository.list_mistakes(limit=None):
+    for mistake in all_mistakes:
         card = cards_by_id.get(mistake.card_id)
         if card is None:
             continue
@@ -174,10 +182,16 @@ def build_review_pack(
                 variant_questions.append(DailyQuestion(card=card, exercise=exercise))
                 break
 
-    seen_card_ids = {
-        receipt.card_id for receipt in repository.list_receipts(limit=None)
-    } | {
-        mistake.card_id for mistake in repository.list_mistakes(limit=None)
+    card_ids_method = getattr(repository, "receipt_card_ids", None)
+    if callable(card_ids_method):
+        receipt_cards = set(card_ids_method())
+    else:
+        receipt_cards = {
+            receipt.card_id
+            for receipt in repository.list_receipts(limit=None)
+        }
+    seen_card_ids = receipt_cards | {
+        mistake.card_id for mistake in all_mistakes
     }
     excluded = seen_card_ids | set(priority_card_ids or ())
     new_questions = [

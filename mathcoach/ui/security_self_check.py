@@ -181,8 +181,8 @@ def render_security_self_check_section(
                     path=path,
                     targets=targets,
                 )
-            except Exception as exc:
-                st.error(f"自检失败：{type(exc).__name__}")
+            except Exception:
+                st.error("自检失败，请确认本机数据目录可读写后重试。")
             else:
                 record_audit = getattr(repository, "record_audit", None)
                 if callable(record_audit):

@@ -46,6 +46,16 @@ button[kind="primaryFormSubmit"]:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(79, 139, 249, 0.18);
 }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #4f8bf9;
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none !important;

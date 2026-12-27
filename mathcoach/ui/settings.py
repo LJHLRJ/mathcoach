@@ -547,7 +547,9 @@ def _render_backup_section(
         )
     except (BackupError, OSError) as exc:
         message = (
-            str(exc) if isinstance(exc, BackupError) else type(exc).__name__
+            str(exc)
+            if isinstance(exc, BackupError)
+            else "本机文件读写失败，请检查磁盘空间或文件占用后重试"
         )
         st.session_state["settings_restore_notice"] = (
             "error",

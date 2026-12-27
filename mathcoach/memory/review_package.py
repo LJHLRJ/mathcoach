@@ -64,6 +64,7 @@ def build_review_package(
         priority,
         count,
         new_ratio=new_ratio,
+        review_items=items,
     )
     due_count = sum(1 for item in items if item.due_at <= today_end)
     prefix = (

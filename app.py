@@ -1830,8 +1830,8 @@ def _render_ai_hint_section() -> None:
             study_store=store,
             session_key=session_key,
         )
-    except Exception as exc:  # AI 提示失败不阻断原有做题流程
-        st.caption(f"AI 提示暂不可用：{type(exc).__name__}")
+    except Exception:  # AI 提示失败不阻断原有做题流程
+        st.caption("AI 提示暂不可用，请稍后重试。")
 
 
 def _render_knowledge_entry(card: KnowledgeCard) -> None:
@@ -2765,10 +2765,12 @@ def _render_dashboard() -> None:
     )
     if recommendations:
         st.markdown("**下一步推荐**")
+        recommendation_names = {card.id: card.name for card in cards}
         for recommendation in recommendations:
-            st.markdown(
-                f"- {recommendation.card_id}：{recommendation.reason}"
+            display_name = recommendation_names.get(
+                recommendation.card_id, recommendation.card_id
             )
+            st.markdown(f"- {display_name}：{recommendation.reason}")
             st.caption(f"依据：{recommendation.basis}")
         first_card = next(
             card for card in cards if card.id == recommendations[0].card_id
@@ -2813,8 +2815,8 @@ def _render_dashboard() -> None:
             get_study_store(st.session_state.consent),
             st.session_state.repository,
         )
-    except Exception as exc:  # 学习行为统计失败不阻断既有仪表盘
-        st.caption(f"学习行为数据暂不可用：{type(exc).__name__}")
+    except Exception:  # 学习行为统计失败不阻断既有仪表盘
+        st.caption("学习行为数据暂不可用，请稍后重试。")
 
 
 def _render_quiz_summary(state: DailyState, now: datetime, title: str) -> None:
@@ -3413,14 +3415,15 @@ def _render_review_package() -> None:
     state: DailyState | None = st.session_state.get("review_state")
     if state is None:
         with loading_skeleton(SKELETON_CARD):
-            gaps = _collect_gaps(repository)
+            snapshot = RepositorySnapshot(repository)
+            gaps = _collect_gaps(snapshot)
             priority = {gap.chain[-1] for gap in gaps}
             kc_mastery, kc_samples = _load_kc_mastery()
             repair_plan = build_repair_plan(
                 cards,
                 kc_mastery,
                 sample_sizes=kc_samples,
-                mistakes=repository.list_mistakes(limit=None),
+                mistakes=snapshot.list_mistakes(limit=None),
             )
             priority |= {
                 item.prerequisite_card_id
@@ -3431,7 +3434,7 @@ def _render_review_package() -> None:
                 st.session_state.consent
             ).new_review_ratio
             package = build_review_package(
-                repository,
+                snapshot,
                 cards,
                 now,
                 priority_card_ids=priority,
@@ -3957,16 +3960,22 @@ def _maybe_notify_self_check_background() -> None:
         return
     try:
         from mathcoach.security.self_check import (
+            background_self_check_state,
             load_last_report,
             notification_body,
         )
 
+        state = background_self_check_state()
+        if state == "running":
+            return
+        st.session_state["_self_check_bg_notified"] = True
+        if state != "completed":
+            return
         report = load_last_report(st.session_state.consent)
     except Exception:
         return
     if report is None or report.trigger != "background":
         return
-    st.session_state["_self_check_bg_notified"] = True
     try:
         st.toast(notification_body(report).replace("\n", " "))
     except Exception:

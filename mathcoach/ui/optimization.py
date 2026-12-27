@@ -371,33 +371,30 @@ def render_optimization_section(
         disabled=not confirm_execute,
         **button_kwargs(PRIMARY),
     ):
-        if not confirm_execute:
-            st.warning("请先勾选确认。")
+        with st.spinner("正在执行优化…"):
+            summary = run_actions(
+                trigger="manual",
+                actions=None,
+                confirmed=True,
+                settings=settings,
+                audit=audit,
+                force=True,
+            )
+        _sync_experience_session_state()
+        if not summary.results:
+            st.session_state[_LAST_RUN_KEY] = []
         else:
-            with st.spinner("正在执行优化…"):
-                summary = run_actions(
-                    trigger="manual",
-                    actions=None,
-                    confirmed=True,
-                    settings=settings,
-                    audit=audit,
-                    force=True,
-                )
-            _sync_experience_session_state()
-            if not summary.results:
-                st.session_state[_LAST_RUN_KEY] = []
-            else:
-                st.session_state[_LAST_RUN_KEY] = [
-                    f"{_action_title(result.action_id)}：{result.status} - {result.detail}"
-                    for result in summary.results
-                ]
-            try:
-                repository.record_audit(
-                    "optimizer_run", "ok" if summary.ok else "error"
-                )
-            except Exception:
-                pass
-            st.rerun()
+            st.session_state[_LAST_RUN_KEY] = [
+                f"{_action_title(result.action_id)}：{result.status} - {result.detail}"
+                for result in summary.results
+            ]
+        try:
+            repository.record_audit(
+                "optimizer_run", "ok" if summary.ok else "error"
+            )
+        except Exception:
+            pass
+        st.rerun()
 
     st.markdown("#### 一键回滚")
     pending = pending_runs()
@@ -459,29 +456,26 @@ def render_optimization_section(
                     disabled=not service_confirm,
                     **button_kwargs(SECONDARY),
                 ):
-                    if not service_confirm:
-                        st.warning("请先勾选确认。")
-                    else:
-                        ok, text = platform_service.install_service(
-                            settings.strategy.interval_minutes,
-                            confirmed=True,
-                            audit=audit,
-                            trigger="manual",
+                    ok, text = platform_service.install_service(
+                        settings.strategy.interval_minutes,
+                        confirmed=True,
+                        audit=audit,
+                        trigger="manual",
+                    )
+                    try:
+                        repository.record_audit(
+                            "optimizer_service_install", "ok" if ok else "error"
                         )
-                        try:
-                            repository.record_audit(
-                                "optimizer_service_install", "ok" if ok else "error"
-                            )
-                        except Exception:
-                            pass
-                        if ok:
-                            st.session_state[_NOTICE_KEY] = (
-                                "success",
-                                "后台服务已安装。",
-                            )
-                            st.rerun()
-                        else:
-                            st.error(f"安装失败：{text}")
+                    except Exception:
+                        pass
+                    if ok:
+                        st.session_state[_NOTICE_KEY] = (
+                            "success",
+                            "后台服务已安装。",
+                        )
+                        st.rerun()
+                    else:
+                        st.error(f"安装失败：{text}")
         else:
             try:
                 remove_plan = platform_service.build_remove_plan()
@@ -500,28 +494,25 @@ def render_optimization_section(
                 disabled=not service_confirm,
                 **button_kwargs(SECONDARY),
             ):
-                if not service_confirm:
-                    st.warning("请先勾选确认。")
-                else:
-                    ok, text = platform_service.remove_service(
-                        confirmed=True,
-                        audit=audit,
-                        trigger="manual",
+                ok, text = platform_service.remove_service(
+                    confirmed=True,
+                    audit=audit,
+                    trigger="manual",
+                )
+                try:
+                    repository.record_audit(
+                        "optimizer_service_remove", "ok" if ok else "error"
                     )
-                    try:
-                        repository.record_audit(
-                            "optimizer_service_remove", "ok" if ok else "error"
-                        )
-                    except Exception:
-                        pass
-                    if ok:
-                        st.session_state[_NOTICE_KEY] = (
-                            "success",
-                            "后台服务已移除。",
-                        )
-                        st.rerun()
-                    else:
-                        st.error(f"移除失败：{text}")
+                except Exception:
+                    pass
+                if ok:
+                    st.session_state[_NOTICE_KEY] = (
+                        "success",
+                        "后台服务已移除。",
+                    )
+                    st.rerun()
+                else:
+                    st.error(f"移除失败：{text}")
 
     with st.expander("优化审计日志（本机）"):
         ok, count, message = audit.verify_chain()

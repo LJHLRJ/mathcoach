@@ -7,6 +7,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..domain.models import ErrorType
+from ..llm_budget import call_complete_with_budget
 from .attribution import Attribution
 from .credentials import load_analysis_credentials
 
@@ -129,11 +130,13 @@ class OpenAIChatClient:
         from openai import OpenAI
 
         self.model = model or "gpt-4o-mini"
+        # 调用侧统一 1.5 秒预算；底层超时收紧到 6 秒且不重试，
+        # 让预算耗尽后的遗留线程尽快自行退出。
         self._client = OpenAI(
             api_key=api_key,
             base_url=base_url or None,
-            timeout=30.0,
-            max_retries=1,
+            timeout=6.0,
+            max_retries=0,
         )
 
     def complete(self, system_prompt: str, user_prompt: str) -> str:
@@ -182,10 +185,12 @@ class LLMNarrator:
     def narrate(self, attribution: Attribution) -> AttributionReport:
         """生成并校验报告；失败时使用模板。"""
         try:
-            raw = self.client.complete(
-                SYSTEM_ANALYST, build_user_prompt(attribution)
+            result = call_complete_with_budget(
+                self.client, SYSTEM_ANALYST, build_user_prompt(attribution)
             )
-            report = AttributionReport.model_validate_json(raw)
+            if result.text is None:
+                return self.fallback.narrate(attribution)
+            report = AttributionReport.model_validate_json(result.text)
         except Exception:
             return self.fallback.narrate(attribution)
         if not self._matches(report, attribution):
