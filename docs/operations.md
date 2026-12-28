@@ -21,6 +21,7 @@ python scripts/serve_mobile.py
 ```
 
 - 应用为单进程 Streamlit 服务；首屏仅加载必要模块，页面与功能按需懒加载。
+- 移动端 HTTPS 代理（`scripts/serve_mobile.py`）对文本类 HTTP 响应启用 gzip 压缩（按 `ETag + Content-Type + 长度` 做 128 条 / 32 MiB 有界内存缓存），保留 Streamlit 静态资源的 `immutable` 缓存头，支持 HTTP/1.1 keep-alive、请求体转发与 chunked 响应流式转发，WebSocket 等 `Upgrade` 连接保持原始双向转发；详见 [移动端适配说明文档](mobile/adaptation-guide.md)。
 - 后台线程：符号验证 worker（常驻子进程池，按需预热）、优化器启动预热/自愈、安全自检（默认关闭，24 小时间隔）、本地模型下载（守护线程）与可选 LLM 调用线程（在途上限 8，单次预算 1.5 秒）。
 - 停止应用即结束进程内后台线程；移动端后台轻量检查为壳工程可选能力，与 Python 进程无关。
 
@@ -77,7 +78,8 @@ python scripts/serve_mobile.py
 
 ## 6. 安全加固清单
 
-- 移动端局域网访问只通过 `scripts/serve_mobile.py` 的 HTTPS 8443，证书私钥 POSIX 0600、目录 0700、原子替换。
+- 移动端局域网访问只通过 `scripts/serve_mobile.py` 的 HTTPS 8443，证书私钥 POSIX 0600、目录 0700、原子替换；代理不记录请求体、Cookie 或学习数据，上游固定为 `127.0.0.1`。
+- 移动壳文件选择使用系统文档选择器，不新增存储权限：Android 仅 `setAllowContentAccess(true)` 读取所选 `content://` 文件且保持 `setAllowFileAccess(false)`；iOS 以 `asCopy: true` 复制到应用沙盒。移动壳仍不申请麦克风/相机权限。
 - 本地凭据原子写入并收紧权限；日志与审计不记录 Token、作答原文或草稿内容。
 - 输入注入由安全层拦截；判分与写操作红线不依赖模型；LLM 仅输出受校验措辞，超时/不合规自动回退。
 - 可选加密备份（scrypt + AES-256-GCM）；口令只从环境变量读取。

@@ -53,6 +53,12 @@ button:hover {
 [data-testid="stExpander"] summary:hover {
   background-color: rgba(79, 139, 249, .06);
 }
+@media (hover: none) {
+  button:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   button, [data-testid="stExpander"] details {
     transition: none !important;

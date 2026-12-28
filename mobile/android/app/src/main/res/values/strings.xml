@@ -14,6 +14,7 @@
     <string name="retry">重试</string>
     <string name="download_started">开始下载：%1$s</string>
     <string name="download_failed">下载失败，请检查网络或登录状态</string>
+    <string name="file_picker_unavailable">未找到可用的文件选择器</string>
 
     <string name="bg_menu_title">后台设置</string>
     <string name="bg_dialog_title">后台轻量检查</string>

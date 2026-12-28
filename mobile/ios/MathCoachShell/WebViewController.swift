@@ -1,4 +1,5 @@
 import UIKit
+import UniformTypeIdentifiers
 import WebKit
 
 /// 最小 WKWebView 壳：加载局域网内运行的 MathCoach Streamlit 页面。
@@ -21,6 +22,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var currentURL: URL?
     private var errorAlertVisible = false
     private var reloadOnForeground = false
+    private var filePickerCompletion: (([URL]?) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -153,6 +155,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        webView.scrollView.keyboardDismissMode = .interactive
         progressView.progressTintColor = UIColor(
             red: 224 / 255, green: 112 / 255, blue: 88 / 255, alpha: 1
         )
@@ -452,6 +455,30 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         present(alert, animated: true)
     }
 
+    func webView(
+        _ webView: WKWebView,
+        runOpenPanelWith parameters: WKOpenPanelParameters,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping ([URL]?) -> Void
+    ) {
+        if let pending = filePickerCompletion {
+            pending(nil)
+        }
+        filePickerCompletion = completionHandler
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.item], asCopy: true
+        )
+        picker.delegate = self
+        picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+        present(picker, animated: true)
+    }
+
+    private func finishFilePicker(_ urls: [URL]?) {
+        let completion = filePickerCompletion
+        filePickerCompletion = nil
+        completion?(urls)
+    }
+
     deinit {
         progressObservation?.invalidate()
         let center = NotificationCenter.default
@@ -461,6 +488,21 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         if let token = foregroundObserver {
             center.removeObserver(token)
         }
+    }
+}
+
+extension WebViewController: UIDocumentPickerDelegate {
+    func documentPicker(
+        _ controller: UIDocumentPickerViewController,
+        didPickDocumentsAt urls: [URL]
+    ) {
+        finishFilePicker(urls)
+    }
+
+    func documentPickerWasCancelled(
+        _ controller: UIDocumentPickerViewController
+    ) {
+        finishFilePicker(nil)
     }
 }
 

@@ -3,6 +3,7 @@ package com.mathcoach.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -20,6 +21,7 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JsResult;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = BackgroundRefreshScheduler.PREFS;
     private static final String KEY_SERVER = BackgroundRefreshScheduler.KEY_SERVER;
     private static final String DEFAULT_SERVER = "https://10.0.2.2:8443";
+    private static final int FILE_CHOOSER_REQUEST = 1001;
 
     private WebView webView;
     private ProgressBar progressBar;
@@ -56,6 +59,7 @@ public class MainActivity extends Activity {
     private boolean errorDialogShown;
     private boolean pageLoading;
     private boolean reloadOnForeground;
+    private ValueCallback<Uri[]> pendingFileChooser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,7 +116,9 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // 系统文件选择器返回 content:// 地址，需要允许 WebView 读取所选文件；
+        // file:// 访问保持关闭，页面仍只加载 HTTPS。
+        settings.setAllowContentAccess(true);
         // 页面必须全部走 HTTPS，禁止混合内容
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
@@ -199,6 +205,37 @@ public class MainActivity extends Activity {
                         .show();
                 return true;
             }
+
+            @Override
+            public boolean onShowFileChooser(
+                    WebView view,
+                    ValueCallback<Uri[]> filePathCallback,
+                    FileChooserParams fileChooserParams
+            ) {
+                if (pendingFileChooser != null) {
+                    pendingFileChooser.onReceiveValue(null);
+                }
+                pendingFileChooser = filePathCallback;
+                Intent intent = buildFileChooserIntent(fileChooserParams);
+                if (intent == null) {
+                    pendingFileChooser = null;
+                    filePathCallback.onReceiveValue(null);
+                    return false;
+                }
+                try {
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (ActivityNotFoundException exc) {
+                    pendingFileChooser = null;
+                    filePathCallback.onReceiveValue(null);
+                    Toast.makeText(
+                            MainActivity.this,
+                            R.string.file_picker_unavailable,
+                            Toast.LENGTH_LONG
+                    ).show();
+                    return false;
+                }
+            }
         });
 
         webView.setDownloadListener(new DownloadListener() {
@@ -215,6 +252,47 @@ public class MainActivity extends Activity {
                 );
             }
         });
+    }
+
+    private Intent buildFileChooserIntent(
+            WebChromeClient.FileChooserParams params
+    ) {
+        if (params != null) {
+            try {
+                Intent intent = params.createIntent();
+                if (intent != null) {
+                    return intent;
+                }
+            } catch (RuntimeException ignored) {
+                // 个别 ROM 的 createIntent 可能抛异常，回退到通用文档选择器
+            }
+        }
+        Intent fallback = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+        fallback.setType("*/*");
+        if (params != null
+                && params.getMode()
+                == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+            fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        }
+        return fallback;
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode, int resultCode, Intent data
+    ) {
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            if (pendingFileChooser != null) {
+                Uri[] result = WebChromeClient.FileChooserParams.parseResult(
+                        resultCode, data
+                );
+                pendingFileChooser.onReceiveValue(result);
+                pendingFileChooser = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     private boolean handleUrl(Uri uri) {

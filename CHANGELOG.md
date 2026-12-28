@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 移动端完整适配（2026-12-28）：
+  - 响应式与触控：`mathcoach/ui/theme.py::THEME_CSS` 新增 `≤360px` 小屏规则、`(pointer: coarse)` 触控规则（Streamlit 按钮/页签/折叠标题/头部图标按钮/选择框/输入框/勾选与单选标签最小高度 44px，头部图标按钮最小宽度 44px，输入类字号 16px）、`(hover: none)` 取消悬停上移与阴影（`mathcoach/ui/motion.py::MICRO_INTERACTIONS_CSS` 同步）、四向 `env(safe-area-inset-*)` 安全区、横屏矮屏规则、表格/代码/Plotly/DataFrame/上传区横向滚动与块级 `min-width: 0` 溢出保护、`-webkit-text-size-adjust: 100%` 与 `touch-action: manipulation`；既有 390px 桌面指针视觉基线保持不变。
+  - 移动壳文件选择：Android `MainActivity.java` 新增 `WebChromeClient.onShowFileChooser` 与 `onActivityResult`（优先 `FileChooserParams.createIntent()`，失败回退 `ACTION_OPEN_DOCUMENT`，支持多选；`setAllowContentAccess(true)` 读取系统选择器返回的 `content://` 文件，保持 `setAllowFileAccess(false)` 与 `INTERNET` 单权限；`AndroidManifest.xml` 的 `configChanges` 增加 `screenLayout|smallestScreenSize`；新增字符串 `file_picker_unavailable`）；iOS `WebViewController.swift` 新增 `WKUIDelegate.webView(_:runOpenPanelWith:initiatedByFrame:completionHandler:)` + `UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)` + `UIDocumentPickerDelegate`，并设置 `scrollView.keyboardDismissMode = .interactive`；`Info.plist` 无新增权限与 ATS 放行。
+  - 加载性能：`scripts/serve_mobile.py` 由原始 TCP 隧道升级为 HTTP 感知 TLS 代理：对文本类 HTTP 响应启用 gzip（512 B–16 MiB，排除 HEAD、Range、304、已编码、`Cache-Control: no-transform` 与 `text/event-stream`），同步 `Content-Length`/`Content-Encoding`/`Vary: Accept-Encoding`，弱化 `ETag` 并移除 `Accept-Ranges`；按 `ETag + Content-Type + 长度` 维护 128 条 / 32 MiB 有界压缩缓存；支持 HTTP/1.1 keep-alive、`Content-Length`/chunked 请求体转发、`Expect: 100-continue`、chunked/无长度响应流式转发；WebSocket 等 `Upgrade` 连接保持原始双向转发；启动提示新增压缩说明。
+  - 测试与文档：新增 `tests/test_mobile_adaptation.py`（11 项：CSS/壳静态契约、gzip 判定与压缩缓存、真实 TLS 代理下的 gzip/keep-alive/identity/Range/请求体/chunked/WebSocket 隧道）与 `tests/test_mobile_adaptation_browser.py`（11 项：320/360/375/390/414/430/768 与横屏 8 视口矩阵、390 触摸学习闭环与设置页、15/15 模式遍历、320px 关键页面）；新增 [移动端适配说明文档](docs/mobile/adaptation-guide.md) 与 [移动端适配测试验证报告（2026-12-28）](docs/mobile/mobile-adaptation-test-report-2026-12-28.md)，同步更新 `mobile/README.md`、`docs/user-guide.md`、`docs/operations.md`、`docs/mobile/compatibility-test-report.md` 与 `README.md` 文档索引。
+
+### 优化
+
+- 移动端加载性能（2026-12-28）：同一电脑实测（Chromium 移动上下文，390×844），经 gzip 代理后首次加载传输量由 3,059,229 B 降至 1,209,119 B（−60.5%，其中 JS −73.7%、CSS −71.2%、woff2 字体不重复压缩），Slow 4G 节流（150ms RTT、下行 1.6 Mbps）下首屏可交互由 16,557 ms 降至 7,482 ms（−54.8%）、FCP 由 12,624 ms 降至 4,824 ms（−61.8%）、DOMContentLoaded 由 12,206 ms 降至 4,370 ms（−64.2%）；静态资源保留 `immutable` 缓存头，重复访问 97/99 项命中浏览器缓存、仅传输 856 B。详见测试验证报告第 3 节。
+- 移动端交互与布局（2026-12-28）：触摸设备按钮、页签、选项与输入框触控目标不小于 44px，输入字号 16px 避免 iOS 聚焦缩放，安全区与横屏矮屏规则避免刘海/底部指示条遮挡；主区域页签与侧栏分组继续按需渲染，未打开页签不产生组件与请求。
+
+### 修复
+
+- 移动壳此前无法从设置页“从备份恢复”选择 `.mcbak` 文件：Android 补齐 `onShowFileChooser`/`onActivityResult` 并使用系统文档选择器（无新增权限），iOS 补齐 `runOpenPanelWith` 文档选择器；移动壳旋转/多窗口变化不再重建 Activity 导致会话丢失。
+
+### 已知限制与注意事项
+
+- 移动端适配：真机 Android 8–16 / iOS 14–18 与 WebKit/Safari 引擎均未验证，自动化仅覆盖 Chromium 149 设备模拟（`is_mobile`/`has_touch`/Android 与 iOS UA/320–768px 与横屏）；iOS 壳新增代码本机 Windows 未编译，需 macOS CI 或 Xcode 确认；Android/iOS 壳仍不申请麦克风/相机权限，可选语音追问仅在服务端安装 `faster-whisper` 且使用手机浏览器授权麦克风时可用，文字追问不受影响；72 小时真机后台测试未执行；仓库不提供已签名 APK/IPA；性能数据为单机模拟结果，不作为 CI 硬阈值。
+
+### 验证
+
+- 移动端适配（2026-12-28）：新增 `tests/test_mobile_adaptation.py` **11 passed**（11.74s）与 `tests/test_mobile_adaptation_browser.py` **11 passed**（89.54s：320/360/375/390/414/430/768 与 844×390 横屏 8 视口矩阵、390 触摸学习闭环与设置页、15/15 模式遍历、320px 关键页面）；既有视觉回归（含 390px 三张基线）、移动后台、主题、动效、兼容性与质量审计定向 **54 passed**（63.74s）；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1278 passed, 8 skipped in 1276.56s**（上一轮基线 1256 passed, 8 skipped，新增 22 项）；`ruff check .` All checks passed、`compileall` 通过、`git diff --check` 无空白错误；新增 Python 行（1760 行）禁用措辞/待办标记扫描 0 命中。
+- 移动端壳与性能：Android `gradlew.bat assembleDebug assembleRelease` 通过（release 未签名），`aapt2` 确认 APK 权限仅 `android.permission.INTERNET`、`configChanges=0xda0`；性能探针（390×844，Chromium 移动上下文）经 gzip 代理后传输字节 3,059,229 → 1,209,119 B（−60.5%），Slow 4G 节流下首屏可交互 16,557 → 7,482 ms（−54.8%），重复访问 97/99 项命中缓存、传输 856 B。真机 Android 8–16 / iOS 14–18、WebKit 引擎与 iOS 壳 Xcode 编译未执行，已在 [移动端适配测试验证报告（2026-12-28）](docs/mobile/mobile-adaptation-test-report-2026-12-28.md) 第 4、5 节逐项标注。
+
 ## [0.14.1] - 2026-12-27
 
 ### 修复

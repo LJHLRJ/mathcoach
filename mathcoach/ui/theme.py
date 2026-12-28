@@ -22,7 +22,7 @@ DENSITY_OPTIONS: dict[str, str] = {
     DENSITY_COMPACT: "紧凑",
 }
 
-# 局部补充：内容区宽度、卡片阴影、主按钮 hover。
+# 局部补充：内容区宽度、卡片阴影、主按钮 hover 与移动端响应式适配。
 # 不重写 Streamlit 组件，所有颜色与间距均为常量。
 THEME_CSS: str = """
 <style>
@@ -36,6 +36,20 @@ THEME_CSS: str = """
 [class*="st-key-mc-card-"] > [data-testid="stVerticalBlock"] {
   border-color: rgba(38, 39, 48, 0.10) !important;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
 }
 button[kind="primary"],
 button[kind="primaryFormSubmit"] {
@@ -80,6 +94,37 @@ summary:focus-visible {
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+  [data-testid="stMarkdownContainer"] table,
+  [data-testid="stTable"] table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  [data-testid="stMarkdownContainer"] pre,
+  [data-testid="stCodeBlock"] pre,
+  [data-testid="stCode"] pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  [data-testid="stMarkdownContainer"] img,
+  [data-testid="stImage"] img,
+  [data-testid="stPlotlyChart"],
+  [data-testid="stPlotlyChart"] .js-plotly-plot,
+  [data-testid="stDataFrame"],
+  [data-testid="stVegaLiteChart"],
+  [data-testid="stFileUploader"],
+  [data-testid="stFileUploaderDropzone"] {
+    max-width: 100%;
+  }
+  [data-testid="stPlotlyChart"] {
+    overflow-x: auto;
+  }
+  [data-testid="stHorizontalBlock"],
+  [data-testid="stColumn"],
+  [data-testid="stVerticalBlock"] {
+    min-width: 0;
+  }
   button[kind="primary"],
   button[kind="secondary"],
   button[kind="primaryFormSubmit"] {
@@ -87,6 +132,135 @@ summary:focus-visible {
   }
   textarea, input {
     font-size: 16px !important;
+  }
+}
+@media (max-width: 360px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
+  [data-testid="stHorizontalBlock"] {
+    gap: .5rem !important;
+  }
+  h1 {
+    font-size: 2rem;
+  }
+  h2 {
+    font-size: 1.6rem;
+  }
+  h3 {
+    font-size: 1.4rem;
+  }
+  [data-testid="stMetricValue"] {
+    font-size: 1.5rem;
+  }
+  [data-testid="stTab"] {
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
+  [data-testid^="stBaseButton"],
+  [data-testid="stExpandSidebarButton"],
+  [data-testid="stMainMenuButton"],
+  [data-testid="stSidebarCollapseButton"] {
+    min-height: 2.75rem;
+  }
+  button[kind="primary"],
+  button[kind="secondary"],
+  button[kind="primaryFormSubmit"],
+  button[kind="secondaryFormSubmit"],
+  button[kind="tertiary"] {
+    padding-left: .75rem;
+    padding-right: .75rem;
+  }
+}
+@media (pointer: coarse) {
+  [data-testid^="stBaseButton"],
+  [data-testid="stExpandSidebarButton"],
+  [data-testid="stMainMenuButton"],
+  [data-testid="stSidebarCollapseButton"],
+  [data-testid="stTab"],
+  summary {
+    min-height: 2.75rem !important;
+  }
+  button[kind="headerNoPadding"],
+  button[kind="header"],
+  [data-testid="stExpandSidebarButton"],
+  [data-testid="stMainMenuButton"],
+  [data-testid="stSidebarCollapseButton"] {
+    min-width: 2.75rem !important;
+  }
+  [data-baseweb="select"] > div,
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  input[type="url"],
+  input[type="tel"],
+  textarea {
+    min-height: 2.75rem;
+  }
+  input,
+  textarea,
+  select,
+  [data-baseweb="select"] input,
+  [data-baseweb="select"] > div {
+    font-size: 16px !important;
+  }
+  [data-testid="stCheckbox"] label,
+  [data-testid="stRadio"] label,
+  [data-testid="stToggle"] label {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  [data-testid="stExpander"] summary {
+    align-items: center;
+  }
+  button,
+  a,
+  summary,
+  [role="button"],
+  [role="tab"],
+  label {
+    -webkit-tap-highlight-color: rgba(79, 139, 249, .16);
+  }
+}
+@media (hover: none) {
+  button[kind="primary"]:hover,
+  button[kind="primaryFormSubmit"]:hover,
+  button:hover {
+    transform: none;
+  }
+  button[kind="primary"]:hover,
+  button[kind="primaryFormSubmit"]:hover {
+    box-shadow: none;
+  }
+}
+@media (max-width: 768px) and (pointer: coarse) {
+  [data-testid="stMainBlockContainer"] {
+    padding-left: max(.75rem, env(safe-area-inset-left));
+    padding-right: max(.75rem, env(safe-area-inset-right));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  [data-testid="stSidebar"] {
+    padding-left: env(safe-area-inset-left);
+  }
+  [data-testid="stHeader"] {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+@media (max-width: 360px) and (pointer: coarse) {
+  [data-testid="stMainBlockContainer"] {
+    padding-left: max(.5rem, env(safe-area-inset-left));
+    padding-right: max(.5rem, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 768px) and (orientation: landscape) and (max-height: 500px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-top: .5rem;
+  }
+  h1 {
+    font-size: 1.75rem;
   }
 }
 </style>

@@ -107,6 +107,8 @@ Windows 版 .exe 和 macOS 版 .dmg 未签名。首次运行时：Windows 可能
 
 原创角色应用图标与全平台资源说明见 [docs/branding/app-icon.md](docs/branding/app-icon.md)；Android / iOS 图标接入、分发与安装方案见 [docs/mobile/install-and-trust-guide.md](docs/mobile/install-and-trust-guide.md)。最小移动壳工程见 [mobile/README.md](mobile/README.md)，通过 `scripts/serve_mobile.py` 在局域网提供 HTTPS 8443 访问，手机需先信任本地 CA。仓库不提供已签名的 APK / IPA，需按 `mobile/README.md` 自行构建。
 
+移动端响应式与触控适配（320–768px、粗指针 44px 触控目标、安全区、文件选择上传与 gzip 压缩代理）见 [移动端适配说明文档](docs/mobile/adaptation-guide.md)；多机型模拟测试、性能前后对比与真机未执行项见 [移动端适配测试验证报告（2026-12-28）](docs/mobile/mobile-adaptation-test-report-2026-12-28.md)。
+
 运行优化（后台）文档：[功能实现文档](docs/optimization/implementation.md) · [操作日志规范](docs/optimization/audit-log-spec.md) · [兼容性测试报告](docs/optimization/compatibility-test-report.md) · [用户操作指引](docs/optimization/user-guide.md)。
 
 移动端后台运行优化（Android 可选 JobScheduler 轻量检查、iOS 可选 BGTaskScheduler 轻量检查、生命周期资源控制与 72 小时真机测试方案）见 [docs/mobile/background-optimization.md](docs/mobile/background-optimization.md)。
