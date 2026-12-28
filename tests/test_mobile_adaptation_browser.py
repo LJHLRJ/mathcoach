@@ -89,15 +89,22 @@ TOUCH_JS = """
   };
   const targets = [...document.querySelectorAll(
     '[data-testid^="stBaseButton"], [data-testid="stExpandSidebarButton"], ' +
-    '[data-testid="stMainMenuButton"], [data-testid="stTab"]'
+    '[data-testid="stMainMenuButton"], [data-testid="stTab"], ' +
+    '[data-testid="stSelectbox"] button[aria-label="Open"], ' +
+    '[data-testid="stTextInputRootElement"] button'
   )].filter(visible);
   const small = [];
   for (const el of targets) {
     const r = el.getBoundingClientRect();
     const kind = el.getAttribute('kind') || '';
-    if (r.height < 43.5 || (kind === 'headerNoPadding' && r.width < 43.5)) {
+    const needsWidth = kind === 'headerNoPadding'
+      || el.matches(
+        '[data-testid="stSelectbox"] button[aria-label="Open"], ' +
+        '[data-testid="stTextInputRootElement"] button'
+      );
+    if (r.height < 43.5 || (needsWidth && r.width < 43.5)) {
       small.push({
-        text: (el.innerText || '').trim().slice(0, 20),
+        text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 20),
         kind,
         testid: el.getAttribute('data-testid'),
         w: Math.round(r.width),
@@ -127,12 +134,30 @@ TOUCH_JS = """
       text: (el.innerText || '').trim().slice(0, 20),
     };
   });
+  const helpButtons = [...document.querySelectorAll(
+    'button[aria-label^="Help for"]'
+  )].filter(visible).map(el => {
+    const pseudo = getComputedStyle(el, '::after');
+    const r = el.getBoundingClientRect();
+    return {
+      w: parseFloat(pseudo.width) || 0,
+      h: parseFloat(pseudo.height) || 0,
+      text: el.getAttribute('aria-label') || '',
+      buttonH: Math.round(r.height),
+    };
+  });
+  const steppers = [...document.querySelectorAll(
+    '[data-testid="stNumberInputStepDown"], ' +
+    '[data-testid="stNumberInputStepUp"]'
+  )].filter(visible).length;
   return {
     coarse: matchMedia('(pointer: coarse)').matches,
     targets: targets.length,
     small,
     inputs,
     choices,
+    helpButtons,
+    steppers,
   };
 }
 """
@@ -388,7 +413,7 @@ def test_mobile_viewport_matrix_no_overflow_and_touch_targets(
 
 
 def test_mobile_touch_learning_flow_and_settings(
-    browser: Browser, app_url: str, mobile_db: Path
+    browser: Browser, app_url: str, mobile_db: Path, tmp_path: Path
 ):
     """390px 触摸闭环：确认目标、小测作答、生成收据并检查设置页全部区块。"""
     _reset_mobile_state(mobile_db)
@@ -434,6 +459,43 @@ def test_mobile_touch_learning_flow_and_settings(
         assert settings_styles["choices"], "设置页应包含开关或勾选项"
         for item in settings_styles["choices"]:
             assert item["h"] >= 43.5, item
+        assert settings_styles["helpButtons"], "设置页应包含字段帮助按钮"
+        for item in settings_styles["helpButtons"]:
+            assert item["w"] >= 43.5 and item["h"] >= 43.5, item
+        assert settings_styles["steppers"] == 0
+        help_button = page.locator('button[aria-label^="Help for"]').first
+        help_button.scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        help_hit = page.evaluate(
+            """() => {
+              const el = document.querySelector('button[aria-label^="Help for"]');
+              const r = el.getBoundingClientRect();
+              const target = document.elementFromPoint(
+                r.left - 10, r.top + r.height / 2
+              );
+              return target === el || el.contains(target);
+            }"""
+        )
+        assert help_hit is True
+
+        upload_file = tmp_path / "mobile-restore-test.mcbak"
+        upload_file.write_bytes(b"not-a-real-backup")
+        page.locator('input[type="file"]').first.set_input_files(
+            str(upload_file)
+        )
+        page.wait_for_function(
+            """() => {
+              const el = document.querySelector('[data-testid="stFileUploader"]');
+              return el && /17\\.0B/.test(el.innerText);
+            }""",
+            timeout=15000,
+        )
+        uploader_text = page.locator(
+            '[data-testid="stFileUploader"]'
+        ).inner_text()
+        assert "mcbak" in uploader_text.lower()
+        _assert_no_exception(page)
+        _assert_no_overflow(page)
 
         page.get_by_role("tab", name="学习档案").tap()
         page.get_by_text("学习仪表盘").wait_for()
@@ -494,5 +556,13 @@ def test_mobile_small_screen_320_key_pages(
         page.wait_for_timeout(400)
         _assert_no_exception(page)
         _assert_no_overflow(page)
+        settings_styles = page.evaluate(TOUCH_JS)
+        assert settings_styles["small"] == [], settings_styles["small"]
+        assert settings_styles["steppers"] == 0
+        for item in settings_styles["helpButtons"]:
+            assert item["w"] >= 43.5 and item["h"] >= 43.5, item
+        for item in settings_styles["inputs"]:
+            assert item["fs"] >= 16, item
+            assert item["h"] >= 43.5, item
     finally:
         context.close()

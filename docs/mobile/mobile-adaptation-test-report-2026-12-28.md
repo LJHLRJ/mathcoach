@@ -1,7 +1,7 @@
 # MathCoach 移动端适配测试验证报告
 
 - 报告日期：2026-12-28
-- 测试对象：MathCoach v0.14.1 工作区（移动端响应式布局、触控交互、功能对齐、gzip 代理与壳文件选择改动）
+- 测试对象：MathCoach v0.14.1 工作区（移动端响应式布局、触控交互、功能对齐、gzip 代理与壳文件选择改动；随 v0.14.2 发布）
 - 配套文档：[移动端适配说明文档](adaptation-guide.md) · [移动壳说明](../../mobile/README.md) · [后台优化文档](background-optimization.md) · [图标兼容性测试报告](compatibility-test-report.md)
 
 ## 0. 结论摘要

@@ -1,8 +1,8 @@
 # MathCoach 安装指南
 
-本文覆盖从 GitHub Releases 下载桌面版后的安装、首次启动、未签名放行与 SHA256 校验。当前发布版本为 **v0.14.1**（2026-12-27）。
+本文覆盖从 GitHub Releases 下载桌面版后的安装、首次启动、未签名放行与 SHA256 校验。当前发布版本为 **v0.14.2**（2026-12-28）。
 
-> v0.14.1 资产由 Release 工作流在发布后构建并上传，文件名、大小与 SHA256 见下文“SHA256 校验”。
+> v0.14.2 资产由 Release 工作流在发布后构建并上传，文件名、大小与 SHA256 见下文“SHA256 校验”。
 
 下载入口：
 
@@ -15,17 +15,17 @@
 
 | 平台 | 发布资产 | 安装方式 |
 |---|---|---|
-| Windows x64 | `MathCoachSetup-0.14.1.exe` | Inno Setup 安装器，按用户安装 |
+| Windows x64 | `MathCoachSetup-0.14.2.exe` | Inno Setup 安装器，按用户安装 |
 | Windows x64 | `MathCoach-windows.zip` | 便携版，解压后运行 |
-| macOS | `MathCoach-0.14.1.dmg` | 打开后将应用拖到“应用程序” |
+| macOS | `MathCoach-0.14.2.dmg` | 打开后将应用拖到“应用程序” |
 | macOS | `MathCoach-macos.zip` | 便携版，解压后打开 |
 | Linux | 无桌面安装包 | 从源码运行，见文末 |
 
-macOS 产物未签名、未公证；v0.14.1 的 macOS 资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
+macOS 产物未签名、未公证；桌面资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 在 Release 发布后构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
 
 ## Windows 安装器
 
-1. 下载 `MathCoachSetup-0.14.1.exe`。
+1. 下载 `MathCoachSetup-0.14.2.exe`。
 2. 双击运行。安装器页面标题和按钮为英文；首屏为中文“安装前说明”页，包含未签名、数据边界与安装选项说明。安装按当前用户进行，不需要管理员权限。
 3. 选择安装目录。默认路径为 `%LOCALAPPDATA%\Programs\MathCoach`，支持自定义路径。
 4. 选择附加任务：桌面快捷方式默认勾选；开机自启默认不勾选，勾选后可在“Windows 设置 → 应用 → 启动”中关闭。开始菜单快捷方式始终创建。
@@ -91,7 +91,7 @@ macOS 产物未签名、未公证；v0.14.1 的 macOS 资产由 GitHub Actions `
 
 ## macOS 安装镜像
 
-1. 下载 `MathCoach-0.14.1.dmg`。
+1. 下载 `MathCoach-0.14.2.dmg`。
 2. 双击打开磁盘映像。窗口内包含 `MathCoach.app` 和 `Applications` 快捷方式（即“应用程序”）。
 3. 将 `MathCoach.app` 拖到“应用程序”。
 4. 推出磁盘映像，然后从“应用程序”启动 MathCoach。
@@ -141,9 +141,20 @@ open /Applications/MathCoach.app
 
 仓库不提供独立的 `SHA256SUMS` 文件。校验值取自 GitHub Release 资产 API 的 `sha256` digest（`release-desktop` 工作流构建上传完成后的最终值）；如后续资产重传，请以 GitHub Release 页面与 Release Notes 为准。
 
-### v0.14.1 资产
+### v0.14.2 资产
 
-v0.14.1 的 Windows/macOS 桌面资产由 `release-desktop` 工作流（run `52120775728`）在 Release 发布后构建并上传；下表为构建上传完成后的最终大小与 SHA256（取自 GitHub Release 资产 API digest）。v0.14.0 因 Windows CI 并发测试偶发失败未生成桌面资产，请使用 v0.14.1。
+v0.14.2 的 Windows/macOS 桌面资产将在 GitHub Release 发布后由 `release-desktop` 工作流自动构建并上传；下表在构建完成后回填实际大小与 SHA256，回填前请以 GitHub Release 页面与资产 API 为准。
+
+| 文件 | 大小（字节） | SHA256 |
+|---|---|---|
+| `MathCoachSetup-0.14.2.exe` | 发布后回填 | 发布后回填 |
+| `MathCoach-windows.zip` | 发布后回填 | 发布后回填 |
+| `MathCoach-0.14.2.dmg` | 发布后回填 | 发布后回填 |
+| `MathCoach-macos.zip` | 发布后回填 | 发布后回填 |
+
+### v0.14.1 历史校验值
+
+v0.14.1 的 Windows/macOS 桌面资产由 `release-desktop` 工作流（run `52120775728`）在 Release 发布后构建并上传；下表为构建上传完成后的最终大小与 SHA256（取自 GitHub Release 资产 API digest）。v0.14.0 因 Windows CI 并发测试偶发失败未生成桌面资产。
 
 | 文件 | 大小（字节） | SHA256 |
 |---|---|---|
@@ -164,21 +175,21 @@ v0.14.1 的 Windows/macOS 桌面资产由 `release-desktop` 工作流（run `521
 macOS / Linux：
 
 ```bash
-shasum -a 256 ~/Downloads/MathCoach-0.14.1.dmg
+shasum -a 256 ~/Downloads/MathCoach-0.14.2.dmg
 # 或
-sha256sum ~/Downloads/MathCoach-0.14.1.dmg
+sha256sum ~/Downloads/MathCoach-0.14.2.dmg
 ```
 
 Windows PowerShell：
 
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\MathCoachSetup-0.14.1.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\MathCoachSetup-0.14.2.exe" -Algorithm SHA256
 ```
 
 预期输出包含 64 位十六进制哈希；PowerShell 还会显示算法名与文件路径。将输出与上表逐字符比较；一致即表示文件完整。`shasum` 的常见格式为：
 
 ```text
-<64 位十六进制 SHA256>  MathCoach-0.14.1.dmg
+<64 位十六进制 SHA256>  MathCoach-0.14.2.dmg
 ```
 
 校验值随版本变化。升级后请以对应 Release 页面公布的 SHA256 为准。
@@ -204,7 +215,7 @@ Linux 从源码运行时，数据库由 `platformdirs` 决定，通常为 `~/.lo
 
 ## 版本与更新
 
-当前版本：**v0.14.1**（2026-12-27）。仓库没有常驻更新进程，**不支持后台静默更新或自动安装**。
+当前版本：**v0.14.2**（2026-12-28）。仓库没有常驻更新进程，**不支持后台静默更新或自动安装**。
 
 应用“设置”Tab 中的“关于与更新”提供“检查更新”按钮。点击后会查询 GitHub 最新 Release：
 
@@ -215,7 +226,7 @@ Linux 从源码运行时，数据库由 `platformdirs` 决定，通常为 `~/.lo
 
 ### 确认当前版本
 
-“关于与更新”会显示当前版本号；Release 资产文件名也包含版本号，例如 `MathCoachSetup-0.14.1.exe`。
+“关于与更新”会显示当前版本号；Release 资产文件名也包含版本号，例如 `MathCoachSetup-0.14.2.exe`。
 
 ### 更新检查的网络与行为边界
 

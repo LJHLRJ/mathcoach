@@ -1,6 +1,6 @@
 [project]
 name = "mathcoach"
-version = "0.14.1"
+version = "0.14.2"
 description = "本地优先的数学陪练软件（Streamlit）"
 readme = "README.md"
 license = "Apache-2.0"
@@ -27,6 +27,7 @@ dependencies = [
   "sympy>=1.12",
   "platformdirs>=4.0",
   "cryptography>=42",
+  "numpy>=1.26",
 ]
 
 [project.urls]

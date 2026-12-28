@@ -1,7 +1,9 @@
 # 运行优化（后台）功能实现文档
 
-版本：0.14.1  
-适用对象：MathCoach 桌面版（Windows / macOS）与源码运行环境（Linux）  
+版本：0.14.2
+
+适用对象：MathCoach 桌面版（Windows / macOS）与源码运行环境（Linux）
+
 相关文档：[操作日志规范](audit-log-spec.md) · [兼容性测试报告](compatibility-test-report.md) · [用户操作指引](user-guide.md)
 
 ## 1. 目标与边界

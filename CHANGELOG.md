@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-28
+
 ### 新增
 
 - 移动端完整适配（2026-12-28）：
@@ -18,15 +20,21 @@
 ### 修复
 
 - 移动壳此前无法从设置页“从备份恢复”选择 `.mcbak` 文件：Android 补齐 `onShowFileChooser`/`onActivityResult` 并使用系统文档选择器（无新增权限），iOS 补齐 `runOpenPanelWith` 文档选择器；移动壳旋转/多窗口变化不再重建 Activity 导致会话丢失。
+- 修复移动端设置页部分控件触控目标过小：`(pointer: coarse)` 下选择框下拉按钮、密码可见性按钮扩大至 44×44px，帮助图标通过 `::after` 伪元素提供 44×44px 命中区域且不改变布局，数字输入步进按钮在触摸设备隐藏（改由数字键盘直接输入），同时保持 320px 宽度下主容器无横向溢出。
+- 修复文档链接可移植性：`docs/system-optimization-report-2026-12-27.md` 中 14 处 `file:///d:/测试/mathcoach/...` 绝对链接改为相对路径，换机与 GitHub 渲染可正常访问。
+- 依赖声明：`requirements.txt` 与 `pyproject.toml` 显式声明 `numpy>=1.26`，与可视化模块直接导入及 `requirements-visual.txt` 保持一致。
+- 版本升级：项目版本统一升级至 `0.14.2`（`pyproject.toml`、`mathcoach/__init__.py`、README、安装文档与发布说明），新增 `docs/releases/v0.14.2.md`。
 
 ### 已知限制与注意事项
 
 - 移动端适配：真机 Android 8–16 / iOS 14–18 与 WebKit/Safari 引擎均未验证，自动化仅覆盖 Chromium 149 设备模拟（`is_mobile`/`has_touch`/Android 与 iOS UA/320–768px 与横屏）；iOS 壳新增代码本机 Windows 未编译，需 macOS CI 或 Xcode 确认；Android/iOS 壳仍不申请麦克风/相机权限，可选语音追问仅在服务端安装 `faster-whisper` 且使用手机浏览器授权麦克风时可用，文字追问不受影响；72 小时真机后台测试未执行；仓库不提供已签名 APK/IPA；性能数据为单机模拟结果，不作为 CI 硬阈值。
+- 发布产物：v0.14.2 尚未在 GitHub 创建 Release 与桌面安装包资产，`docs/install.md` 中 v0.14.2 资产表为“发布后回填”占位；桌面资产需在 Release 发布后由 `release-desktop` 工作流构建并回填校验值；v0.14.1 资产与校验值保留为历史记录。
 
 ### 验证
 
 - 移动端适配（2026-12-28）：新增 `tests/test_mobile_adaptation.py` **11 passed**（11.74s）与 `tests/test_mobile_adaptation_browser.py` **11 passed**（89.54s：320/360/375/390/414/430/768 与 844×390 横屏 8 视口矩阵、390 触摸学习闭环与设置页、15/15 模式遍历、320px 关键页面）；既有视觉回归（含 390px 三张基线）、移动后台、主题、动效、兼容性与质量审计定向 **54 passed**（63.74s）；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1278 passed, 8 skipped in 1276.56s**（上一轮基线 1256 passed, 8 skipped，新增 22 项）；`ruff check .` All checks passed、`compileall` 通过、`git diff --check` 无空白错误；新增 Python 行（1760 行）禁用措辞/待办标记扫描 0 命中。
 - 移动端壳与性能：Android `gradlew.bat assembleDebug assembleRelease` 通过（release 未签名），`aapt2` 确认 APK 权限仅 `android.permission.INTERNET`、`configChanges=0xda0`；性能探针（390×844，Chromium 移动上下文）经 gzip 代理后传输字节 3,059,229 → 1,209,119 B（−60.5%），Slow 4G 节流下首屏可交互 16,557 → 7,482 ms（−54.8%），重复访问 97/99 项命中缓存、传输 856 B。真机 Android 8–16 / iOS 14–18、WebKit 引擎与 iOS 壳 Xcode 编译未执行，已在 [移动端适配测试验证报告（2026-12-28）](docs/mobile/mobile-adaptation-test-report-2026-12-28.md) 第 4、5 节逐项标注。
+- v0.14.2 收尾修复（2026-12-28）：新增 `tests/test_release_0_14_2.py` 4 passed（版本 0.14.2 一致性、numpy 依赖声明、优化报告相对链接、临时检查报告无残留）；`tests/test_mobile_adaptation.py`、`tests/test_mobile_adaptation_browser.py` 与 `tests/test_release_0_14_2.py` 共 **26 passed**（56.03s）；桌面 1440×900 15 模式与 4 页签、移动端 320/360/390/430/768 与 844×390 横屏共 6 视口 × 15 模式全量探针无异常、无横向溢出、无控制台错误；320px 设置页触控探针无小于 44px 的控件、主容器 320/320 无溢出；Playwright 移动端 `.mcbak` 文件上传控件可正常显示已选文件且无异常；`ruff check .` All checks passed、`compileall` 通过、`git diff --check` 无空白错误、221 个 `mathcoach` 模块全部可导入；全量 `MATHCOACH_CONTENT_STRICT=1 python -m pytest -q`：**1282 passed, 8 skipped in 718.99s**（上一轮 1278 passed, 8 skipped，新增 4 项）。
 
 ## [0.14.1] - 2026-12-27
 

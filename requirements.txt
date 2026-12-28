@@ -7,6 +7,7 @@ openai>=1.30         # 在线模型依赖；延迟导入，仅配置 API Key 时
 sympy>=1.12          # expr 题等价判定与符号验证门
 platformdirs>=4.0    # 跨平台用户数据目录（SQLite 默认位于仓库之外）
 cryptography>=42     # 备份口令加密（scrypt + AES-256-GCM）与移动 HTTPS 证书
+numpy>=1.26          # 可视化模块（mathcoach/ui/visuals）直接使用；与 requirements-visual.txt 对齐
 # 开发/测试依赖
 pytest>=8.0          # 单元测试
 ruff==0.17.8         # 静态检查（锁定规则集行为，CI lint job 使用同一版本）

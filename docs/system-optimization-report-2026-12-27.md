@@ -43,22 +43,22 @@
 
 ### 4.1 统一 LLM 时间预算（架构 + 性能 + 稳定性）
 
-- 新增 [llm_budget.py](file:///d:/测试/mathcoach/mathcoach/llm_budget.py)：`LLMResult`、`call_complete_with_budget`、`DEFAULT_LLM_BUDGET_S=1.5`、`MAX_INFLIGHT_CALLS=8`、`inflight_call_count()`。
-- [ai_practice/llm.py](file:///d:/测试/mathcoach/mathcoach/ai_practice/llm.py) 改为从统一模块重导出 `LLMResult`/`call_complete_with_budget`/`DEFAULT_LLM_BUDGET_S`，既有 `mathcoach.ai_practice` 导出与测试导入保持不变。
-- [tutor/dialog/wording.py](file:///d:/测试/mathcoach/mathcoach/tutor/dialog/wording.py)、[report/narrative.py](file:///d:/测试/mathcoach/mathcoach/report/narrative.py)、[analytics/narrative.py](file:///d:/测试/mathcoach/mathcoach/analytics/narrative.py) 的直接 `client.complete` 调用全部改为预算调用；超时/空响应/异常统一映射为 `llm_unavailable` 或模板回退，校验逻辑与错误原因字符串不变。
-- [analytics/narrative.py](file:///d:/测试/mathcoach/mathcoach/analytics/narrative.py) 的 OpenAI 客户端超时由 `30.0s + max_retries=1` 收紧为 `6.0s + max_retries=0`：界面在 1.5 秒降级，遗留线程最多约 6 秒自行退出，且不再触发无意义重试。
+- 新增 [llm_budget.py](../mathcoach/llm_budget.py)：`LLMResult`、`call_complete_with_budget`、`DEFAULT_LLM_BUDGET_S=1.5`、`MAX_INFLIGHT_CALLS=8`、`inflight_call_count()`。
+- [ai_practice/llm.py](../mathcoach/ai_practice/llm.py) 改为从统一模块重导出 `LLMResult`/`call_complete_with_budget`/`DEFAULT_LLM_BUDGET_S`，既有 `mathcoach.ai_practice` 导出与测试导入保持不变。
+- [tutor/dialog/wording.py](../mathcoach/tutor/dialog/wording.py)、[report/narrative.py](../mathcoach/report/narrative.py)、[analytics/narrative.py](../mathcoach/analytics/narrative.py) 的直接 `client.complete` 调用全部改为预算调用；超时/空响应/异常统一映射为 `llm_unavailable` 或模板回退，校验逻辑与错误原因字符串不变。
+- [analytics/narrative.py](../mathcoach/analytics/narrative.py) 的 OpenAI 客户端超时由 `30.0s + max_retries=1` 收紧为 `6.0s + max_retries=0`：界面在 1.5 秒降级，遗留线程最多约 6 秒自行退出，且不再触发无意义重试。
 
 ### 4.2 仓储定向聚合与读取合并
 
 - `Repository` 协议、`InMemoryRepository`、`SQLiteRepository` 新增：
   - `receipt_card_ids() -> set[str]`：SQLite 走 `SELECT DISTINCT card_id FROM receipts`（探针中 3000 行约 0.1 ms，而解析全部收据对象约 17.5 ms）。
   - `count_due_review_items(now) -> int`：只读取未完成复习项的到期时间列并在 Python 侧按时间比较，避免构造完整 `ReviewItem/MistakeEntry` 对象。
-- [repository.py](file:///d:/测试/mathcoach/mathcoach/memory/repository.py) 新增 `receipt_card_ids_for()` 与 `count_due_review_items_for()` 兼容助手：旧仓储/测试替身未实现新接口时自动回退全量读取，行为等价。
-- [memory/report.py](file:///d:/测试/mathcoach/mathcoach/memory/report.py)：`build_weekly_report` 原来调用 `list_mistakes(limit=None)` 两次（本周过滤 + 错因趋势），改为一次读取复用；`due_today` 改用 `count_due_review_items_for`。
-- [memory/scheduler.py](file:///d:/测试/mathcoach/mathcoach/memory/scheduler.py)：`build_review_pack` 新增仅限关键字参数 `review_items`，可复用上层已读取的到期项；错题只读取一次并同时用于变式与已见卡片集合；收据卡片集合优先走 `receipt_card_ids()`。
-- [memory/review_package.py](file:///d:/测试/mathcoach/mathcoach/memory/review_package.py)：把已读取的 `items` 透传给 `build_review_pack`，消除第二次 `list_review_items()`。
-- [ui/snapshot.py](file:///d:/测试/mathcoach/mathcoach/ui/snapshot.py)：`RepositorySnapshot` 的收据/错题/复习项三个全量集合由构造时预读改为首次访问懒加载，读取仍保证每轮每集合最多一次（既有 `test_ui_snapshot.py` 契约保持通过）。
-- [app.py](file:///d:/测试/mathcoach/app.py) 的智能复习包构建阶段改用 `RepositorySnapshot`：`_collect_gaps`、`build_repair_plan`、`build_review_package` 共享同一轮错题/复习项快照；写操作仍使用原始仓储实例，不经过快照。
+- [repository.py](../mathcoach/memory/repository.py) 新增 `receipt_card_ids_for()` 与 `count_due_review_items_for()` 兼容助手：旧仓储/测试替身未实现新接口时自动回退全量读取，行为等价。
+- [memory/report.py](../mathcoach/memory/report.py)：`build_weekly_report` 原来调用 `list_mistakes(limit=None)` 两次（本周过滤 + 错因趋势），改为一次读取复用；`due_today` 改用 `count_due_review_items_for`。
+- [memory/scheduler.py](../mathcoach/memory/scheduler.py)：`build_review_pack` 新增仅限关键字参数 `review_items`，可复用上层已读取的到期项；错题只读取一次并同时用于变式与已见卡片集合；收据卡片集合优先走 `receipt_card_ids()`。
+- [memory/review_package.py](../mathcoach/memory/review_package.py)：把已读取的 `items` 透传给 `build_review_pack`，消除第二次 `list_review_items()`。
+- [ui/snapshot.py](../mathcoach/ui/snapshot.py)：`RepositorySnapshot` 的收据/错题/复习项三个全量集合由构造时预读改为首次访问懒加载，读取仍保证每轮每集合最多一次（既有 `test_ui_snapshot.py` 契约保持通过）。
+- [app.py](../app.py) 的智能复习包构建阶段改用 `RepositorySnapshot`：`_collect_gaps`、`build_repair_plan`、`build_review_package` 共享同一轮错题/复习项快照；写操作仍使用原始仓储实例，不经过快照。
 
 ### 4.3 性能探针（本机、临时库、中位数）
 
@@ -77,7 +77,7 @@
 
 ### 5.1 界面与无障碍
 
-- [ui/theme.py](file:///d:/测试/mathcoach/mathcoach/ui/theme.py) 增加统一键盘焦点样式：`button/a/input/textarea/select/[role=button]/summary` 的 `:focus-visible` 使用 2px `#4f8bf9` 描边与 2px 偏移；仅在键盘聚焦时出现，不改变鼠标点击后的截图基线。
+- [ui/theme.py](../mathcoach/ui/theme.py) 增加统一键盘焦点样式：`button/a/input/textarea/select/[role=button]/summary` 的 `:focus-visible` 使用 2px `#4f8bf9` 描边与 2px 偏移；仅在键盘聚焦时出现，不改变鼠标点击后的截图基线。
 - 保留既有 `@media (prefers-reduced-motion: reduce)` 与 768px 移动端堆叠规则；本轮未改动 390px 基线覆盖的首屏/侧栏/考试配置视觉结构。
 - 移除重复引导按钮与不可达分支后，设置/引导页交互元素更少且状态语义不变。
 
@@ -99,7 +99,7 @@
 
 ### 6.1 新增回归
 
-新增 [tests/test_system_optimization_round2.py](file:///d:/测试/mathcoach/tests/test_system_optimization_round2.py)（16 项），覆盖：
+新增 [tests/test_system_optimization_round2.py](../tests/test_system_optimization_round2.py)（16 项），覆盖：
 
 1. LLM 预算超时返回、快速结果、异常类型记录与在途上限 `busy`；
 2. 追问/报告/归因三层叙事在统一预算超时后回退；

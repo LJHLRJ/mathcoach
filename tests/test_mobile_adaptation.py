@@ -64,6 +64,12 @@ def test_theme_css_covers_mobile_breakpoints_and_touch_rules():
         "overflow-x: auto",
         "-webkit-tap-highlight-color",
         "flex-wrap: wrap !important",
+        '[data-testid="stSelectbox"] button[aria-label="Open"]',
+        '[data-testid="stTextInputRootElement"] button',
+        'button[aria-label^="Help for"]',
+        '[data-testid="stNumberInputStepDown"]',
+        '[data-testid="stNumberInputStepUp"]',
+        "::after",
     ):
         assert token in css, token
     assert css.lower().count("<script") == 0

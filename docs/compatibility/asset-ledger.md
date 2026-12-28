@@ -6,7 +6,7 @@
 
 ## 1. 概览
 
-- 正式发行标签：**23 个**（`v0.1.0` 至 `v0.14.1`），最新正式版本 **v0.14.1（2026-12-27）**；`main` 为 v0.14.1 之后的开发分支。
+- 正式发行标签：**23 个**（`v0.1.0` 至 `v0.14.1`），最新正式版本 **v0.14.1（2026-12-27）**；`main` 为 v0.14.1 之后的开发分支（当前版本声明 **0.14.2**，尚未打标发布）。
 - 运行系统：桌面端（Windows x64、macOS）、Linux 源码/服务端、Web 本地浏览器、Android WebView 壳、iOS WKWebView 壳，以及可选的后台优化服务与移动端 HTTPS 代理。
 - 运行时：Python `>=3.11`（CI 覆盖 3.11–3.14，本机 3.14.7）；核心依赖声明区间见第 4 节。
 - 数据契约：主库 `mathcoach.sqlite3` schema v5（迁移 1→5 + 增量表）、多套独立旁路 SQLite 库、会话快照版本化、文本导出格式。
@@ -49,7 +49,7 @@
 | Web 本地浏览器 | 最新版 Chrome / Edge / Firefox / Safari；Streamlit `>=1.59`（本机 1.67.0，CI 视觉回归固定 1.59.0） | `streamlit run app.py`；`http://127.0.0.1:8501` | 全部页面与组件（含 Plotly 可视化、`st.fragment`、`st.skeleton`、文件导出、更新检查） | 无登录鉴权，仅本机监听；`serve_mobile.py` 代理时仅限可信局域网；iOS 14 旧 WebKit 对 `:has()`/`inset` 支持有限（本轮为庆祝 iframe 补 `top/left/right/bottom` 回退） |
 | Android WebView 壳 | Android 8.0+（minSdk 26），targetSdk/compileSdk 35；JDK 17；AGP 8.7.3；Gradle 8.13；Android SDK 35 | 源码工程 `mobile/android`（debug/release APK 本机与 CI 可编译；release 未签名） | HTTPS-only WKWebView/WebView 加载 PC 端服务、地址配置、下载/外链、可选 JobScheduler 后台健康检查（默认关闭）、生命周期暂停/恢复、厂商后台设置指引 | release 仅信任系统 CA、debug 才信任用户 CA；无真机矩阵与签名发布；targetSdk 35 通过 `windowOptOutEdgeToEdgeEnforcement` 保持系统栏留白；本轮重新离线构建 debug 通过 |
 | iOS WKWebView 壳 | iOS 14.0+；Xcode 15+（CI 使用 `macos-15-intel` Xcode 16.4）；Swift 5 | 源码工程 `mobile/ios`（XcodeGen 生成）；CI 模拟器 Debug 构建；无签名 IPA | HTTPS-only WKWebView、Safari 外链、iOS 14.5+ 附件下载、可选 BGTaskScheduler 后台健康检查（默认关闭）、前台/后台加载与媒体控制 | 仅 CI 模拟器编译与 Info.plist 校验，无真机/上架；`pauseAllMediaPlayback` 等 API 已按 iOS 15/14.5 做 `#available` 守卫；本地 CA 需安装并完全信任 |
-| 移动 HTTPS 服务（PC 代理） | Python 3.11+；`cryptography>=42`（`requirements.txt` / `requirements-mobile.txt`）；局域网 8443 可入站 | `scripts/serve_mobile.py`；证书位于 `mobile/certs/`（gitignore） | Streamlit 仅监听 127.0.0.1:8501；TLS 1.2+ 终止与原始 TCP 转发；本地 CA/服务器证书生成与按 IP 重签 | 首次/重装设备需信任本地 CA；离线或多网卡时旧版 IP 探测可能退回 127.0.0.1、CA 丢失后旧服务器证书链失效（本轮补丁修复并支持 `--extra-host`） |
+| 移动 HTTPS 服务（PC 代理） | Python 3.11+；`cryptography>=42`（`requirements.txt` / `requirements-mobile.txt`）；局域网 8443 可入站 | `scripts/serve_mobile.py`；证书位于 `mobile/certs/`（gitignore） | Streamlit 仅监听 127.0.0.1:8501；TLS 1.2+ 终止、HTTP 感知 gzip 压缩与有界压缩缓存、keep-alive/请求体转发、WebSocket 原始双向转发；本地 CA/服务器证书生成与按 IP 重签 | 首次/重装设备需信任本地 CA；离线或多网卡时旧版 IP 探测可能退回 127.0.0.1、CA 丢失后旧服务器证书链失效（已补丁修复并支持 `--extra-host`）；代理不记录请求体与学习数据 |
 | 可选后台优化服务 | Windows 任务计划程序 / macOS LaunchAgent / Linux systemd user timer；Python 3.11+ | `python -m mathcoach.optimization service install --confirm` | 周期自库维护（先备份再压缩）、启动预热、自愈、可逆体验优化；追加式哈希链审计与回滚 | 不写入系统级配置、不联网；CI 三平台兼容 job 覆盖；真实注册系统服务需用户确认与对应系统环境 |
 | 可选 AI / 语音扩展 | OpenAI 兼容接口（`openai>=1.30`，本机 3.58.0）；`faster-whisper>=1.0`（语音） | 环境变量或 `~/.mathcoach/secrets.local` | LLM 仅做受校验措辞/答疑增强，1.5s 超时回退本地；语音仅本机转写，失败回退文字 | 无 Key 时完全离线模板运行；不联网、不上传学习数据；密钥文件损坏按未配置处理 |
 

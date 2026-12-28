@@ -224,6 +224,30 @@ summary:focus-visible {
   label {
     -webkit-tap-highlight-color: rgba(79, 139, 249, .16);
   }
+  [data-testid="stSelectbox"] button[aria-label="Open"] {
+    min-width: 2.75rem !important;
+    min-height: 2.75rem !important;
+  }
+  [data-testid="stTextInputRootElement"] button {
+    min-width: 2.75rem !important;
+    min-height: 2.75rem !important;
+  }
+  button[aria-label^="Help for"] {
+    position: relative;
+  }
+  button[aria-label^="Help for"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translateY(-50%);
+  }
+  [data-testid="stNumberInputStepDown"],
+  [data-testid="stNumberInputStepUp"] {
+    display: none !important;
+  }
 }
 @media (hover: none) {
   button[kind="primary"]:hover,

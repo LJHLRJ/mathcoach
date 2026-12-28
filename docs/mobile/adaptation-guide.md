@@ -1,7 +1,7 @@
 # MathCoach 移动端适配说明文档
 
 - 文档日期：2026-12-28
-- 适用版本：MathCoach v0.14.1 及之后（`main` 分支）
+- 适用版本：MathCoach v0.14.2 及之后（`main` 分支）
 - 适用范围：手机浏览器、Android WebView 壳（`mobile/android`）、iOS WKWebView 壳（`mobile/ios`）
 - 配套报告：[移动端适配测试验证报告（2026-12-28）](mobile-adaptation-test-report-2026-12-28.md)
 - 相关文档：[移动壳说明](../../mobile/README.md) · [安装与信任指引](install-and-trust-guide.md) · [后台优化文档](background-optimization.md) · [图标兼容性测试报告](compatibility-test-report.md)
