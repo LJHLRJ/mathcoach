@@ -1,12 +1,14 @@
 # MathCoach 系统资产台账（已发行版本与运行平台）
 
-日期：2026-12-25  
-数据来源：仓库 Git 标签（21 个正式 tag）、`CHANGELOG.md`、`docs/releases/`、`docs/install.md`、`docs/packaging/desktop-packaging-plan.md`、`mobile/README.md`、`.github/workflows/`、`pyproject.toml` 与 `requirements*.txt`。  
+日期：2026-12-28
+
+数据来源：仓库 Git 标签（24 个正式 tag）、`CHANGELOG.md`、`docs/releases/`、`docs/install.md`、`docs/packaging/desktop-packaging-plan.md`、`mobile/README.md`、`.github/workflows/`、`pyproject.toml` 与 `requirements*.txt`。
+
 说明：台账只记录仓库可验证的事实；“未验证/未执行”项如实标注，不将静态检查或 CI 模拟器构建等同于真机验证。
 
 ## 1. 概览
 
-- 正式发行标签：**23 个**（`v0.1.0` 至 `v0.14.1`），最新正式版本 **v0.14.1（2026-12-27）**；`main` 为 v0.14.1 之后的开发分支（当前版本声明 **0.14.2**，尚未打标发布）。
+- 正式发行标签：**24 个**（`v0.1.0` 至 `v0.14.2`），最新正式版本 **v0.14.2（2026-12-28）**。
 - 运行系统：桌面端（Windows x64、macOS）、Linux 源码/服务端、Web 本地浏览器、Android WebView 壳、iOS WKWebView 壳，以及可选的后台优化服务与移动端 HTTPS 代理。
 - 运行时：Python `>=3.11`（CI 覆盖 3.11–3.14，本机 3.14.7）；核心依赖声明区间见第 4 节。
 - 数据契约：主库 `mathcoach.sqlite3` schema v5（迁移 1→5 + 增量表）、多套独立旁路 SQLite 库、会话快照版本化、文本导出格式。
@@ -38,13 +40,14 @@
 | v0.13.0 | 2026-12-25 | `ebdffa6` | 汇总 v0.12.0 后 Unreleased：答题会话持久化与 TTL 清理；原创角色全平台图标；Android/iOS WebView 壳、局域网 HTTPS 代理与移动后台轻量检查；安全合规运行优化（后台）与哈希链审计；先学后做 + AI 出题/三阶提示/上下文档疑及学习旁路库；全量代码审查与兼容性补丁（UTF-8/代理/证书/旧 WebKit/数据容错）；工程基线（Ruff 门禁、测试分层、统一 UTF-8 启动工具）；数据与性能优化（仓储定向聚合、学习指标 SQL 聚合下推）；Release 资产：`MathCoachSetup-0.13.0.exe`、`MathCoach-windows.zip`、`MathCoach-0.13.0.dmg`、`MathCoach-macos.zip`（SHA256 见 `docs/install.md`） | 1136 passed，6 skipped；双端 72h 真机与签名上架未执行；Windows/macOS 产物未签名；资产经 `release-desktop` workflow_dispatch（run `51811298447`）构建上传，macOS 产物由 `macos-15-intel`（x64）Runner 构建；兼容性补丁见 [compatibility-patch-report.md](compatibility-patch-report.md) | Windows x64 / macOS 安装包 / 移动壳 / Python 包 |
 | v0.14.0 | 2026-12-27 | `0a6fa25` | 汇总 v0.13.0 后 Unreleased：离线本地 AI 模型集成部署（7 类 56 系列 325 版本，默认不下载不接入，HTTP/CLI/Python 后端与扩展目录）；模拟考试模式；学习数据备份与恢复（可选口令加密、恢复失败自动回滚）；本应用安全自检；系统优化第二轮（LLM 1.5s 预算、仓储定向聚合与懒加载快照、自检状态门控、错误文案脱敏、推荐显示卡片名、键盘焦点样式）；用户手册/运维/API 文档 | `release-desktop` 工作流在 Windows 测试阶段因并发测试偶发失败未生成桌面资产；已由 v0.14.1 取代，标签保留为历史版本 | 源码 / 无桌面资产 |
 | v0.14.1 | 2026-12-27 | `38737c1` | v0.14.0 补丁：`local_models/storage.py::save_state` 增加同路径进程内互斥锁并将 Windows `os.replace` 冲突重试延长到 8 次，修复状态文件并发写入偶发失败；重新构建桌面资产：`MathCoachSetup-0.14.1.exe`、`MathCoach-windows.zip`、`MathCoach-0.14.1.dmg`、`MathCoach-macos.zip`（SHA256 见 `docs/install.md`） | 1256 passed，8 skipped（代码提交 `205fc53`）；`release-desktop` run `52120775728` Windows 与 macOS 作业均成功（含全量测试）；双端 72h 真机与签名上架未执行；Windows/macOS 产物未签名；macOS 由 `macos-15-intel`（x64）Runner 构建 | Windows x64 / macOS 安装包 / 移动壳 / Python 包 |
+| v0.14.2 | 2026-12-28 | `8f71cd0` | 移动端完整适配（320–768px 响应式与触控、44px 触控目标、Android/iOS 壳文件选择上传、HTTPS 代理 gzip 与有界压缩缓存）与收尾修复（设置页触控目标、显式声明 `numpy>=1.26`、文档相对链接、版本与变更记录统一）；Release 资产：`MathCoachSetup-0.14.2.exe`、`MathCoach-windows.zip`、`MathCoach-0.14.2.dmg`、`MathCoach-macos.zip`（SHA256 见 `docs/install.md`） | 1282 passed，8 skipped；`release-desktop` run `52313098507` Windows 与 macOS 作业均成功（含全量测试）；真机 Android 8–16 / iOS 14–18、WebKit 引擎与 iOS 壳 Xcode 编译未执行；Windows/macOS 产物未签名；macOS 由 `macos-15-intel`（x64）Runner 构建 | Windows x64 / macOS 安装包 / 移动壳 / Python 包 |
 
 ## 3. 运行平台与系统台账
 
 | 系统/平台 | 最低与推荐环境 | 构建/运行产物 | 核心功能模块 | 历史已知问题与当前状态 |
 |---|---|---|---|---|
 | Windows x64 桌面 | Windows 10/11 x64；Python 3.11/3.12 构建（CI 3.12）；WebView2 Runtime；.NET Framework > 4.0 | `MathCoachSetup-<ver>.exe`（Inno Setup 按用户安装）、`MathCoach-windows.zip`（便携版） | Streamlit 本地服务 + pywebview 原生窗口；全部学习功能与本机 SQLite | 未签名 SmartScreen；缺少 WebView2 时需手动安装；历史符号验证超时（0.2.3/0.7.2 放宽，0.8.0 根治）；本轮补充安装器 `MinVersion=10.0` 与 UTF-8 输出/代理绕过补丁 |
-| macOS 桌面 | macOS 11+；Python 3.11/3.12 构建；Cocoa/WebKit（无 .NET/WebView2） | `MathCoach-<ver>.dmg`、`MathCoach-macos.zip` | 同 Windows 桌面 | 未签名/未公证需右键打开或 `xattr -cr`；v0.14.1 由 `macos-15-intel`（x64）Runner 构建，未单独提供 Apple Silicon 原生包；无本地 macOS 真机验证 |
+| macOS 桌面 | macOS 11+；Python 3.11/3.12 构建；Cocoa/WebKit（无 .NET/WebView2） | `MathCoach-<ver>.dmg`、`MathCoach-macos.zip` | 同 Windows 桌面 | 未签名/未公证需右键打开或 `xattr -cr`；v0.14.1/v0.14.2 由 `macos-15-intel`（x64）Runner 构建，未单独提供 Apple Silicon 原生包；无本地 macOS 真机验证 |
 | Linux（源码/服务端） | 现代发行版；Python 3.11–3.14；无需桌面 GUI（源码运行或 `--streamlit-server` 模式） | 无官方桌面安装包；wheel 可用 | Streamlit Web + 可选用户级 systemd timer | PyInstaller 原生窗口缺 Qt/GTK 后端（已在 `docs/install.md` 给出规避）；systemd `--user` 需用户会话；运行优化测试已覆盖 Linux 3.12 |
 | Web 本地浏览器 | 最新版 Chrome / Edge / Firefox / Safari；Streamlit `>=1.59`（本机 1.67.0，CI 视觉回归固定 1.59.0） | `streamlit run app.py`；`http://127.0.0.1:8501` | 全部页面与组件（含 Plotly 可视化、`st.fragment`、`st.skeleton`、文件导出、更新检查） | 无登录鉴权，仅本机监听；`serve_mobile.py` 代理时仅限可信局域网；iOS 14 旧 WebKit 对 `:has()`/`inset` 支持有限（本轮为庆祝 iframe 补 `top/left/right/bottom` 回退） |
 | Android WebView 壳 | Android 8.0+（minSdk 26），targetSdk/compileSdk 35；JDK 17；AGP 8.7.3；Gradle 8.13；Android SDK 35 | 源码工程 `mobile/android`（debug/release APK 本机与 CI 可编译；release 未签名） | HTTPS-only WKWebView/WebView 加载 PC 端服务、地址配置、下载/外链、可选 JobScheduler 后台健康检查（默认关闭）、生命周期暂停/恢复、厂商后台设置指引 | release 仅信任系统 CA、debug 才信任用户 CA；无真机矩阵与签名发布；targetSdk 35 通过 `windowOptOutEdgeToEdgeEnforcement` 保持系统栏留白；本轮重新离线构建 debug 通过 |

@@ -28,7 +28,7 @@
 ### 已知限制与注意事项
 
 - 移动端适配：真机 Android 8–16 / iOS 14–18 与 WebKit/Safari 引擎均未验证，自动化仅覆盖 Chromium 149 设备模拟（`is_mobile`/`has_touch`/Android 与 iOS UA/320–768px 与横屏）；iOS 壳新增代码本机 Windows 未编译，需 macOS CI 或 Xcode 确认；Android/iOS 壳仍不申请麦克风/相机权限，可选语音追问仅在服务端安装 `faster-whisper` 且使用手机浏览器授权麦克风时可用，文字追问不受影响；72 小时真机后台测试未执行；仓库不提供已签名 APK/IPA；性能数据为单机模拟结果，不作为 CI 硬阈值。
-- 发布产物：v0.14.2 尚未在 GitHub 创建 Release 与桌面安装包资产，`docs/install.md` 中 v0.14.2 资产表为“发布后回填”占位；桌面资产需在 Release 发布后由 `release-desktop` 工作流构建并回填校验值；v0.14.1 资产与校验值保留为历史记录。
+- 发布产物：v0.14.2 已发布 GitHub Release（tag `v0.14.2` 指向 `8f71cd0`），桌面资产由 `release-desktop` 工作流 run `52313098507` 构建并上传（Windows 与 macOS 作业均成功）；4 个资产的大小与 SHA256 已回填 `docs/install.md`；v0.14.1 资产与校验值保留为历史记录。
 
 ### 验证
 

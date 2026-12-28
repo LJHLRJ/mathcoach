@@ -96,7 +96,7 @@ flowchart LR
 | macOS | `MathCoach-macos.zip` | 便携版；解压后打开 `MathCoach.app` |
 
 - 当前仅提供稳定版，没有预览通道；变更记录见 GitHub Releases。
-- v0.14.2 桌面资产将在 Release 发布后由 `release-desktop` 工作流构建并上传（校验值见 [docs/install.md](docs/install.md)）；发布前可从源码运行，已发布的 v0.14.1 资产仍可从 Releases 下载。
+- v0.14.2 桌面资产已随 Release 发布（由 `release-desktop` 工作流构建并上传，校验值见 [docs/install.md](docs/install.md)）；也可从源码运行。
 - 首次启动无需登录，也不要求配置 AI；未配置 Key 时使用离线模板。
 - 应用“设置”Tab 中的“关于与更新”可检查新版本并打开下载页；启动时不自动联网，点击“检查更新”才请求 GitHub，不自动下载或安装。
 - macOS 产物未签名、未公证；桌面资产由 GitHub Actions `macos-15-intel`（Intel x64）Runner 在 Release 发布后构建，未单独提供 Apple Silicon 原生包（Apple Silicon 设备可通过 Rosetta 2 运行）。
@@ -264,7 +264,7 @@ python -m build
 | M28 | 离线本地 AI 模型、学习数据备份恢复、本应用安全自检与系统优化第二轮 | 已完成（v0.14.0） | `mathcoach/local_models/`、`mathcoach/backup/`、`mathcoach/security/self_check.py`、`docs/system-optimization-report-2026-12-27.md` |
 | M29 | 移动端完整适配（320–768px 响应式与触控、文件选择上传、gzip 代理）与收尾修复 | 已完成（v0.14.2） | `mathcoach/ui/theme.py`、`scripts/serve_mobile.py`、`mobile/`、`docs/mobile/adaptation-guide.md` |
 
-当前发布：**v0.14.2**（2026-12-28），包含移动端完整适配与收尾修复；v0.14.2 桌面安装包资产将在 Release 发布后由 `release-desktop` 工作流构建。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.14.2 Release Notes](docs/releases/v0.14.2.md)。
+当前发布：**v0.14.2**（2026-12-28），包含移动端完整适配与收尾修复；桌面安装包资产已随 Release 发布。变更记录见 [CHANGELOG.md](CHANGELOG.md) 与 [v0.14.2 Release Notes](docs/releases/v0.14.2.md)。
 
 ## 第三方资源与许可证
 
